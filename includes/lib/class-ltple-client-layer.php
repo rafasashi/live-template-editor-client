@@ -1887,7 +1887,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			
 			if( $post->post_status == 'publish' ){
 			
-				$url = $this->parent->urls->home . '/preview/' . $post->post_name . '/';
+				$url = $this->parent->urls->home . '/preview/' . get_page_uri($post) . '/'; // parent path for versions
 			}
 			else{
 				
@@ -6014,7 +6014,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			
 			if( $post->post_status == 'publish' ){
 			
-				$url = $this->parent->urls->home . '/preview/' . $post->post_name . '/';
+				$url = $this->parent->urls->home . '/preview/' . get_page_uri($post) . '/'; // parent path for versions
 			}
 			else{
 				
