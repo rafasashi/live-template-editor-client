@@ -188,6 +188,16 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			return $post_types;
 			
 		},10,1);
+
+		// versions (table, forms and actions provided by the editor)
+
+		add_filter('ltple_versioned_post_types',function($post_types){
+
+			$post_types[] = 'cb-default-layer';
+
+			return $post_types;
+
+		},10,1);
         
 		add_filter('ltple_cb-default-layer_layer_area',function($area,$layer){ 
 			
