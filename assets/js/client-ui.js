@@ -208,57 +208,16 @@ if( typeof window.editorCallbacks == typeof undefined )
                                         
                                             // insert media
                                             
-                                            modalIframe.contents().find(".insert_media").off();
+                                            // delegated: rows are loaded after the iframe
                                             
-                                            modalIframe.contents().find(".insert_media").on("click", function(e){
-
+                                            modalIframe.contents().off("click.insertMedia").on("click.insertMedia", ".insert_media", function(e){
+                                            
                                                 e.preventDefault();
                                                 e.stopPropagation();
-                                                
-                                                // get media src
-                                                
-                                                var src = $(this).attr("data-src");
-                                                                                    
-                                                // set input change
-                                                 
-                                                $(inputId).val(src);
-                                                
-                                                // trigger input change
-                            
-                                                $(inputId).trigger("change");
                                             
-                                                // close current modal
-
+                                                $(inputId).val($(this).attr("data-src")).trigger("change");
+                                            
                                                 $modal.modal("toggle");
-                                            
-                                            });	
-                                            
-                                            modalIframe.contents().find('.table').on('DOMSubtreeModified',function(event) {
-                                                
-                                                modalIframe.contents().find(".insert_media").off();
-                                            
-                                                modalIframe.contents().find(".insert_media").on("click", function(e){
-
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    
-                                                    // get media src
-                                                    
-                                                    var src = $(this).attr("data-src");
-                                                                                        
-                                                    // set input change
-                                                     
-                                                    $(inputId).val( src );
-                                                    
-                                                    // trigger input change
-                                
-                                                    $(inputId).trigger("change");
-                                                
-                                                    // close current modal
-
-                                                    $modal.modal("toggle");
-                                                
-                                                });										
                                             });
                                         }							
                                     });
@@ -702,56 +661,19 @@ if( typeof window.editorCallbacks == typeof undefined )
 										
 											// insert media
 											
-											dialogIframe.contents().find(".insert_media").off();
+											// delegated: rows are loaded after the iframe
 											
-											dialogIframe.contents().find(".insert_media").on("click", function(e){
-
-												e.preventDefault();
-												e.stopPropagation();
-												
-												// get media src
-												
-												var mediaSrc = imgProxy + encodeURIComponent( $(this).attr("data-src") );
-
-												// get editor iframe
-												
-												var editorIframe = document.getElementById("editorIframe").contentWindow;
-												
-												// insert media
-												
-												editorIframe.insertMedia(mediaSrc);
-												
-												// close current dialog
-
-												$dialog.dialog("close");
+											dialogIframe.contents().off("click.insertMedia").on("click.insertMedia", ".insert_media", function(e){
+											
+											    e.preventDefault();
+											    e.stopPropagation();
+											
+											    var mediaSrc = imgProxy + encodeURIComponent( $(this).attr("data-src") );
+											
+											    document.getElementById("editorIframe").contentWindow.insertMedia(mediaSrc);
+											
+											    $dialog.dialog("close");
 											});
-											
-											dialogIframe.contents().find('.table').on('DOMSubtreeModified',function(event) {
-												
-												dialogIframe.contents().find(".insert_media").off();
-											
-												dialogIframe.contents().find(".insert_media").on("click", function(e){
-
-													e.preventDefault();
-													e.stopPropagation();
-													
-													// get media src
-													 
-													var mediaSrc = imgProxy + encodeURIComponent( $(this).attr("data-src") );
-
-													// get editor iframe
-													
-													var editorIframe = document.getElementById("editorIframe").contentWindow;
-													
-													// insert media
-													
-													editorIframe.insertMedia(mediaSrc);
-													
-													// close current dialog
-
-													$dialog.dialog("close");
-												});
-											});											
 
 										//}							
 									});
