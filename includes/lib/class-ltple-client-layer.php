@@ -225,6 +225,63 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			return $taxonomies;
 
 		},10,1);
+
+		// html import (provided by the editor): only what the template type supports,
+		// same rules as the template edit screen (get_default_layer_fields)
+
+		add_filter('ltple_html_import_scope',function($scope,$post){
+
+			if( $post->post_type != 'cb-default-layer' ) return $scope;
+
+			$layer_type = $this->get_layer_type($post);
+
+			$output = !empty($layer_type->output) ? $layer_type->output : '';
+
+			$editors = $this->get_layer_editors();
+
+			$scope['label'] = isset($editors[$output]) ? $editors[$output] : '';
+
+			// no html output (image, vector...) or no type yet: nothing to import
+
+			$scope['html'] = $this->is_html_output($output);
+
+			if( !$scope['html'] ){
+
+				if( $output !== '' ){
+
+					$scope['notice'] = ( $scope['label'] !== '' ? $scope['label'] : 'These' ) . ' templates cannot import HTML.';
+				}
+				elseif( $range = $this->get_layer_range($post) ){
+
+					// the type comes from the range
+
+					$scope['notice'] = 'The range "' . $range->name . '" has no type. Set its type to import HTML.';
+				}
+				else{
+
+					$scope['notice'] = 'Select a Range and save the template to import HTML.';
+				}
+			}
+
+			$scope['css'] = $scope['html'] && $output != 'inline-css';
+
+			$is_hosted = $this->is_hosted_output($output) || $this->is_app_output($output);
+
+			$scope['js'] = $scope['html'] && $is_hosted;
+
+			if( !$scope['html'] || !$is_hosted ){
+
+				$scope['libraries'] = array();
+			}
+
+			if( $output != 'inline-css' ){
+
+				$scope['fields'] = array_values(array_diff($scope['fields'],array('layerMargin')));
+			}
+
+			return $scope;
+
+		},10,2);
         
 		add_filter('ltple_cb-default-layer_layer_area',function($area,$layer){ 
 			
