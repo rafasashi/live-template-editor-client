@@ -194,9 +194,16 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		add_filter('ltple_versioned_post_types',function($post_types){
 
 			$post_types[] = 'cb-default-layer';
-			$post_types[] = 'user-layer';
 
-			return $post_types;
+			// user storages of the client and its addons (ltple_layer_storages),
+			// read after init so the addon filters are in place before the list is cached
+
+			if( did_action('init') ){
+
+				$post_types = array_merge($post_types,array_keys($this->get_storage_types()));
+			}
+
+			return array_values(array_unique($post_types));
 
 		},10,1);
 
