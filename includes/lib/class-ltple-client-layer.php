@@ -198,6 +198,25 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			return $post_types;
 
 		},10,1);
+
+		// AI instructions (metabox, summary and term fields provided by the editor)
+
+		add_filter('ltple_ai_instructions_post_types',function($post_types){
+
+			$post_types[] = 'cb-default-layer';
+
+			return $post_types;
+
+		},10,1);
+
+		add_filter('ltple_ai_instructions_taxonomies',function($taxonomies){
+
+			$taxonomies['layer-type'] 	= array( 'label' => 'Type',  'order' => 10 );
+			$taxonomies['layer-range'] 	= array( 'label' => 'Range', 'order' => 20 );
+
+			return $taxonomies;
+
+		},10,1);
         
 		add_filter('ltple_cb-default-layer_layer_area',function($area,$layer){ 
 			
@@ -396,8 +415,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		add_action( 'set_object_terms', array($this,'set_default_layer_type'), 10, 4 );
 		
 		add_action( 'save_post', array($this,'upload_static_contents'), 10, 3 );
-
-		add_action( 'save_post_cb-default-layer', array($this,'save_layer_ai_instructions'), 99, 1 );
 
 		add_action( 'before_delete_post', array($this,'delete_static_contents'), 10, 3 );
 	
@@ -1197,44 +1214,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
                             'label'		=> '',
                             'type'		=> 'form',
                         );
-
-						// AI instructions
-
-						$this->defaultFields[]=array(
-
-							'metabox' => array(
-
-								'name' 		=> 'layer-ai-instructions',
-								'title' 	=> __( 'AI Instructions (Markdown)', 'live-template-editor-client' ),
-								'screen'	=> array($layer->post_type),
-								'context' 	=> 'advanced',
-								'frontend' 	=> false,
-								'add_new'	=> false,
-							),
-							'id'			=> 'layerAiInstructions',
-							'name'			=> 'layerAiInstructions',
-							'type'			=> 'textarea',
-							'stripcslashes'	=> false,
-							'style'			=> 'width:100%;height:250px;font-family:monospace;',
-							'placeholder'	=> 'Instructions specific to this template, in Markdown format',
-						);
-
-						$this->defaultFields[]=array(
-
-							'metabox' => array(
-
-								'name' 		=> 'layer-ai-summary',
-								'title' 	=> __( 'AI Instructions Summary', 'live-template-editor-client' ),
-								'screen'	=> array($layer->post_type),
-								'context' 	=> 'advanced',
-								'frontend' 	=> false,
-								'add_new'	=> false,
-							),
-							'id'			=> 'layerAiSummary',
-							'type'			=> 'html',
-							'disabled'		=> true, // read only, never saved
-							'data'			=> $this->get_ai_instructions_summary_field($layer),
-						);
 					}
                     
                     do_action('ltple_default_layer_fields',$layer_type,$layer);
@@ -4619,8 +4598,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 				echo'</td>';
 
 			echo'</tr>';
-
-			$this->add_ai_instructions_term_field($term);
 		}
 		else{
 			
@@ -4653,8 +4630,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 					echo'</td>';
 
 				echo'</tr>';
-
-				$this->add_ai_instructions_term_field($term);
 			}
 			
 			// layer plan
@@ -5343,149 +5318,9 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 					update_term_meta( $term->term_id, 'account_storages', $_POST['account_storages']);
 				}
 
-				if( isset($_POST['ai_instructions']) && in_array($term->taxonomy,array('layer-type','layer-range')) ){
-
-					update_term_meta( $term->term_id, 'ai_instructions', $this->sanitize_ai_instructions($_POST['ai_instructions']));
-				}
-
 				do_action('ltple_save_layer_fields',$term);
 			}
 		}
-	}
-
-	public function add_ai_instructions_term_field($term){
-
-		echo'<tr class="form-field">';
-
-			echo'<th valign="top" scope="row">';
-
-				echo'<label for="ai_instructions">AI Instructions</label>';
-
-			echo'</th>';
-
-			echo'<td>';
-
-				$this->parent->admin->display_field( array(
-
-					'name'			=> 'ai_instructions',
-					'id'			=> 'ai_instructions',
-					'label'			=> '',
-					'type'			=> 'textarea',
-					'stripcslashes'	=> false,
-					'style'			=> 'width:100%;height:250px;font-family:monospace;',
-					'placeholder'	=> 'Instructions in Markdown format',
-					'description'	=> 'Markdown instructions for AI agents editing templates of this ' . ( $term->taxonomy == 'layer-type' ? 'type' : 'range' ) . '. Layered as Type > Range > Template.',
-
-				), $term );
-
-			echo'</td>';
-
-		echo'</tr>';
-	}
-
-	public function sanitize_ai_instructions($text){
-
-		$text = is_string($text) ? wp_unslash($text) : '';
-
-		$text = str_replace("\r\n","\n",$text);
-
-		// keep html snippets used as examples in markdown for trusted users
-
-		return current_user_can('unfiltered_html') ? $text : wp_kses_post($text);
-	}
-
-	public function save_layer_ai_instructions($post_id){
-
-		if( defined('DOING_AUTOSAVE') && DOING_AUTOSAVE ) return;
-
-		if( isset($_POST['_inline_edit']) || isset($_GET['bulk_edit']) ) return;
-
-		if( !isset($_POST['layerAiInstructions']) || !current_user_can('edit_post',$post_id) ) return;
-
-		// overrides the generic save_meta_boxes value that strips tags
-
-		update_post_meta($post_id,'layerAiInstructions',$this->sanitize_ai_instructions($_POST['layerAiInstructions']));
-	}
-
-	/**
-	 * Compile the AI instruction layers ( Type > Range > Template ) of a default layer in markdown
-	 */
-
-	public function get_layer_ai_instructions($post){
-
-		if( is_numeric($post) ){
-
-			$post = get_post($post);
-		}
-
-		if( empty($post->ID) ) return '';
-
-		$layers = array();
-
-		$layer_type = $this->get_layer_type($post);
-
-		if( !empty($layer_type->term_id) ){
-
-			$layers[] = array(
-
-				'title' => 'Type: ' . $layer_type->name,
-				'text'	=> get_term_meta($layer_type->term_id,'ai_instructions',true),
-			);
-		}
-
-		$layer_range = $this->get_layer_range($post);
-
-		if( !empty($layer_range->term_id) ){
-
-			$layers[] = array(
-
-				'title' => 'Range: ' . $layer_range->name,
-				'text'	=> get_term_meta($layer_range->term_id,'ai_instructions',true),
-			);
-		}
-
-		$layers[] = array(
-
-			'title' => 'Template: ' . $post->post_title,
-			'text'	=> get_post_meta($post->ID,'layerAiInstructions',true),
-		);
-
-		$md = '';
-
-		$i = 0;
-
-		foreach( $layers as $layer ){
-
-			$text = trim((string) $layer['text']);
-
-			if( $text === '' ) continue;
-
-			++$i;
-
-			$md .= '## ' . $i . '. ' . $layer['title'] . "\n\n" . $text . "\n\n";
-		}
-
-		if( !empty($md) ){
-
-			$md = '# AI Instructions: ' . $post->post_title . ' (#' . $post->ID . ')' . "\n\n"
-
-				. '> The layers below are cumulative: apply all of them, from the most general (Type) to the most specific (Template).' . "\n\n"
-
-				. $md;
-		}
-
-		return apply_filters('ltple_layer_ai_instructions',trim($md),$post,$layers);
-	}
-
-	public function get_ai_instructions_summary_field($post){
-
-		$md = $this->get_layer_ai_instructions($post);
-
-		$html = '<textarea readonly id="layerAiSummary" class="ltple-ai-instructions-summary" data-layer-id="' . ( !empty($post->ID) ? intval($post->ID) : 0 ) . '" style="width:100%;height:300px;font-family:monospace;background:#f6f7f7;" placeholder="No AI instructions defined for this Type, Range or Template">' . esc_textarea($md) . '</textarea>';
-
-		$html .= '<div><i style="color:#aaa;">Read-only summary of the Type, Range and Template instruction layers, updated on save.</i></div>';
-
-		return $html;
 	}
 
 	public function get_static_dir_url($postId,$output){
