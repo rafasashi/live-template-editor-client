@@ -1895,6 +1895,38 @@ class LTPLE_Client_Profile {
 		return $this->is_public;
 	}
 	
+	/**
+	 * Owner only message explaining why no home page is served (visitors get the card)
+	 */
+
+	public function get_home_notice(){
+
+		if( $this->user->remaining_days <= 0 ){
+
+			$message = 'Your license has expired, your home page is not served. <a href="' . esc_url($this->parent->urls->account . '?tab=billing-info') . '">Renew your subscription</a>';
+		}
+		else{
+
+			$message = apply_filters('ltple_profile_home_notice','',$this->user->ID);
+		}
+
+		if( empty($message) ) return '';
+
+		$notice = '<div style="padding:30vh 15px;text-align:center;">';
+
+			$notice .= '<div class="alert alert-warning" style="display:inline-block;max-width:600px;">';
+
+				$notice .= $message;
+
+				$notice .= '<div style="margin-top:10px;font-size:12px;opacity:.7;">Only you can see this message, visitors see your profile card.</div>';
+
+			$notice .= '</div>';
+
+		$notice .= '</div>';
+
+		return $notice;
+	}
+
 	public function is_self(){
 		
 		if( is_null($this->is_self) ){
@@ -2079,7 +2111,14 @@ class LTPLE_Client_Profile {
 							$content = $profile_html;
 						}
 					}
-			
+
+					// tell the owner why the card is shown instead of a home page
+
+					if( empty($content) && $this->is_self() && !$this->is_preview() ){
+
+						$content = $this->get_home_notice();
+					}
+
 					$tabs['home']['content'] = $content;
 				}
 				

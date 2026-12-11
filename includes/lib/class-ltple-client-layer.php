@@ -2034,7 +2034,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						'title' 	=> 'Code',
 						'screen'	=> array($layer->post_type),
 						'context' 	=> 'advanced',
-						'frontend'	=> $this->is_hosted_output($layer_type->output) || $layer_type->output == 'canvas' ? false : true,
+						'frontend'	=> (bool) apply_filters('ltple_layer_code_frontend',( $this->is_hosted_output($layer_type->output) || $layer_type->output == 'canvas' ? false : true ),$layer,$layer_type),
 					);
 						
 					$this->userFields[] = array(

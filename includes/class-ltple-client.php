@@ -1720,8 +1720,14 @@ class LTPLE_Client {
                                                         $value = LTPLE_Editor::sanitize_json($_POST[$field_id]);
                                                     }
                                                     elseif( !empty($field['code']) && $field['code'] == 'css' ){
-                                                        
+
                                                         $value = LTPLE_Editor::sanitize_css($_POST[$field_id]);
+                                                    }
+                                                    elseif( !empty($field['code']) && in_array($field['code'],array('js','javascript')) ){
+
+                                                        // same as the editor, the html sanitizer would break the script
+
+                                                        $value = sanitize_meta($field_id,stripcslashes($_POST[$field_id]),'post');
                                                     }
                                                     else{
                                                         
