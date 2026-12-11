@@ -36,6 +36,8 @@ class LTPLE_Client_Profile {
 	var $completeness 	= array();
 	
 	var $post = null;
+
+	var $layout = null;
 	
 	/**
 	 * Constructor function
@@ -1339,35 +1341,152 @@ class LTPLE_Client_Profile {
 		return apply_filters('ltple_parse_css_variables',$content);
 	}
 	
+	public function get_layout(){
+
+		if( is_null($this->layout) ){
+
+			$layout = apply_filters('ltple_profile_layout',array(
+
+				'heading' 	=> true,
+				'nav' 		=> 'navbar', // navbar, top-right, top-left, bottom-right, bottom-left, hidden
+
+			),$this->id,$this->tab);
+
+			if( !in_array($layout['nav'],array_keys($this->get_nav_positions())) ){
+
+				$layout['nav'] = 'navbar';
+			}
+
+			$this->layout = $layout;
+		}
+
+		return $this->layout;
+	}
+
+	public function get_nav_positions(){
+
+		return array(
+
+			'navbar' 		=> 'Navigation bar',
+			'top-right' 	=> 'Floating Menu (Top Right)',
+			'top-left' 		=> 'Floating Menu (Top Left)',
+			'bottom-right' 	=> 'Floating Menu (Bottom Right)',
+			'bottom-left' 	=> 'Floating Menu (Bottom Left)',
+			'hidden' 		=> 'Hidden',
+		);
+	}
+
+	public function remove_element_by_class($html,$class){
+
+		// removes every element carrying the class, nested tags of the same name included
+
+		$pattern = '#<([a-z][a-z0-9]*)\b[^>]*\bclass\s*=\s*["\'](?:[^"\']*\s)?' . preg_quote($class,'#') . '(?=[\s"\'])[^"\']*["\'][^>]*>#i';
+
+		while( preg_match($pattern,$html,$match,PREG_OFFSET_CAPTURE) ){
+
+			$tag 	= strtolower($match[1][0]);
+			$start 	= $match[0][1];
+			$offset = $start + strlen($match[0][0]);
+			$depth 	= 1;
+
+			while( $depth > 0 && preg_match('#<(/?)' . $tag . '\b[^>]*>#i',$html,$next,PREG_OFFSET_CAPTURE,$offset) ){
+
+				$depth += ( $next[1][0] == '/' ? -1 : 1 );
+
+				$offset = $next[0][1] + strlen($next[0][0]);
+			}
+
+			$html = substr($html,0,$start) . ( $depth > 0 ? '' : substr($html,$offset) );
+		}
+
+		return $html;
+	}
+
+	public function get_floating_nav($items,$position){
+
+		list($v,$h) = explode('-',$position);
+
+		$color = '{{ theme.css.main_color }}';
+
+		$content = '<style>
+		.ltple-fnav{position:fixed;' . $v . ':20px;' . $h . ':20px;z-index:99999;}
+		.ltple-fnav-check{display:none;}
+		.ltple-fnav-toggle{display:block;width:64px;height:64px;margin:0;border-radius:50%;cursor:pointer;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.25);position:relative;z-index:2;transition:background .2s ease;}
+		.ltple-fnav-toggle:hover{background:rgba(0,0,0,.5);}
+		.ltple-fnav-toggle span{position:absolute;left:18px;width:28px;height:3px;border-radius:3px;background:#fff;transition:transform .25s ease,opacity .2s ease;}
+		.ltple-fnav-toggle span:nth-child(1){top:22px;}
+		.ltple-fnav-toggle span:nth-child(2){top:30px;}
+		.ltple-fnav-toggle span:nth-child(3){top:38px;}
+		.ltple-fnav-check:checked ~ .ltple-fnav-toggle span:nth-child(1){transform:translateY(8px) rotate(45deg);}
+		.ltple-fnav-check:checked ~ .ltple-fnav-toggle span:nth-child(2){opacity:0;}
+		.ltple-fnav-check:checked ~ .ltple-fnav-toggle span:nth-child(3){transform:translateY(-8px) rotate(-45deg);}
+		.ltple-fnav-backdrop{display:none;position:fixed;top:0;right:0;bottom:0;left:0;margin:0;z-index:1;}
+		.ltple-fnav-check:checked ~ .ltple-fnav-backdrop{display:block;}
+		.ltple-fnav #ltple-nav{position:absolute;' . $h . ':0;' . ( $v == 'top' ? 'top' : 'bottom' ) . ':76px;z-index:3;height:auto;min-width:200px;margin:0;padding:8px 0;list-style:none;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;visibility:hidden;transform:scale(.9);transform-origin:' . $v . ' ' . $h . ';transition:opacity .2s ease,transform .2s ease,visibility .2s;}
+		.ltple-fnav-check:checked ~ #ltple-nav{opacity:1;visibility:visible;transform:scale(1);}
+		.ltple-fnav #ltple-nav > li{display:block;float:none;border:none;margin:0;}
+		.ltple-fnav #ltple-nav > li > a{display:block;height:auto;padding:10px 20px !important;color:#333;background:none;border-radius:0;font-size:13px;text-align:' . $h . ';}
+		.ltple-fnav #ltple-nav > li > a:hover{color:' . $color . ';background:rgba(0,0,0,.04);}
+		.ltple-fnav #ltple-nav > li.active > a{color:' . $color . ';font-weight:600;background:none;}
+		</style>';
+
+		$content .= '<div class="ltple-fnav">';
+
+			$content .= '<input type="checkbox" id="ltple-fnav-check" class="ltple-fnav-check">';
+
+			$content .= '<label for="ltple-fnav-check" class="ltple-fnav-toggle" aria-label="Menu" role="button"><span></span><span></span><span></span></label>';
+
+			$content .= '<label for="ltple-fnav-check" class="ltple-fnav-backdrop" aria-hidden="true"></label>';
+
+			$content .= '<ul id="ltple-nav" role="menu">' . $items . '</ul>';
+
+		$content .= '</div>';
+
+		return $content;
+	}
+
 	public function get_navbar_content(){
-		
-		$content = '<ul id="ltple-nav" class="nav nav-pills nav-resizable" role="menubar">';
+
+		$layout = $this->get_layout();
+
+		$items = '';
 			
-			if( $tabs = $this->get_profile_tabs() ){
+		if( $tabs = $this->get_profile_tabs() ){
+			
+			foreach( $tabs as $tab){
 				
-				foreach( $tabs as $tab){
+				if( !empty($tab['name']) ){
 					
-					if( !empty($tab['name']) ){
-						
-						$active = ( $tab['slug'] == $this->tab ? ' active' : '');
+					$active = ( $tab['slug'] == $this->tab ? ' active' : '');
 
-						$url = $this->url . '/';
+					$url = $this->url . '/';
 
-						if( $tab['slug'] != 'home' ){
-							
-							$url .= $tab['slug'] . '/';
-						}
+					if( $tab['slug'] != 'home' ){
 						
-						$content .= '<li class="'.$active.'" role="menuitem">';
-						
-							$content .= '<a href="' . $url . '">'.$tab['name'].'</a>';
-						
-						$content .= '</li>';
+						$url .= $tab['slug'] . '/';
 					}
+					
+					$items .= '<li class="'.$active.'" role="menuitem">';
+					
+						$items .= '<a href="' . $url . '">'.$tab['name'].'</a>';
+					
+					$items .= '</li>';
 				}
 			}
-			
-		$content .= '</ul>';
+		}
+
+		if( $layout['nav'] == 'hidden' ){
+
+			$content = '';
+		}
+		elseif( $layout['nav'] == 'navbar' ){
+
+			$content = '<ul id="ltple-nav" class="nav nav-pills nav-resizable" role="menubar">' . $items . '</ul>';
+		}
+		else{
+
+			$content = $this->get_floating_nav($items,$layout['nav']);
+		}
 
 		if( $this->is_preview() ){
 			
@@ -1429,6 +1548,15 @@ class LTPLE_Client_Profile {
 	public function render_page_content(){
 		
 		$content = $this->get_page_template();
+
+		$layout = $this->get_layout();
+
+		if( empty($layout['heading']) ){
+
+			// skip rendering the heading, not just hide it
+
+			$content = $this->remove_element_by_class($content,'profile-heading');
+		}
 
 		$content = $this->parse_page_content($content);
 		
