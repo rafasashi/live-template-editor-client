@@ -762,7 +762,7 @@ class LTPLE_Client {
 						
 						$action = '<div id="action-buttons-' . $post->ID . '">';
 
-							$action .= '<a href="#refreshPreview" data-id="' . $post->ID . '" data-title="preview for ' . $post->post_title . '" data-source="' . $source . '" data-toggle="dialog" data-target="#actionConsole" class="action-button">';
+							$action .= '<a href="#refreshPreview" data-id="' . $post->ID . '" data-title="preview for ' . $post->post_title . '" data-source="' . $source . '" data-toggle="dialog" data-target="#actionConsole" class="screenshot-button">';
 								
 								$action .= $name;
 								 

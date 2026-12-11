@@ -394,15 +394,17 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		add_filter('manage_cb-default-layer_posts_columns', array( $this, 'set_default_layer_columns'),99999);
 		add_action('manage_cb-default-layer_posts_custom_column', array( $this, 'add_layer_type_column_content'), 10, 2);
 		
-		add_filter('ltple_admin_editor_actions',function($editor_actions){
-			
-			if( !empty($_GET['post_type']) && $_GET['post_type'] == 'cb-default-layer' && current_user_can('administrator') ){
-				
+		add_filter('ltple_admin_editor_actions',function($editor_actions,$post=null){
+
+			// editors and above: anyone allowed to edit the template can refresh its preview
+
+			if( !empty($_GET['post_type']) && $_GET['post_type'] == 'cb-default-layer' && !empty($post->ID) && current_user_can('edit_post',$post->ID) ){
+
 				$editor_actions['refresh-preview'] 	= 'Refresh Preview';
 			}
-			
+
 			return $editor_actions;
-		});
+		},10,2);
 
 		// user layer
 		
