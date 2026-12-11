@@ -194,6 +194,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		add_filter('ltple_versioned_post_types',function($post_types){
 
 			$post_types[] = 'cb-default-layer';
+			$post_types[] = 'user-layer';
 
 			return $post_types;
 
