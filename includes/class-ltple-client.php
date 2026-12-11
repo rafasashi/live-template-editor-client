@@ -1550,8 +1550,11 @@ class LTPLE_Client {
 	}
 
 	public function check_post_metadata($check,$object_id,$meta_key,$meta_value,$prev_value){
-		
-		if( !is_admin() ){
+
+		// outside the admin, layer contents are only written by the editor form,
+		// unless a trusted writer allows it (e.g. the html import of the editor api)
+
+		if( !is_admin() && !apply_filters('ltple_allow_layer_metadata_update',false,$object_id,$meta_key) ){
 			
 			if( $meta_key == 'layerContent' ){
 				
