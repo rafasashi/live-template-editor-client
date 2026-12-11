@@ -62,7 +62,9 @@ class LTPLE_Client_Rights {
 			}
 			elseif( $cap == 'upload_files' ){
 				
-				$allcaps[$cap] = user_can($user,'administrator') ? true : false;
+				// administrators and editors (featured image metabox and media modal need upload_files)
+
+				$allcaps[$cap] = ( user_can($user,'administrator') || in_array('editor',(array)$user->roles,true) ) ? true : false;
 			}
 		}
 		
