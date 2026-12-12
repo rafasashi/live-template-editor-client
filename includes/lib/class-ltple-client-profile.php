@@ -205,6 +205,8 @@ class LTPLE_Client_Profile {
 		
 			if( empty($this->user->ID) ){
 				
+				status_header(404);
+				
 				include( $this->parent->views . '/profile/restricted.php' );
             }
             
@@ -216,7 +218,7 @@ class LTPLE_Client_Profile {
 			
 			$this->tabSlug 	= $slug;
 			
-			$this->url 		= $this->get_canonical_url();
+			$this->url 		= $this->get_user_url($this->id);
 			
 			if( $redirect === true ){
 			
@@ -250,7 +252,14 @@ class LTPLE_Client_Profile {
 				
 				// get background
 			
-				$this->background_image = $this->parent->image->get_banner_url($this->user->ID) . '?' . time();
+				$this->background_image = $this->parent->image->get_banner_url($this->user->ID);
+				
+				$banner_path = $this->parent->image->get_banner_path($this->user->ID);
+				
+				if( file_exists($banner_path) ){
+					
+					$this->background_image = add_query_arg('v', filemtime($banner_path), $this->background_image);
+				}
 				
 				// is user pro 
 			
@@ -295,6 +304,13 @@ class LTPLE_Client_Profile {
 
 					add_action('ltple_header_end',function(){
 						
+						// structured data
+						
+						if( $this->tab == 'home' || $this->tab == 'about' ){
+						
+							echo $this->get_profile_schema();
+						}
+						
 						// profile inline style
 						
 						echo '<style id="profile-style">';
@@ -325,7 +341,9 @@ class LTPLE_Client_Profile {
 				}
 			}
 			else{
-					
+				
+				status_header(403);
+				
 				include( $this->parent->views . '/profile/restricted.php' );
 			}
 		}
@@ -387,7 +405,7 @@ class LTPLE_Client_Profile {
 					
 					echo'<div style="float:left;width:30%;padding:12px;">';
 					
-						echo'<img style="border: 2px solid #3b4954;" class="img-circle" src="'.$picture.'">';
+						echo'<img style="border: 2px solid #3b4954;" class="img-circle" src="'.$picture.'" alt="">';
 					
 					echo'</div>';
 					
@@ -1162,9 +1180,65 @@ class LTPLE_Client_Profile {
 		return $title;
 	}
 	
+	public function get_profile_schema($description=''){
+		
+		if( empty($this->user->ID) ) return '';
+		
+		$url = $this->get_canonical_url();
+		
+		if( empty($description) ){
+			
+			$description = wp_trim_words( wp_strip_all_tags( get_user_meta($this->user->ID, 'description', true) ), 50, '…' );
+		}
+		
+		$person = array(
+		
+			'@type' 	=> 'Person',
+			'name' 		=> wp_strip_all_tags($this->name),
+			'url' 		=> $this->get_user_url($this->user->ID,'/'),
+		);
+		
+		if( !empty($description) ){
+			
+			$person['description'] = $description;
+		}
+		
+		if( $avatar = $this->parent->image->get_avatar_url($this->user->ID) ){
+			
+			$person['image'] = $avatar;
+		}
+		
+		$schema = apply_filters('ltple_profile_schema',array(
+		
+			'@context' 		=> 'https://schema.org',
+			'@type' 		=> 'ProfilePage',
+			'url' 			=> $url,
+			'mainEntity' 	=> $person,
+			
+		),$this);
+		
+		if( empty($schema) ) return '';
+		
+		return '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . PHP_EOL;
+	}
+	
 	public function get_canonical_url(){
 		
-		$this->parent->canonical_url = $this->get_user_url($this->id);
+		// one canonical url per tab: /{profile}/, /{profile}/{tab}/, /{profile}/{tab}/{slug}/
+		
+		$path = '/';
+		
+		if( !empty($this->tab) && $this->tab != 'home' ){
+			
+			$path .= rawurlencode($this->tab) . '/';
+			
+			if( !empty($this->tabSlug) ){
+				
+				$path .= rawurlencode($this->tabSlug) . '/';
+			}
+		}
+		
+		$this->parent->canonical_url = $this->get_user_url($this->id,$path);
 			
 		return $this->parent->canonical_url;
 	}
@@ -1250,7 +1324,7 @@ class LTPLE_Client_Profile {
 
 				$content .= '<div class="profile-avatar text-left hidden-sm hidden-md hidden-lg" style="padding:12px 8px;position:absolute;">';
 				
-					$content .= '<img style="border:none;" src="{{ profile.avatar.url }}" height="70" width="70" />';
+					$content .= '<img style="border:none;" src="{{ profile.avatar.url }}" alt="' . esc_attr( wp_strip_all_tags($this->name) ) . '" height="70" width="70" />';
 					
 				$content .= '</div>';					
 			
@@ -1272,7 +1346,7 @@ class LTPLE_Client_Profile {
 					
 				$content .= '<div class="profile-avatar text-center hidden-xs" style="margin: -90px 10px 25px 10px;position:relative;">';
 				
-					$content .= '<img src="{{ profile.avatar.url }}" height="150" width="150" />';
+					$content .= '<img src="{{ profile.avatar.url }}" alt="' . esc_attr( wp_strip_all_tags($this->name) ) . '" height="150" width="150" />';
 					
 					if( $this->is_pro ){
 						
@@ -1310,9 +1384,9 @@ class LTPLE_Client_Profile {
 								
 								if( $show_profile != 'off' ){
 									
-									$content .= '<a href="' . $app->user_profile . '" style="margin:5px;display:inline-block;" ref="nofollow" target="_blank">';
+									$content .= '<a href="' . $app->user_profile . '" style="margin:5px;display:inline-block;" rel="nofollow noopener" target="_blank">';
 										
-										$content .= '<img src="' . $app->social_icon . '" />';
+										$content .= '<img src="' . $app->social_icon . '" alt="' . esc_attr( !empty($app->post_title) ? wp_strip_all_tags($app->post_title) : '' ) . '" />';
 										
 									$content .= '</a>';
 								}

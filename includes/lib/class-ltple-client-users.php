@@ -219,9 +219,11 @@
 					
 					$url = $this->parent->urls->profile . $author->ID . '/';
 					
-					wp_redirect($url);
+					wp_redirect($url,301);
 				}
 				else{
+					
+					status_header(404);
 					
 					echo 'No profile found...';
 				}
@@ -243,14 +245,18 @@
 					
 					$url = $this->parent->urls->profile . $author->ID . '/';
 					
-					wp_redirect($url);
+					wp_redirect($url,301);
 				}
 				else{
+					
+					status_header(404);
 					
 					echo 'This page doesn\'t exists...';
 				}
 			}
 			else{
+				
+				status_header(404);
 				
 				echo 'This user doesn\'t exists...';
 			}

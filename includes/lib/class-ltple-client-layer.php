@@ -1650,7 +1650,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 									
 									$blocks[$type] .= '<div class="media_wrapper" style="max-height:150px;">';
 										
-										$blocks[$type] .= '<img loading="lazy" class="lazy" data-original="'.$image.'" src="'.$image.'">';
+										$blocks[$type] .= '<img loading="lazy" class="lazy" data-original="'.$image.'" src="'.$image.'" alt="' . esc_attr( wp_strip_all_tags($name) ) . '">';
 									
 									$blocks[$type] .= '</div>';
 
@@ -3112,7 +3112,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 								
 								if( $image = $this->get_preview_image_url($layer->ID,'full') ){
 
-									$content.= '<img loading="lazy" src="' . $image . '">';
+									$content.= '<img loading="lazy" src="' . $image . '" alt="' . esc_attr( wp_strip_all_tags($layer->post_title) ) . '">';
 								}
 								elseif( $image = get_the_post_thumbnail($layer->ID,'full') ){
 									
@@ -3120,7 +3120,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 								}
 								elseif( $image = $this->get_thumbnail_url($layer,'full',$this->parent->assets_url . 'images/default_item.png') ){
 									
-									$content.= '<img loading="lazy" src="' . $image . '">';
+									$content.= '<img loading="lazy" src="' . $image . '" alt="' . esc_attr( wp_strip_all_tags($layer->post_title) ) . '">';
 								}
 							
 							$content.= '</div>';
@@ -4015,134 +4015,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		
 		// add meta
 		
-		if( !$this->is_local($this->id) ){ 
-
-			// output default title
-			
-			$title = ucfirst($this->parent->layer->title);
-			
-			$head .= '<title>'.$title.'</title>'.PHP_EOL;
-			$head .= '<meta name="subject" content="'.$title.'" />'.PHP_EOL;
-			$head .= '<meta property="og:title" content="'.$title.'" />'.PHP_EOL;
-			$head .= '<meta name="twitter:title" content="'.$title.'" />'.PHP_EOL;					
-
-			// output default meta tags
-			
-			$ggl_webmaster_id = get_option( $this->parent->_base . 'embedded_ggl_webmaster_id' );
-			
-			if( !empty($ggl_webmaster_id) ){
-			
-				$head .= '<meta name="google-site-verification" content="'.$ggl_webmaster_id.'" />'.PHP_EOL;
-			}
-			
-			/*
-			
-			//TODO $post doesnt exist
-			
-			$author_name = get_the_author_meta('display_name', $post->post_author );
-			$author_mail = get_the_author_meta('user_email', $post->post_author );
-			
-			if( empty($this->layerSettings['meta_author']) ){
-				
-				$head .= '<meta name="author" content="'.$author_name.', '.$author_mail.'" />' . PHP_EOL;
-				$head .= '<meta name="creator" content="'.$author_name.', '.$author_mail.'" />' . PHP_EOL;
-				$head .= '<meta name="owner" content="' . $author_name . '" />' . PHP_EOL;
-				$head .= '<meta name="reply-to" content="'.$author_mail.'" />' . PHP_EOL;					
-			}
-			*/
-			
-			$locale = get_locale();
-			
-			if( empty($this->layerSettings['meta_language']) ){
-				
-				$head .= '<meta name="language" content="' . $locale . '" />'.PHP_EOL;
-			}
-			
-			$robots = 'index,follow';
-			
-			if( empty($this->layerSettings['meta_robots']) ){
-				
-				$head .= '<meta name="robots" content="'.$robots.'" />' . PHP_EOL;
-			}
-			/*
-			$revised = $post->post_date;
-			
-			if( empty($this->layerSettings['meta_revised']) ){
-			
-				$head .= '<meta name="revised" content="' . $revised . '" />' . PHP_EOL;
-			}
-			*/
-			
-			$content = ucfirst($this->parent->layer->title);
-			
-			if( empty($this->layerSettings['meta_description']) ){
-				
-				$head .= '<meta name="description" content="'.$content.'" />'.PHP_EOL;
-				$head .= '<meta name="abstract" content="'.$content.'" />' . PHP_EOL;
-				$head .= '<meta name="summary" content="'.$content.'" />' . PHP_EOL;
-				$head .= '<meta property="og:description" content="'.$content.'" />' . PHP_EOL;
-				$head .= '<meta name="twitter:description" content="'.$content.'" />'.PHP_EOL;
-			}
-			
-			$head .= '<meta name="classification" content="Business" />' . PHP_EOL;
-			//$head .= '<meta name="classification" content="products, product classifications, company classification, company type, industry" />' . PHP_EOL;
-			
-			$service_name = get_bloginfo( 'name' );
-			
-			$head .= '<meta name="copyright" content="'.$service_name.'" />'.PHP_EOL;
-			$head .= '<meta name="designer" content="'.$service_name.' team" />' . PHP_EOL;
-			
-			$head .= '<meta name=viewport content="width=device-width, initial-scale=1">' . PHP_EOL;
-			
-			$head .= '<meta name="rating" content="General" />' . PHP_EOL;
-			$head .= '<meta name="directory" content="submission" />' . PHP_EOL;
-			$head .= '<meta name="coverage" content="Worldwide" />' . PHP_EOL;
-			$head .= '<meta name="distribution" content="Global" />' . PHP_EOL;
-			$head .= '<meta name="target" content="all" />' . PHP_EOL;
-			$head .= '<meta name="medium" content="blog" />' . PHP_EOL;
-			$head .= '<meta property="og:type" content="article" />' . PHP_EOL;
-			$head .= '<meta name="twitter:card" content="summary" />' . PHP_EOL;
-			
-			/*
-			$head .= '<meta name="geo.position" content="latitude; longitude" />' . PHP_EOL;
-			$head .= '<meta name="geo.placename" content="Place Name" />' . PHP_EOL;
-			$head .= '<meta name="geo.region" content="Country Subdivision Code" />' . PHP_EOL;
-			*/
-
-			/*
-			$ggl_analytics_id = get_option( $this->parent->_base . 'embedded_ggl_analytics_id' );
-							
-			if( !empty($ggl_analytics_id) ){
-			
-				?>
-				<script> 
-				
-					<!-- Google Analytics Code -->
-				
-					(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-					(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-					m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-					})(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
-
-					ga('create', '<?php echo $ggl_analytics_id; ?>', 'auto');
-					ga('send', 'pageview');
-					
-					<!-- End Google Analytics Code -->
-					
-				</script>
-
-				<?php					
-			}
-			*/	
-		}
-		
-		if( $favicon = get_site_icon_url() ){
-
-			$head .= '<link rel="icon" href="'.$favicon.'" sizes="32x32"/>'.PHP_EOL;
-			$head .= '<link rel="icon" href="'.$favicon.'" sizes="192x192"/>'.PHP_EOL;
-			$head .= '<link rel="apple-touch-icon-precomposed" href="'.$favicon.'"/>'.PHP_EOL;
-			$head .= '<meta name="msapplication-TileImage" content="'.$favicon.'"/>'.PHP_EOL;						
-		}
+		$head .= $this->get_layer_meta_tags();
 			
 		$this->layerHeadContent = $head;
 		
@@ -5824,8 +5697,130 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		return true;
 	}
     
+	public function get_layer_meta_tags(){
+
+		$head = '';
+
+		if( !$this->is_local($this->id) ){
+
+			// local layers are rendered by the theme: wp_head handles their meta
+
+			$post = get_post($this->id);
+
+			$site_name = get_bloginfo('name');
+
+			// title
+
+			$title = wp_strip_all_tags( ucfirst( (string) $this->parent->layer->title ) );
+
+			if( !empty($title) ){
+
+				$head .= '<title>' . esc_html($title) . '</title>' . PHP_EOL;
+				$head .= '<meta property="og:title" content="' . esc_attr($title) . '" />' . PHP_EOL;
+				$head .= '<meta name="twitter:title" content="' . esc_attr($title) . '" />' . PHP_EOL;
+			}
+
+			$head .= '<meta property="og:site_name" content="' . esc_attr($site_name) . '" />' . PHP_EOL;
+
+			if( $locale = get_locale() ){
+
+				$head .= '<meta property="og:locale" content="' . esc_attr($locale) . '" />' . PHP_EOL;
+			}
+
+			// site verification
+
+			if( $ggl_webmaster_id = get_option( $this->parent->_base . 'embedded_ggl_webmaster_id' ) ){
+
+				$head .= '<meta name="google-site-verification" content="' . esc_attr($ggl_webmaster_id) . '" />' . PHP_EOL;
+			}
+
+			// robots: same directives as the wp_robots filter (noindex on previews, app screens...)
+
+			if( empty($this->layerSettings['meta_robots']) && function_exists('wp_robots') ){
+
+				ob_start();
+
+				wp_robots();
+
+				$head .= ob_get_clean();
+			}
+
+			// description
+
+			if( empty($this->layerSettings['meta_description']) ){
+
+				$description = '';
+
+				if( !empty($post->post_excerpt) ){
+
+					$description = $post->post_excerpt;
+				}
+				elseif( !empty($post->post_content) ){
+
+					$description = $post->post_content;
+				}
+
+				$description = wp_strip_all_tags( strip_shortcodes($description), true ); // also drops <style> and <script> contents
+
+				$description = ucfirst( wp_trim_words($description, 35, '…') );
+
+				if( empty($description) ){
+
+					$description = $title;
+				}
+
+				if( !empty($description) ){
+
+					$head .= '<meta name="description" content="' . esc_attr($description) . '" />' . PHP_EOL;
+					$head .= '<meta property="og:description" content="' . esc_attr($description) . '" />' . PHP_EOL;
+					$head .= '<meta name="twitter:description" content="' . esc_attr($description) . '" />' . PHP_EOL;
+				}
+			}
+
+			// canonical: the requested url without its query string
+
+			$canonical_url = apply_filters('ltple_layer_canonical_url', strtok($this->parent->urls->current,'?'), $post);
+
+			if( !empty($canonical_url) ){
+
+				$head .= '<link rel="canonical" href="' . esc_url($canonical_url) . '" />' . PHP_EOL;
+				$head .= '<meta property="og:url" content="' . esc_url($canonical_url) . '" />' . PHP_EOL;
+			}
+
+			$head .= '<meta property="og:type" content="website" />' . PHP_EOL;
+
+			// image
+
+			$twitter_card = 'summary';
+
+			if( !empty($post) && ( $thumb_id = get_post_thumbnail_id($post) ) ){
+
+				if( $image = wp_get_attachment_image_src( $thumb_id, 'full', false ) ){
+
+					$twitter_card = 'summary_large_image';
+
+					$head .= '<meta property="og:image" content="' . esc_url($image[0]) . '" />' . PHP_EOL;
+					$head .= '<meta property="og:image:width" content="' . intval($image[1]) . '" />' . PHP_EOL;
+					$head .= '<meta property="og:image:height" content="' . intval($image[2]) . '" />' . PHP_EOL;
+					$head .= '<meta name="twitter:image" content="' . esc_url($image[0]) . '" />' . PHP_EOL;
+				}
+			}
+
+			$head .= '<meta name="twitter:card" content="' . $twitter_card . '" />' . PHP_EOL;
+		}
+
+		if( $favicon = get_site_icon_url() ){
+
+			$head .= '<link rel="icon" href="' . esc_url($favicon) . '" sizes="32x32"/>' . PHP_EOL;
+			$head .= '<link rel="icon" href="' . esc_url($favicon) . '" sizes="192x192"/>' . PHP_EOL;
+			$head .= '<link rel="apple-touch-icon" href="' . esc_url($favicon) . '"/>' . PHP_EOL;
+		}
+
+		return $head;
+	}
+
 	public function render_output($layer){
-		
+
 		$content = '';
 		
 		if( !empty($layer->output) ){
@@ -6009,9 +6004,9 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 					
 					echo'<title></title>';
 					
-					echo'<link href="http://www.jqueryscript.net/css/jquerysctipttop.css" rel="stylesheet" type="text/css">';
+					echo'<link href="https://www.jqueryscript.net/css/jquerysctipttop.css" rel="stylesheet" type="text/css">';
 					echo'<link href="https://fonts.googleapis.com/css?family=Quicksand" rel="stylesheet" type="text/css">';
-					echo'<link rel="stylesheet" href="http://netdna.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">';
+					echo'<link rel="stylesheet" href="https://netdna.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">';
 					echo'<link href="' . $this->parent->assets_url . 'css/filetree.css" rel="stylesheet" type="text/css">';
 					
 					echo'<style>';

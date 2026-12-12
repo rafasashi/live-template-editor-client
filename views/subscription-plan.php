@@ -16,7 +16,7 @@ else{
         
         echo'<div id="plan_thumb">';
             
-            echo '<img src="'.$plan_thumb.'" style="width:100%;">';
+            echo '<img src="'.$plan_thumb.'" alt="' . esc_attr( wp_strip_all_tags($post->post_title) ) . '" style="width:100%;">';
         
         echo'</div>';
     }

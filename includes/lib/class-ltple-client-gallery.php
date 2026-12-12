@@ -668,11 +668,11 @@ class LTPLE_Client_Gallery extends LTPLE_Client_Object {
                         
                             $image_url = $this->parent->layer->get_thumbnail_url($post,'full',$alt_url);
                     
-                            $item.= '<img loading="lazy" class="lazy" data-original="' . ( !empty($thumb_url) ? $thumb_url : $image_url ) . '" data-image="' . $image_url . '" />';
+                            $item.= '<img loading="lazy" class="lazy" data-original="' . ( !empty($thumb_url) ? $thumb_url : $image_url ) . '" data-image="' . $image_url . '" alt="' . esc_attr( wp_strip_all_tags($post->post_title) ) . '" />';
                         }
                         else{
                             
-                            $item .= '<img loading="lazy" class="lazy" src="'.$thumb_url.'">';
+                            $item .= '<img loading="lazy" class="lazy" src="'.$thumb_url.'" alt="' . esc_attr( wp_strip_all_tags($post->post_title) ) . '">';
                         }
                         
                     $item .= '</div>';
@@ -897,7 +897,7 @@ class LTPLE_Client_Gallery extends LTPLE_Client_Object {
 			
 		$item_title = '<a class="product-logo" href="' . $this->parent->profile->get_user_url($post->post_author) . '" target="_blank" style="position:absolute;top:-25px;">';
 			
-			$item_title .= '<img loading="lazy" src="'.$this->parent->image->get_avatar_url($post->post_author).'" style="height:45px;width:45px;border: 5px solid #fff;background:#fff;border-radius:250px;">';
+			$item_title .= '<img loading="lazy" src="'.$this->parent->image->get_avatar_url($post->post_author).'" alt="" style="height:45px;width:45px;border: 5px solid #fff;background:#fff;border-radius:250px;">';
 			
 		$item_title .= '</a>';
 		

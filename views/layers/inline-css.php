@@ -68,13 +68,10 @@
 
 	$head = '<head>';
 	
-		$head .= '<!-- Le HTML5 shim, for IE6-8 support of HTML elements -->';
-		$head .= '<!--[if lt IE 9]>';
-		$head .= '<script src="//html5shim.googlecode.com/svn/trunk/html5.js"></script>';
-		$head .= '<![endif]-->';	
-
 		$head .= '<meta charset="UTF-8">';
 		$head .= '<meta name="viewport" content="width=device-width, initial-scale=1">';
+		
+		$head .= $this->get_layer_meta_tags();
 		
 		$head .= '<link rel="profile" href="//gmpg.org/xfn/11">';
 		
@@ -85,7 +82,7 @@
 	// get layer
 	
 	$layer  = '<!DOCTYPE html>'.PHP_EOL;
-	$layer .= '<html>'.PHP_EOL;
+	$layer .= '<html ' . get_language_attributes() . '>'.PHP_EOL;
 	$layer .= $head.PHP_EOL;
 	$layer .= '<body style="padding:0;margin:0;display:flex !important;width:100%;font-family:sans-serif;">'.PHP_EOL;
 		

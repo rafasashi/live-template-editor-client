@@ -70,7 +70,7 @@
 							
 								echo '<div class="media border p-1 mx-3 mb-2 float-left' . ( $i===0 ? ' active' : '' ) . '" data-index="' . $i . '">';
 									
-									echo '<img loading="lazy" class="lazy" src="'.$ltple->product->get_product_image_url($image_id,'thumbnail').'" decoding="async"/>';
+									echo '<img loading="lazy" class="lazy" src="'.$ltple->product->get_product_image_url($image_id,'thumbnail').'" alt="' . esc_attr( wp_strip_all_tags($layer->post_title) . ' ' . ($i+1) ) . '" decoding="async"/>';
 									
 								echo '</div>';
 							}
@@ -413,7 +413,7 @@
                                                         
                                                             echo '<a class="thumbnail mb-3 mr-1" href="' . get_permalink($post) . '">';
                                                         
-                                                                echo '<img src="'.$image.'" style="height:75px;width:75px;"/>';
+                                                                echo '<img loading="lazy" src="'.$image.'" alt="' . esc_attr( wp_strip_all_tags($post->post_title) ) . '" style="height:75px;width:75px;"/>';
                                                         
                                                             echo'</a>';
                                                         }

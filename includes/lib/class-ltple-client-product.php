@@ -74,7 +74,7 @@ class LTPLE_Client_Product extends LTPLE_Client_Object {
 							
 							// prevent infinite loop
 							
-							$permalink = sanitize_url(urldecode($_GET['ref']));
+							$permalink = wp_validate_redirect(sanitize_url(urldecode($_GET['ref'])),$permalink);
 						}
 						else{
 						
@@ -82,7 +82,7 @@ class LTPLE_Client_Product extends LTPLE_Client_Object {
 						}
 					}
 					
-					wp_redirect($permalink);
+					wp_safe_redirect($permalink,301);
 					exit;
 				}
 			}
@@ -187,21 +187,73 @@ class LTPLE_Client_Product extends LTPLE_Client_Object {
 	
 	public function get_meta_tags(){
 		
+		$title 		= wp_strip_all_tags($this->post_title);
+		$url 		= get_permalink($this->ID);
+		$excerpt 	= wp_trim_words( wp_strip_all_tags( strip_shortcodes( !empty($this->post_excerpt) ? $this->post_excerpt : $this->post_content ), true ), 35, '…' );
+		
+		if( !empty($excerpt) ){
+			
+			echo '<meta name="description" content="' . esc_attr($excerpt) . '" />' . PHP_EOL;
+		}
+		
 		// twitter cards
 
-		echo '<meta name="twitter:card" 		content="summary" />';
-		//echo '<meta name="twitter:site" 		content="@" />';
-		echo '<meta name="twitter:title" 		content="Awesome ' . $this->post_title . '!" />';
-		echo '<meta name="twitter:description" 	content="' . $this->post_excerpt . '" />';
-		echo '<meta name="twitter:image" 		content="' . $this->image . '" />';
+		echo '<meta name="twitter:card" content="' . ( !empty($this->image) ? 'summary_large_image' : 'summary' ) . '" />' . PHP_EOL;
+		echo '<meta name="twitter:title" content="' . esc_attr($title) . '" />' . PHP_EOL;
+		echo '<meta name="twitter:description" content="' . esc_attr($excerpt) . '" />' . PHP_EOL;
 		
-		// facebook opengraph
+		if( !empty($this->image) ){
+			
+			echo '<meta name="twitter:image" content="' . esc_url($this->image) . '" />' . PHP_EOL;
+		}
 		
-		echo '<meta property="og:url"           content="' . get_permalink($this->ID) . '" />';
-		echo '<meta property="og:type"          content="article" />';
-		echo '<meta property="og:title"         content="Awesome ' . $this->post_title . '!" />';
-		echo '<meta property="og:description"   content="' . $this->post_excerpt . '" />';
-		echo '<meta property="og:image"         content="' . $this->image . '" />';
+		// opengraph
+		
+		echo '<meta property="og:url" content="' . esc_url($url) . '" />' . PHP_EOL;
+		echo '<meta property="og:type" content="website" />' . PHP_EOL;
+		echo '<meta property="og:title" content="' . esc_attr($title) . '" />' . PHP_EOL;
+		echo '<meta property="og:description" content="' . esc_attr($excerpt) . '" />' . PHP_EOL;
+		
+		if( !empty($this->image) ){
+			
+			echo '<meta property="og:image" content="' . esc_url($this->image) . '" />' . PHP_EOL;
+		}
+		
+		// structured data
+		
+		$work = array(
+		
+			'@context' 		=> 'https://schema.org',
+			'@type' 		=> 'CreativeWork',
+			'name' 			=> $title,
+			'url' 			=> $url,
+			'datePublished' => mysql2date('c', $this->post_date_gmt . ' +00:00', false),
+			'dateModified' 	=> mysql2date('c', $this->post_modified_gmt . ' +00:00', false),
+		);
+		
+		if( !empty($excerpt) ) 		$work['description'] 	= $excerpt;
+		if( !empty($this->image) ) 	$work['image'] 			= $this->image;
+		
+		$list_page = get_page_by_path($this->slug);
+		
+		$list_name = !empty($list_page) ? wp_strip_all_tags(get_the_title($list_page)) : ucfirst($this->slug);
+		
+		$breadcrumb = array(
+		
+			'@context' 	=> 'https://schema.org',
+			'@type' 	=> 'BreadcrumbList',
+			'itemListElement' => array(
+			
+				array( '@type' => 'ListItem', 'position' => 1, 'name' => get_bloginfo('name'), 'item' => home_url('/') ),
+				array( '@type' => 'ListItem', 'position' => 2, 'name' => $list_name, 'item' => $this->parent->urls->home . '/' . $this->slug . '/' ),
+				array( '@type' => 'ListItem', 'position' => 3, 'name' => $title, 'item' => $url ),
+			),
+		);
+		
+		foreach( apply_filters('ltple_product_schema',array($work,$breadcrumb),$this) as $schema ){
+			
+			echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . PHP_EOL;
+		}
 	}
 	
 	public function get_product_title($title){

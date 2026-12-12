@@ -89,6 +89,7 @@ class LTPLE_Client {
 	public $message;
 	public $dialog;
 	public $canonical_url;
+	public $is_noindex = null;
 	public $triggers;
 	public $inWidget;
 	public $modalId;
@@ -392,13 +393,80 @@ class LTPLE_Client {
 		exit;
 	}
 	
-	public function init_frontend(){	
+	public function is_noindex_request(){
+
+		if( !isset($this->is_noindex) ){
+
+			$is_noindex = false;
+
+			$current = $this->urls->current;
+
+			if( !empty($_GET['preview']) ){
+
+				// editor and wordpress previews
+
+				$is_noindex = true;
+			}
+			elseif( strpos($current, $this->urls->home . '/preview/') === 0 ){
+
+				// template previews duplicate the product pages
+
+				$is_noindex = true;
+			}
+			elseif( is_singular(array('default-element','screenshot','user-theme')) ){
+
+				$is_noindex = true;
+			}
+			elseif( !empty($this->urls->profile) && strpos($current, $this->urls->profile) === 0 && empty($this->profile->id) ){
+
+				// profile settings, not a public profile
+
+				$is_noindex = true;
+			}
+			else{
+
+				// app screens
+
+				foreach( array('account','apps','checkout','dashboard','editor','login','media','domains','inbox') as $slug ){
+
+					if( !empty($this->urls->{$slug}) && is_string($this->urls->{$slug}) && strpos($current, $this->urls->{$slug}) === 0 ){
+
+						$is_noindex = true;
+
+						break;
+					}
+				}
+			}
+
+			$this->is_noindex = apply_filters('ltple_is_noindex_request', $is_noindex);
+		}
+
+		return $this->is_noindex;
+	}
+
+	public function filter_wp_robots( $robots ){
+
+		if( $this->is_noindex_request() ){
+
+			$robots['noindex'] = true;
+
+			unset($robots['max-image-preview']);
+		}
+
+		return $robots;
+	}
+
+	public function init_frontend(){
 
 		// Load frontend JS & CSS
 
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_styles' ), 99999 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ), 10 );
-		
+
+		// robots directives
+
+		add_filter( 'wp_robots', array( $this, 'filter_wp_robots' ), 20 );
+
 		add_action( 'login_enqueue_scripts', array( $this, 'get_login_logo' ) );
 		add_filter( 'login_headerurl', array( $this, 'get_login_logo_url' ) );
 		
@@ -1038,7 +1106,15 @@ class LTPLE_Client {
                     $path = $this->views . '/product.php';
                 }
                 else{
-            
+
+                    global $wp_query;
+
+                    $wp_query->set_404();
+
+                    status_header(404);
+
+                    nocache_headers();
+
                     $path = get_404_template();
                 }
             }

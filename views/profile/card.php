@@ -20,82 +20,62 @@ $site_logo = ( !empty($ltple->settings->options->logo_url) ? $ltple->settings->o
 
 $site_icon = get_site_icon_url(512,WP_CONTENT_URL .  '/favicon.jpeg');
 
+// get page title
+
+$title = wp_strip_all_tags($ltple->profile->name);
+
 // get description
 
-$description = wp_trim_words(get_user_meta($ltple->profile->id, 'description', true),50,' [...]');
+$description = wp_trim_words( wp_strip_all_tags( get_user_meta($ltple->profile->id, 'description', true) ), 50, '…' );
 
 if( empty($description) ){
     
-    $description = 'Nothing to say';
+    $description = sprintf( __('%1$s on %2$s','live-template-editor-client'), $title, $site_name );
 }
 
-// get page title
-
-$title = $ltple->profile->name;
-
-$locale = get_locale();
-$robots = 'index,follow';
-
-$canonical_url = $ltple->urls->home;
+$canonical_url = $ltple->profile->get_canonical_url();
 
 $sitemap_url = trailingslashit($ltple->urls->home) . 'wp-sitemap.xml';
 $feed_url 	 = trailingslashit($ltple->urls->home) . 'feed/';
 
 ?>
 <!DOCTYPE html>
-<html>
+<html <?php language_attributes(); ?>>
 	<head>
 		
-		<title><?php echo $title; ?></title>
-		
-		<link rel="shortcut icon" type="image/jpeg" href="<?php echo $site_icon; ?>" />
-		
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.2.0/css/font-awesome.min.css">
+		<meta charset="<?php bloginfo( 'charset' ); ?>">
 		
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		
-		<meta name="subject" content="<?php echo $title; ?>" />
-		<meta property="og:title" content="<?php echo $title; ?>" />
-		<meta name="twitter:title" content="<?php echo $title; ?>" />
+		<title><?php echo esc_html($title . ' • ' . $site_name); ?></title>
 		
-		<meta name="author" content="<?php echo $ltple->profile->name; ?>" />
-		<meta name="creator" content="<?php echo $ltple->profile->name; ?>" />
-		<meta name="owner" content="<?php echo $title; ?>" />
+		<link rel="icon" href="<?php echo esc_url($site_icon); ?>" />
 		
-		<meta name="language" content="<?php echo $locale; ?>" />
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.2.0/css/font-awesome.min.css">
 		
-		<meta name="robots" content="<?php echo $robots; ?>" />
+		<?php if( function_exists('wp_robots') ) wp_robots(); ?>
 		
-		<meta name="description" content="<?php echo $description; ?>" />
-		<meta name="abstract" content="<?php echo $description; ?>" />
-		<meta name="summary" content="<?php echo $description; ?>" />
-		<meta property="og:description" content="<?php echo $description; ?>" />
-		<meta name="twitter:description" content="<?php echo $description; ?>" />
+		<link rel="canonical" href="<?php echo esc_url($canonical_url); ?>" />
 		
-		<meta name="classification" content="Business" />
-
-		<meta name="copyright" content="<?php echo $site_name; ?>" />
-		<meta name="designer" content="<?php echo $site_name; ?> team" />
-
-		<meta name="url" content="<?php echo $canonical_url; ?>" />
-		<meta name="canonical" content="<?php echo $canonical_url; ?>" />
-		<meta name="original-source" content="<?php echo $canonical_url; ?>" />
-		<link rel="original-source" href="<?php echo $canonical_url; ?>" />
-		<meta property="og:url" content="<?php echo $canonical_url; ?>" />
-		<meta name="twitter:url" content="<?php echo $canonical_url; ?>" />
+		<meta name="description" content="<?php echo esc_attr($description); ?>" />
+		<meta name="author" content="<?php echo esc_attr($title); ?>" />
 		
-		<link rel="sitemap" href="<?php echo $sitemap_url; ?>" type="application/xml" />
-		<link rel="alternate" href="<?php echo $feed_url; ?>"  type="application/rss+xml" title="RSS Feed" />
+		<meta property="og:site_name" content="<?php echo esc_attr($site_name); ?>" />
+		<meta property="og:locale" content="<?php echo esc_attr(get_locale()); ?>" />
+		<meta property="og:type" content="profile" />
+		<meta property="og:title" content="<?php echo esc_attr($title); ?>" />
+		<meta property="og:description" content="<?php echo esc_attr($description); ?>" />
+		<meta property="og:url" content="<?php echo esc_url($canonical_url); ?>" />
 		
-		<meta name="rating" content="General" />
-		<meta name="directory" content="submission" />
-		<meta name="coverage" content="Worldwide" />
-		<meta name="distribution" content="Global" />
-		<meta name="target" content="all" />
-		<meta name="medium" content="blog" />
-		<meta property="og:type" content="article" />
 		<meta name="twitter:card" content="summary" />
-				
+		<meta name="twitter:title" content="<?php echo esc_attr($title); ?>" />
+		<meta name="twitter:description" content="<?php echo esc_attr($description); ?>" />
+		
+		<link rel="sitemap" href="<?php echo esc_url($sitemap_url); ?>" type="application/xml" />
+		<link rel="alternate" href="<?php echo esc_url($feed_url); ?>"  type="application/rss+xml" title="RSS Feed" />
+		
+		<?php echo $ltple->profile->get_profile_schema($description); ?>
+		
 		<style><?php echo $ltple->profile->get_card_style(); ?></style>
 	
 	</head>
@@ -107,7 +87,7 @@ $feed_url 	 = trailingslashit($ltple->urls->home) . 'feed/';
 		  
 			<a id="logo" href="<?php echo $ltple->urls->primary; ?>">
 			
-				<img src="<?php echo $site_logo; ?>">
+				<img src="<?php echo esc_url($site_logo); ?>" alt="<?php echo esc_attr($site_name); ?>">
 			
 			</a>		  
 					  
@@ -118,7 +98,7 @@ $feed_url 	 = trailingslashit($ltple->urls->home) . 'feed/';
 				<div id="avatar"></div>
 				<div id="info-box">
 				  <div class="info">
-					<h1><?php echo $ltple->profile->name; ?></h1>
+					<h1><?php echo esc_html($ltple->profile->name); ?></h1>
 					
 					<h2>
 						
