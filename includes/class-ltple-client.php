@@ -2485,7 +2485,17 @@ class LTPLE_Client {
 	
 		wp_register_style( 'fontawesome-5', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css', array(), null );
 		wp_enqueue_style( 'fontawesome-5' );
-		
+
+		// the cdn stylesheet sets font-display:block, the later declarations below show text while icons load
+
+		$fa_fonts = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/webfonts/';
+
+		wp_add_inline_style( 'fontawesome-5',
+			'@font-face{font-family:"Font Awesome 5 Brands";font-style:normal;font-weight:400;font-display:swap;src:url(' . $fa_fonts . 'fa-brands-400.woff2) format("woff2"),url(' . $fa_fonts . 'fa-brands-400.woff) format("woff")}' .
+			'@font-face{font-family:"Font Awesome 5 Free";font-style:normal;font-weight:400;font-display:swap;src:url(' . $fa_fonts . 'fa-regular-400.woff2) format("woff2"),url(' . $fa_fonts . 'fa-regular-400.woff) format("woff")}' .
+			'@font-face{font-family:"Font Awesome 5 Free";font-style:normal;font-weight:900;font-display:swap;src:url(' . $fa_fonts . 'fa-solid-900.woff2) format("woff2"),url(' . $fa_fonts . 'fa-solid-900.woff) format("woff")}'
+		);
+
 		// icons are not needed for the first paint: load the stylesheet without blocking rendering
 		
 		add_filter( 'style_loader_tag', array( $this, 'filter_async_icon_styles' ), 10, 4 );
