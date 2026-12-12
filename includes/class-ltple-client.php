@@ -1411,7 +1411,9 @@ class LTPLE_Client {
 			
 				$home .= '<a href="' . ( $this->user->loggedin ? $this->urls->dashboard : $this->urls->home )  . '">';
 					
-					$home .= '<img src="' . esc_url( !empty($this->settings->options->logo_url) ? $this->settings->options->logo_url : $this->assets_url . 'images/home.png' ) . '" alt="' . esc_attr( apply_filters('ltple_site_name',get_bloginfo('name')) ) . '">';
+					$logo_url = !empty($this->settings->options->logo_url) ? $this->settings->options->logo_url : $this->assets_url . 'images/home.png';
+					
+					$home .= '<img src="' . esc_url( $logo_url ) . '"' . $this->get_logo_img_attributes( $logo_url ) . ' alt="' . esc_attr( apply_filters('ltple_site_name',get_bloginfo('name')) ) . '">';
 
 				$home .= '</a>';
 				
@@ -2481,8 +2483,12 @@ class LTPLE_Client {
 	 */
 	public function enqueue_styles() {
 	
-		wp_register_style( 'fontawesome-5', '//cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css', array(), $this->_version );
+		wp_register_style( 'fontawesome-5', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css', array(), null );
 		wp_enqueue_style( 'fontawesome-5' );
+		
+		// icons are not needed for the first paint: load the stylesheet without blocking rendering
+		
+		add_filter( 'style_loader_tag', array( $this, 'filter_async_icon_styles' ), 10, 4 );
 					
 		if( empty($this->profile->id) ){
 		
@@ -3020,6 +3026,44 @@ class LTPLE_Client {
 	 * @since   1.0.0
 	 * @return  void
 	 */
+	public function filter_async_icon_styles( $tag, $handle, $href, $media ){
+		
+		if( $handle == 'fontawesome-5' && strpos($tag,'onload=') === false ){
+			
+			$noscript = '<noscript>' . trim($tag) . '</noscript>';
+			
+			$tag = '<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>' . PHP_EOL . preg_replace( '/\smedia=([\'"])[^\'"]*\1/', ' media="print" onload="this.media=\'' . esc_attr( $media ? $media : 'all' ) . '\'"', $tag, 1 ) . $noscript . PHP_EOL;
+		}
+		
+		return $tag;
+	}
+	
+	public function get_logo_img_attributes( $url ){
+		
+		$width = $height = 0;
+		
+		if( $attachment_id = attachment_url_to_postid($url) ){
+			
+			if( $src = wp_get_attachment_image_src($attachment_id,'full') ){
+				
+				$width  = intval($src[1]);
+				$height = intval($src[2]);
+			}
+		}
+		elseif( strpos($url,$this->assets_url) === 0 ){
+			
+			$path = $this->assets_dir . '/' . ltrim(substr($url,strlen($this->assets_url)),'/');
+			
+			if( file_exists($path) && ( $size = @getimagesize($path) ) ){
+				
+				$width  = intval($size[0]);
+				$height = intval($size[1]);
+			}
+		}
+		
+		return $width > 0 && $height > 0 ? ' width="' . $width . '" height="' . $height . '"' : '';
+	}
+	
 	public function admin_enqueue_styles ( $hook = '' ) {
 	 
 		wp_register_style( $this->_token . '-server-admin', esc_url( $this->assets_url ) . 'css/admin.css', array(), $this->_version );
