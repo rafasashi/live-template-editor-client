@@ -1151,169 +1151,182 @@ class LTPLE_Client {
 	}
 
 	public function get_header(){
-		
-		$post = LTPLE_Editor::instance()->get_layer();
-		
+
+		// resolve the post this request is about: an explicit layer (profile, preview, hosted page...)
+		// or the queried singular post. Never fall back to the first post of a listing.
+
+		$editor = LTPLE_Editor::instance();
+
+		$post = $editor->get_layer_id() ? $editor->get_layer() : null;
+
+		if( empty($post->ID) ){
+
+			$post = is_singular() ? get_queried_object() : null;
+		}
+
+		if( empty($post->ID) ){
+
+			$post = null;
+		}
+
 		$service_name = get_bloginfo('name');
-	
+
 		$site_name = apply_filters('ltple_site_name',$service_name);
 
-		if( !empty($post->post_title) ){
-			
-			$title = ucfirst($post->post_title);
-		}
-		else{
-			
-			$title = $site_name;
-		}
-		
+		$title = !empty($post->post_title) ? ucfirst($post->post_title) : '';
+
 		$title = apply_filters('ltple_header_title',$title,$post);
-		
+
 		if( !empty($title) ){
 
-			// output default meta tags
+			$title = wp_strip_all_tags($title);
 
-			echo '<title>' . $title .  ' • ' . $site_name . '</title>'.PHP_EOL;
-			
-			echo '<meta property="og:site_name" content="' . $site_name . '" />'.PHP_EOL;
-			
-			echo '<meta name="subject" content="'.$title.'" />'.PHP_EOL;
-			echo '<meta property="og:title" content="'.$title.'" />'.PHP_EOL;
-			echo '<meta name="twitter:title" content="'.$title.'" />'.PHP_EOL;
-		}
-		
-		if( !empty($post->post_author) ){
+			$doc_title = $title . ' • ' . $site_name;
 
-			$author_name = get_the_author_meta('display_name', $post->post_author );
-			$author_mail = get_the_author_meta('user_email', $post->post_author );
-			
-			echo '<meta name="author" content="'.$author_name.', '.$author_mail.'" />' . PHP_EOL;
-			echo '<meta name="creator" content="'.$author_name.', '.$author_mail.'" />' . PHP_EOL;
-			echo '<meta name="owner" content="' . $author_name . '" />' . PHP_EOL;
-			echo '<meta name="reply-to" content="'.$author_mail.'" />' . PHP_EOL;
-		}
-		
-		if( $locale = get_locale() ){
-			
-			echo '<meta name="language" content="' . $locale . '" />'.PHP_EOL;
-		}
-		
-		$robots = 'index,follow';
-			
-		echo '<meta name="robots" content="'.$robots.'" />' . PHP_EOL;
-			
-		if( !empty($post->post_date) ){
-			
-			$revised = $post->post_date;
-			
-			echo '<meta name="revised" content="' . $revised . '" />' . PHP_EOL;
-		}
-		
-		//get description
-		
-		if( !empty($post->post_excerpt) ){
-			
-			$content = ucfirst($post->post_excerpt);
-		}
-		elseif( !empty($post->post_content) ){
-			
-			$content = ucfirst($post->post_content);
-		}
-		elseif( !empty($post->post_title) ){
-			
-			$content = ucfirst($post->post_title);
+			// paginated requests get a distinct title
+
+			$page = max( 1, (int) get_query_var('paged'), (int) get_query_var('page') );
+
+			if( $page > 1 ){
+
+				$doc_title .= ' • ' . sprintf( __( 'Page %s' ), $page );
+			}
+
+			echo '<title>' . esc_html($doc_title) . '</title>' . PHP_EOL;
 		}
 		else{
-			
-			$content = $title;
-		}
-		
-		//normalize description
-		
-		$content = strip_tags(strip_shortcodes($content));
-		$content = preg_replace( '/\r|\n/', '', $content);
-		$content = preg_replace('/\s+/', ' ',$content);
-		
-		//shorten description
-		
-		$length = 35;
-		
-		$words = explode(' ', $content, $length + 1);
 
-		if(count($words) > $length) :
-		
-			array_pop($words);
-			array_push($words, '…');
-			
-			$content = implode(' ', $words);
-			
-		endif;
-		
-		echo '<meta name="description" content="'.$content.'" />'.PHP_EOL;
-		echo '<meta name="abstract" content="'.$content.'" />' . PHP_EOL;
-		echo '<meta name="summary" content="'.$content.'" />' . PHP_EOL;
-		echo '<meta property="og:description" content="'.$content.'" />' . PHP_EOL;
-		echo '<meta name="twitter:description" content="'.$content.'" />'.PHP_EOL;
-		
-		echo '<meta name="classification" content="Business" />' . PHP_EOL;
-		//echo '<meta name="classification" content="products, product classifications, company classification, company type, industry" />' . PHP_EOL;
-		
-		echo '<meta name="copyright" content="'.$site_name.'" />'.PHP_EOL;
-		echo '<meta name="designer" content="'.$service_name.' team" />' . PHP_EOL;
-		
-		if( !empty($post->ID) ){
-		
-			$canonical_url = get_permalink( $post->ID );
+			// home, search, 404...: let WordPress build the title
 
-			echo '<meta name="url" content="' . $canonical_url . '" />' . PHP_EOL;
-			echo '<meta name="canonical" content="'.$canonical_url.'" />' . PHP_EOL;
-			echo '<meta name="original-source" content="'.$canonical_url.'" />' . PHP_EOL;
-			echo '<link rel="original-source" href="'.$canonical_url.'" />' . PHP_EOL;
-			echo '<meta property="og:url" content="'.$canonical_url.'" />' . PHP_EOL;
-			echo '<meta name="twitter:url" content="'.$canonical_url.'" />' . PHP_EOL;
+			$title = wp_strip_all_tags( wp_get_document_title() );
+
+			echo '<title>' . esc_html($title) . '</title>' . PHP_EOL;
 		}
-		
-		echo '<meta name="rating" content="General" />' . PHP_EOL;
-		echo '<meta name="directory" content="submission" />' . PHP_EOL;
-		echo '<meta name="coverage" content="Worldwide" />' . PHP_EOL;
-		echo '<meta name="distribution" content="Global" />' . PHP_EOL;
-		echo '<meta name="target" content="all" />' . PHP_EOL;
-		
-		if( $og_type = apply_filters('ltple_meta_og_type','article',$post) ){
-		
-			if( $og_type == 'article' ){
-				
-				echo '<meta name="medium" content="blog" />' . PHP_EOL;
+
+		echo '<meta property="og:site_name" content="' . esc_attr($site_name) . '" />' . PHP_EOL;
+		echo '<meta property="og:title" content="' . esc_attr($title) . '" />' . PHP_EOL;
+		echo '<meta name="twitter:title" content="' . esc_attr($title) . '" />' . PHP_EOL;
+
+		if( $locale = get_locale() ){
+
+			echo '<meta property="og:locale" content="' . esc_attr($locale) . '" />' . PHP_EOL;
+		}
+
+		if( !empty($post->post_author) ){
+
+			// display name only: never expose the author email
+
+			$author_name = get_the_author_meta('display_name', $post->post_author );
+
+			echo '<meta name="author" content="' . esc_attr($author_name) . '" />' . PHP_EOL;
+		}
+
+		// description
+
+		if( !empty($post->post_excerpt) ){
+
+			$content = $post->post_excerpt;
+		}
+		elseif( !empty($post->post_content) ){
+
+			$content = $post->post_content;
+		}
+		elseif( is_front_page() || is_home() ){
+
+			$content = get_bloginfo('description');
+		}
+		else{
+
+			$content = !empty($post) ? $title : '';
+		}
+
+		$content = strip_shortcodes($content);
+
+		$content = wp_strip_all_tags($content, true); // also drops <style> and <script> contents
+
+		$content = ucfirst( wp_trim_words($content, 35, '…') );
+
+		if( !empty($content) ){
+
+			echo '<meta name="description" content="' . esc_attr($content) . '" />' . PHP_EOL;
+			echo '<meta property="og:description" content="' . esc_attr($content) . '" />' . PHP_EOL;
+			echo '<meta name="twitter:description" content="' . esc_attr($content) . '" />' . PHP_EOL;
+		}
+
+		echo '<meta name="copyright" content="' . esc_attr($site_name) . '" />' . PHP_EOL;
+
+		// url
+
+		$canonical_url = !empty($post->ID) ? get_permalink( $post->ID ) : '';
+
+		if( has_filter('ltple_header_canonical_url') ){
+
+			// profiles and products are virtual pages: core prints no canonical for them
+
+			$canonical_url = apply_filters('ltple_header_canonical_url',$canonical_url);
+
+			if( !empty($canonical_url) && !is_singular() ){
+
+				echo '<link rel="canonical" href="' . esc_url($canonical_url) . '" />' . PHP_EOL;
 			}
-			
-			echo '<meta property="og:type" content="'.$og_type.'" />' . PHP_EOL;
 		}
-		
+
+		if( !empty($canonical_url) ){
+
+			echo '<meta property="og:url" content="' . esc_url($canonical_url) . '" />' . PHP_EOL;
+		}
+
+		// type
+
+		if( $og_type = apply_filters('ltple_meta_og_type',( !empty($post) ? 'article' : 'website' ),$post) ){
+
+			echo '<meta property="og:type" content="' . esc_attr($og_type) . '" />' . PHP_EOL;
+
+			if( $og_type == 'article' && !empty($post->post_date_gmt) && $post->post_date_gmt != '0000-00-00 00:00:00' ){
+
+				echo '<meta property="article:published_time" content="' . esc_attr( mysql2date('c', $post->post_date_gmt . ' +00:00', false) ) . '" />' . PHP_EOL;
+
+				if( !empty($post->post_modified_gmt) && $post->post_modified_gmt != '0000-00-00 00:00:00' ){
+
+					echo '<meta property="article:modified_time" content="' . esc_attr( mysql2date('c', $post->post_modified_gmt . ' +00:00', false) ) . '" />' . PHP_EOL;
+				}
+			}
+		}
+
+		// image
+
 		$twitter_card = 'summary';
-		
-		if( $thumb_id = get_post_thumbnail_id($post) ){
-			
-			$twitter_card = 'summary_large_image';
-			
+
+		if( !empty($post) && ( $thumb_id = get_post_thumbnail_id($post) ) ){
+
 			if( $image = wp_get_attachment_image_src( $thumb_id, 'full', false ) ){
-			
-				echo '<meta property="og:image" content="'.$image[0].'" />' . PHP_EOL;
-				echo '<meta property="og:image:width" content="'.$image[1].'" />' . PHP_EOL;
-				echo '<meta property="og:image:height" content="'.$image[2].'" />' . PHP_EOL;
-		
-				echo '<meta property="twitter:image" content="'.$image[0].'" />' . PHP_EOL;
-				echo '<meta property="twitter:image:width" content="'.$image[1].'" />' . PHP_EOL;
-				echo '<meta property="twitter:image:height" content="'.$image[2].'" />' . PHP_EOL;			
+
+				$twitter_card = 'summary_large_image';
+
+				$image_alt = trim( wp_strip_all_tags( get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) ) );
+
+				if( empty($image_alt) ){
+
+					$image_alt = $title;
+				}
+
+				echo '<meta property="og:image" content="' . esc_url($image[0]) . '" />' . PHP_EOL;
+				echo '<meta property="og:image:width" content="' . intval($image[1]) . '" />' . PHP_EOL;
+				echo '<meta property="og:image:height" content="' . intval($image[2]) . '" />' . PHP_EOL;
+				echo '<meta property="og:image:alt" content="' . esc_attr($image_alt) . '" />' . PHP_EOL;
+
+				echo '<meta name="twitter:image" content="' . esc_url($image[0]) . '" />' . PHP_EOL;
+				echo '<meta name="twitter:image:alt" content="' . esc_attr($image_alt) . '" />' . PHP_EOL;
 			}
 		}
-		
-		echo '<meta name="twitter:card" content="'.$twitter_card.'" />' . PHP_EOL;
-	
-		// TODO application/ld+json
-		
+
+		echo '<meta name="twitter:card" content="' . $twitter_card . '" />' . PHP_EOL;
+
+		// robots directives are handled through the core wp_robots filter
+
 		do_action('ltple_header_end');
 	}
-	
+
 	public function get_menu( $items, $args ){
 		
 		if($args->menu_id == 'main-menu'){
@@ -1322,7 +1335,7 @@ class LTPLE_Client {
 			
 				$home .= '<a href="' . ( $this->user->loggedin ? $this->urls->dashboard : $this->urls->home )  . '">';
 					
-					$home .= '<img src="' . ( !empty($this->settings->options->logo_url) ? $this->settings->options->logo_url : $this->assets_url . 'images/home.png' ) . '">';
+					$home .= '<img src="' . esc_url( !empty($this->settings->options->logo_url) ? $this->settings->options->logo_url : $this->assets_url . 'images/home.png' ) . '" alt="' . esc_attr( apply_filters('ltple_site_name',get_bloginfo('name')) ) . '">';
 
 				$home .= '</a>';
 				
