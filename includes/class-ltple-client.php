@@ -2486,7 +2486,7 @@ class LTPLE_Client {
 		wp_register_style( 'fontawesome-5', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css', array(), null );
 		wp_enqueue_style( 'fontawesome-5' );
 
-		// the cdn stylesheet sets font-display:block, the later declarations below show text while icons load
+		// the cdn stylesheet sets font-display:block, the declarations below are printed after it and show text while icons load
 
 		$fa_fonts = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/webfonts/';
 
@@ -2496,9 +2496,7 @@ class LTPLE_Client {
 			'@font-face{font-family:"Font Awesome 5 Free";font-style:normal;font-weight:900;font-display:swap;src:url(' . $fa_fonts . 'fa-solid-900.woff2) format("woff2"),url(' . $fa_fonts . 'fa-solid-900.woff) format("woff")}'
 		);
 
-		// icons are not needed for the first paint: load the stylesheet without blocking rendering
-		
-		add_filter( 'style_loader_tag', array( $this, 'filter_async_icon_styles' ), 10, 4 );
+		// regular stylesheet: the async media="print" onload swap left the icons unstyled
 					
 		if( empty($this->profile->id) ){
 		
@@ -3036,18 +3034,6 @@ class LTPLE_Client {
 	 * @since   1.0.0
 	 * @return  void
 	 */
-	public function filter_async_icon_styles( $tag, $handle, $href, $media ){
-		
-		if( $handle == 'fontawesome-5' && strpos($tag,'onload=') === false ){
-			
-			$noscript = '<noscript>' . trim($tag) . '</noscript>';
-			
-			$tag = '<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>' . PHP_EOL . preg_replace( '/\smedia=([\'"])[^\'"]*\1/', ' media="print" onload="this.media=\'' . esc_attr( $media ? $media : 'all' ) . '\'"', $tag, 1 ) . $noscript . PHP_EOL;
-		}
-		
-		return $tag;
-	}
-	
 	public function get_logo_img_attributes( $url ){
 		
 		$width = $height = 0;
