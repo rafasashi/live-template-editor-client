@@ -293,7 +293,7 @@ class LTPLE_Client_Editor {
 				'title' 	=> 'My landing page',
 				'fields' 	=> array(),
 			),
-			'id_hint' 		=> 'shown in the API tab of the project settings',
+			'id_hint' 		=> 'the uri parameter of the editor url (/edit/?uri=123)',
 			'button_class' 	=> 'btn btn-default btn-sm',
 			'primary_class' => 'btn btn-primary btn-sm',
 			'login_url' 	=> wp_login_url($this->get_api_doc_url()),
@@ -308,13 +308,6 @@ class LTPLE_Client_Editor {
 		if( empty($editor->api) || !method_exists($editor->api,'render_doc') ) return;
 
 		echo '<div class="ltple-api-doc-page" style="padding:20px 15px;">';
-
-			// editors: templates and elements are in the admin doc
-
-			if( current_user_can('edit_others_posts') && method_exists($editor->api,'get_doc_url') ){
-
-				echo '<div class="alert alert-info">This page documents the user projects. Templates and elements, with the library endpoints, are documented in the <a href="' . esc_url($editor->api->get_doc_url()) . '">admin API reference</a>.</div>';
-			}
 
 			$editor->api->render_doc($this->get_api_doc_args());
 
