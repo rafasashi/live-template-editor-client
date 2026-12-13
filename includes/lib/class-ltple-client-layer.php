@@ -218,6 +218,10 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 		},10,1);
 
+		// ai instructions of the api lookup: type and range for editors only
+
+		add_filter('ltple_api_ai_instructions_layers',array($this,'filter_api_ai_layers'),10,3);
+
 		add_filter('ltple_ai_instructions_taxonomies',function($taxonomies){
 
 			$taxonomies['layer-type'] 	= array( 'label' => 'Type',  'order' => 10 );
@@ -2376,6 +2380,64 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		}
 
 		return $this->user_import_types;
+	}
+
+	/**
+	 * AI instructions returned by the api lookup (GET /items/{id})
+	 *
+	 *  - administrators and editors: every layer (type, range, libraries, item),
+	 *    for a user project the layers of its template
+	 *  - other users: the instructions of the template only
+	 */
+
+	public function filter_api_ai_layers($layers,$post,$user){
+
+		if( !class_exists('LTPLE_Editor') ) return $layers;
+
+		$ai = LTPLE_Editor::instance()->ai;
+
+		if( empty($ai) ) return $layers;
+
+		// template of the item: itself or the template of a user project
+
+		$template = null;
+
+		if( $post->post_type == 'cb-default-layer' ){
+
+			$template = $post;
+		}
+		elseif( in_array($post->post_type,$this->get_user_import_types(),true) ){
+
+			if( $default_id = intval($this->get_default_id($post->ID)) ){
+
+				$template = get_post($default_id);
+			}
+		}
+
+		if( !empty($template) && $template->post_type != 'cb-default-layer' ){
+
+			$template = null;
+		}
+
+		if( !empty($user->ID) && user_can($user,'edit_others_posts') ){
+
+			return ( !empty($template) && $template->ID != $post->ID ) ? $ai->get_layers($template) : $layers;
+		}
+
+		if( empty($template) ) return array();
+
+		$text = trim((string) get_post_meta($template->ID,$ai->meta_key,true));
+
+		if( $text === '' ) return array();
+
+		return array(array(
+
+			'source'	=> 'post',
+			'type'		=> $template->post_type,
+			'id'		=> $template->ID,
+			'title' 	=> 'Template: ' . $template->post_title,
+			'text'		=> $text,
+		));
 	}
 
 	/**
