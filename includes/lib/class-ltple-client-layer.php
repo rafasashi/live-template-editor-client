@@ -14,7 +14,8 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 	public $storage_count	= null;
 	public $editors			= null;
 	public $sections		= null;
-	public $types			= null; 
+	public $types			= null;
+	public $user_import_types = null;
 	public $ranges			= null;
 	
 	public $default_ids 	= array();
@@ -276,6 +277,63 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			return $taxonomies;
 
 		},10,2);
+
+		// api: new template from a full html page, its range (and the type of the
+		// range) set before the import, a draft (editors)
+
+		add_action('rest_api_init',function(){
+
+			if( !$api = $this->get_editor_api() ) return;
+
+			register_rest_route(LTPLE_Editor_API::$namespace,'/templates',array(
+
+				'methods' 				=> 'POST',
+				'callback' 				=> function($request) use($api){
+
+					return $api->create_item('cb-default-layer',$request,array($this,'setup_api_template'));
+				},
+				'permission_callback' 	=> array($api,'check_create'),
+				'args' 					=> $api->get_create_args(array(
+
+					'range' => array( 'required' => true ),
+				)),
+			));
+		});
+
+		add_filter('ltple_api_endpoints',function($endpoints,$args,$parts=array()){
+
+			if( empty($parts['create_params']) ) return $endpoints;
+
+			$endpoints[] = array(
+
+				'id' 			=> 'create-template',
+				'role' 			=> 'editor',
+				'method' 		=> 'POST',
+				'path' 			=> '/templates',
+				'title' 		=> 'Create a template',
+				'description' 	=> 'Creates a new template as a <strong>draft</strong> from one complete HTML page and returns its <code>id</code> with the import report (status <code>201</code>). The <code>range</code> is set first with its type, it decides what the template imports (HTML, CSS, JS, libraries). Nothing is created when the range has no type or the import fails.',
+				'params' 		=> array_merge(array(
+
+					array( 'name' => 'range', 'in' => 'body', 'type' => 'integer|string', 'required' => true, 'description' => 'Id or slug of the range (Templates &gt; Ranges). The range must have a type.' ),
+
+				),$parts['create_params']),
+				'body' 			=> array_merge(array( 'range' => 'landing-pages', 'title' => 'Landing page' ),$parts['body']),
+				'status' 		=> 201,
+				'response' 		=> array_merge($parts['created'],array( 'type' => 'cb-default-layer' )),
+			);
+
+			return $endpoints;
+
+		},10,3);
+
+		add_filter('ltple_api_errors',function($errors){
+
+			$errors[] = array( 400, 'ltple_template_range', 		'The range of a new template does not exist.', 'editor' );
+			$errors[] = array( 400, 'ltple_template_range_type', 	'The range of a new template has no type: set its type first.', 'editor' );
+
+			return $errors;
+
+		},10,1);
 
 		// only what the template type supports, same rules as the template edit
 		// screen (get_default_layer_fields)
@@ -2292,10 +2350,78 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 	public function get_user_import_types(){
 
-		return array_values(array_filter(array_keys($this->get_storage_types()),function($post_type){
+		// html storages: user-* storage of the template types with an html output
+		// (user-psd images excluded), known once the types and addons are loaded
 
-			return strpos($post_type,'user-') === 0;
-		}));
+		if( is_null($this->user_import_types) ){
+
+			if( !did_action('init') ) return array();
+
+			$types = array();
+
+			if( $terms = $this->get_terms('layer-type') ){
+
+				foreach( $terms as $term ){
+
+					$storage = $this->get_type_storage($term);
+
+					if( strpos($storage,'user-') === 0 && post_type_exists($storage) && $this->is_html_output($this->get_type_output($term)) ){
+
+						$types[] = $storage;
+					}
+				}
+			}
+
+			$this->user_import_types = array_values(array_unique($types));
+		}
+
+		return $this->user_import_types;
+	}
+
+	/**
+	 * Api of the editor, when it provides the create endpoints
+	 */
+
+	public function get_editor_api(){
+
+		if( !class_exists('LTPLE_Editor') || !class_exists('LTPLE_Editor_API') ) return null;
+
+		$editor = LTPLE_Editor::instance();
+
+		return !empty($editor->api) && method_exists($editor->api,'create_item') ? $editor->api : null;
+	}
+
+	/**
+	 * POST /templates: range and its type on the new draft, before the import
+	 */
+
+	public function setup_api_template($post_id,$request){
+
+		$value = is_scalar($request['range']) ? trim((string) $request['range']) : '';
+
+		$range = is_numeric($value) ? get_term(intval($value),'layer-range') : get_term_by('slug',sanitize_title($value),'layer-range');
+
+		if( $value === '' || empty($range) || is_wp_error($range) ){
+
+			return new WP_Error('ltple_template_range','The range "' . $value . '" does not exist.',array('status'=>400));
+		}
+
+		$type = $this->get_range_type($range->term_id);
+
+		if( empty($type->term_id) || is_wp_error($type) ){
+
+			return new WP_Error('ltple_template_range_type','The range "' . $range->name . '" has no type: set its type first.',array('status'=>400));
+		}
+
+		wp_set_object_terms($post_id,array(intval($range->term_id)),'layer-range',false);
+
+		wp_set_object_terms($post_id,array(intval($type->term_id)),'layer-type',false);
+
+		// the type of the draft is read again with its new terms
+
+		unset($this->layer_types[$post_id]);
+
+		return true;
 	}
 
 	/**
