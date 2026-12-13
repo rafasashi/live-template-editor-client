@@ -233,9 +233,24 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 			$post_types[] = 'cb-default-layer';
 
+			// user projects, edited by their owner with a valid license
+
+			$post_types = array_merge($post_types,$this->get_user_import_types());
+
 			return array_values(array_unique($post_types));
 
 		},10,1);
+
+		// api and import permissions of the user projects
+
+		add_action('init',function(){
+
+			foreach( $this->get_user_import_types() as $post_type ){
+
+				add_filter('ltple_can_edit_' . $post_type,array($this,'can_edit_user_item'),10,3);
+			}
+
+		},99);
 
 		add_filter('ltple_html_import_fields',function($fields,$ai=''){
 
@@ -267,7 +282,11 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 		add_filter('ltple_html_import_scope',function($scope,$post){
 
-			if( $post->post_type != 'cb-default-layer' ) return $scope;
+			$is_template = ( $post->post_type == 'cb-default-layer' );
+
+			if( !$is_template && !in_array($post->post_type,$this->get_user_import_types(),true) ) return $scope;
+
+			// a user project has the type of its template
 
 			$layer_type = $this->get_layer_type($post);
 
@@ -285,7 +304,11 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 				if( $output !== '' ){
 
-					$scope['notice'] = ( $scope['label'] !== '' ? $scope['label'] : 'These' ) . ' templates cannot import HTML.';
+					$scope['notice'] = ( $scope['label'] !== '' ? $scope['label'] : 'These' ) . ( $is_template ? ' templates' : ' projects' ) . ' cannot import HTML.';
+				}
+				elseif( !$is_template ){
+
+					$scope['notice'] = 'This project has no template type, HTML cannot be imported.';
 				}
 				elseif( $range = $this->get_layer_range($post) ){
 
@@ -2262,8 +2285,48 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		return $types;
 	}
 	
+	/**
+	 * User projects (user-* storage types) handled by the editor import and api
+	 */
+
+	public function get_user_import_types(){
+
+		return array_values(array_filter(array_keys($this->get_storage_types()),function($post_type){
+
+			return strpos($post_type,'user-') === 0;
+		}));
+	}
+
+	/**
+	 * ltple_can_edit_{post_type} for the user projects: the owner (checked by the
+	 * editor before the filter) with a valid license
+	 */
+
+	public function can_edit_user_item($can,$post,$user){
+
+		if( !$can || empty($user->ID) ) return false;
+
+		return $this->has_valid_license($user->ID);
+	}
+
+	public function has_valid_license($user_id){
+
+		$plan = $this->parent->plan;
+
+		$remaining_days = $plan->get_license_remaining_days($plan->get_license_period_end($user_id,false));
+
+		if( $remaining_days <= 0 ){
+
+			// expired or unknown: refresh the period once before refusing
+
+			$remaining_days = $plan->get_license_remaining_days($plan->get_license_period_end($user_id,true));
+		}
+
+		return $remaining_days > 0;
+	}
+
 	public function get_storage_types(){
-		
+
 		if( is_null($this->storageTypes) ){
 		
 			$this->storageTypes = apply_filters('ltple_layer_storages',array(
