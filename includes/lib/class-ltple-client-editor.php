@@ -36,6 +36,12 @@ class LTPLE_Client_Editor {
 			
 		}, 1);
 		
+		// api tokens in the account settings, below Permissions (manager, priority 10)
+
+		add_action('ltple_account_settings_sidebar', array( $this, 'add_api_tokens_sidebar' ),20,1);
+
+		add_action('ltple_account_settings_api-tokens', array( $this, 'render_api_tokens_panel' ));
+
 		add_filter('ltple_editor_frontend', array( $this, 'get_editor' ),1);
 		
 		add_filter('ltple_editor_iframe_url', array( $this, 'filter_iframe_url' ),1,2);	
@@ -86,11 +92,233 @@ class LTPLE_Client_Editor {
 		// add rewrite rules
 		
 		add_rewrite_rule(
-		
+
 			'edit/?$',
 			'index.php?edit=editor',
 			'top'
 		);
+
+		// public api documentation: /{editor}/api/
+
+		if( $slug = $this->get_editor_slug() ){
+
+			add_rewrite_rule(
+
+				'^' . preg_quote($slug,'/') . '/api/?$',
+				'index.php?pagename=' . $slug . '&editor=api',
+				'top'
+			);
+
+			// new rule: flushed once per editor slug
+
+			add_action('wp_loaded',function() use($slug){
+
+				if( get_option('ltple_api_doc_rule') !== $slug ){
+
+					flush_rewrite_rules(false);
+
+					update_option('ltple_api_doc_rule',$slug,false);
+				}
+			});
+		}
+	}
+
+	/**
+	 * Public api documentation
+	 */
+
+	public function get_editor_slug(){
+
+		return !empty($this->parent->urls->editorSlug) ? $this->parent->urls->editorSlug : '';
+	}
+
+	public function get_api_doc_url(){
+
+		return !empty($this->parent->urls->editor) ? $this->parent->urls->editor . 'api/' : '';
+	}
+
+	public function is_api_doc(){
+
+		return get_query_var('editor') == 'api';
+	}
+
+	/**
+	 * API tokens: /{account}/?tab=api-tokens
+	 */
+
+	public function get_api_tokens_url(){
+
+		return !empty($this->parent->urls->account) ? $this->parent->urls->account . '?tab=api-tokens' : '';
+	}
+
+	protected function get_tokens(){
+
+		if( !class_exists('LTPLE_Editor') ) return null;
+
+		$editor = LTPLE_Editor::instance();
+
+		return !empty($editor->tokens) && method_exists($editor->tokens,'get_form_fields') ? $editor->tokens : null;
+	}
+
+	public function add_api_tokens_sidebar($currentTab){
+
+		if( !$this->get_tokens() ) return;
+
+		echo '<li' . ( $currentTab == 'api-tokens' ? ' class="active"' : '' ) . '><a href="' . esc_url($this->get_api_tokens_url()) . '">API Tokens</a></li>';
+	}
+
+	public function render_api_tokens_panel(){
+
+		if( !$tokens = $this->get_tokens() ) return;
+
+		$user_id 	= get_current_user_id();
+		$url 		= $this->get_api_tokens_url();
+		$doc_url 	= $this->get_api_doc_url();
+		$format 	= get_option('date_format') . ' ' . get_option('time_format');
+
+		echo '<div class="tab-pane active" id="api-tokens" style="margin:10px 20px;">';
+
+			echo '<h3>API Tokens</h3>';
+
+			echo '<p>A token lets an AI agent or a script edit your projects through the Live Editor API on your behalf, without sharing your password. Keep it secret: anyone with your token can change your projects.</p>';
+
+			if( !$tokens->can_have_token($user_id) ){
+
+				echo '<div class="alert alert-warning">Your account is not allowed to use API tokens.</div>';
+
+				echo '</div>';
+
+				return;
+			}
+
+			// new token, shown once
+
+			if( $token = $tokens->pull_new_token($user_id) ){
+
+				echo '<div class="alert alert-success">';
+
+					echo '<p><strong>Copy your new token now, it will not be shown again.</strong></p>';
+
+					echo '<div class="input-group" style="margin-top:10px;">';
+
+						echo '<input type="text" readonly class="form-control" id="ltple-api-token-value" value="' . esc_attr($token) . '" onclick="this.select();" style="font-family:monospace;">';
+
+						echo '<span class="input-group-btn"><button type="button" class="btn btn-default" onclick="var i=document.getElementById(\'ltple-api-token-value\');i.select();navigator.clipboard?navigator.clipboard.writeText(i.value):document.execCommand(\'copy\');this.textContent=\'Copied\';">Copy</button></span>';
+
+					echo '</div>';
+
+				echo '</div>';
+			}
+
+			// current token
+
+			$status = $tokens->get_status($user_id);
+
+			echo '<div style="background:#fff;border:1px solid #ddd;border-radius:4px;padding:15px 20px;margin:15px 0;">';
+
+				if( !$status['exists'] ){
+
+					echo '<p>You have no API token yet.</p>';
+				}
+				elseif( $status['expired'] ){
+
+					echo '<div class="alert alert-danger">Your token ending in <code>' . esc_html($status['hint']) . '</code> expired on ' . esc_html(wp_date($format,$status['expires'])) . '. Reset it and give the new token to your agent.</div>';
+				}
+				else{
+
+					$days = max(0,ceil(( $status['expires'] - time() ) / DAY_IN_SECONDS));
+
+					if( $days <= 7 ){
+
+						echo '<div class="alert alert-warning">Your token expires in ' . intval($days) . ' day(s). Reset it before then and give the new token to your agent.</div>';
+					}
+
+					echo '<table class="table" style="margin-bottom:10px;">';
+
+						echo '<tr><th style="width:140px;">Token</th><td>ending in <code>' . esc_html($status['hint']) . '</code></td></tr>';
+						echo '<tr><th>Created</th><td>' . esc_html(wp_date($format,$status['created'])) . '</td></tr>';
+						echo '<tr><th>Expires</th><td>' . esc_html(wp_date($format,$status['expires'])) . '</td></tr>';
+						echo '<tr><th>Last used</th><td>' . ( !empty($status['used']) ? esc_html(wp_date($format,$status['used'])) : 'Not used yet' ) . '</td></tr>';
+
+					echo '</table>';
+				}
+
+				// generate / reset and revoke, posted to admin-post.php then back here
+
+				echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline;">';
+
+					echo $tokens->get_form_fields($url);
+
+					echo '<button type="submit" name="task" value="generate" class="btn btn-primary btn-sm"' . ( $status['exists'] ? ' onclick="return confirm(\'Reset the token? The current one stops working immediately.\');"' : '' ) . '>' . ( $status['exists'] ? 'Reset Token' : 'Generate Token' ) . '</button> ';
+
+					if( $status['exists'] ){
+
+						echo '<button type="submit" name="task" value="revoke" class="btn btn-default btn-sm" onclick="return confirm(\'Revoke the token? Agents using it lose access immediately.\');">Revoke</button>';
+					}
+
+				echo '</form>';
+
+			echo '</div>';
+
+			// how to use it
+
+			echo '<p class="text-muted">Tokens are valid ' . esc_html(human_time_diff(0,$tokens->get_lifetime())) . '. Send it in the <code>Authorization: Bearer</code> header (or <code>X-LTPLE-Token</code>) to <code>' . esc_html(untrailingslashit(rest_url(LTPLE_Editor_API::$namespace))) . '</code>. You can edit your own projects while your license is active.</p>';
+
+			if( !empty($doc_url) ){
+
+				echo '<p><a class="btn btn-default btn-sm" href="' . esc_url($doc_url) . '">API documentation</a></p>';
+			}
+
+		echo '</div>';
+	}
+
+	/**
+	 * Doc settings of the user projects: no default types (templates, elements),
+	 * they are documented in the admin
+	 */
+
+	public function get_api_doc_args(){
+
+		$types = $this->parent->layer->get_user_import_types();
+
+		return array(
+
+			'post_types' 	=> $types,
+			'roles' 		=> array('user'),
+			'libraries' 	=> false,
+			'example' 		=> array(
+
+				'id' 		=> 123,
+				'type' 		=> !empty($types[0]) ? $types[0] : 'user-layer',
+				'title' 	=> 'My landing page',
+				'fields' 	=> array(),
+			),
+			'id_hint' 		=> 'shown in the API tab of the project settings',
+			'button_class' 	=> 'btn btn-default btn-sm',
+			'primary_class' => 'btn btn-primary btn-sm',
+			'login_url' 	=> wp_login_url($this->get_api_doc_url()),
+			'token_url' 	=> $this->get_api_tokens_url(),
+		);
+	}
+
+	public function render_api_doc(){
+
+		$editor = LTPLE_Editor::instance();
+
+		if( empty($editor->api) || !method_exists($editor->api,'render_doc') ) return;
+
+		echo '<div class="ltple-api-doc-page" style="padding:20px 15px;">';
+
+			// editors: templates and elements are in the admin doc
+
+			if( current_user_can('edit_others_posts') && method_exists($editor->api,'get_doc_url') ){
+
+				echo '<div class="alert alert-info">This page documents the user projects. Templates and elements, with the library endpoints, are documented in the <a href="' . esc_url($editor->api->get_doc_url()) . '">admin API reference</a>.</div>';
+			}
+
+			$editor->api->render_doc($this->get_api_doc_args());
+
+		echo '</div>';
 	}
 	
 	public function get_editor($layer){

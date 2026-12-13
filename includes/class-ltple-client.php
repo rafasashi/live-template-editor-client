@@ -1473,9 +1473,18 @@ class LTPLE_Client {
 	public function render_templates_gallery(){
 		
 		ob_start();
-		
+
 		include($this->views . '/navbar.php');
-			
+
+		if( $this->editor->is_api_doc() ){
+
+			// /{editor}/api/
+
+			$this->editor->render_api_doc();
+
+			return ob_get_clean();
+		}
+
 		include($this->views . '/gallery.php');
 		
 		return ob_get_clean();
