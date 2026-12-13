@@ -226,8 +226,44 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 		},10,1);
 
-		// html import (provided by the editor): only what the template type supports,
-		// same rules as the template edit screen (get_default_layer_fields)
+		// html import (provided by the editor): templates are importable, with their
+		// own fields and taxonomies
+
+		add_filter('ltple_html_import_post_types',function($post_types){
+
+			$post_types[] = 'cb-default-layer';
+
+			return array_values(array_unique($post_types));
+
+		},10,1);
+
+		add_filter('ltple_html_import_fields',function($fields,$ai=''){
+
+			$fields['cb-default-layer'] = array(
+
+				'layerMargin' 		=> 'text',
+				'layerVisibility' 	=> 'text',
+			);
+
+			if( !empty($ai) ){
+
+				$fields['cb-default-layer'][$ai] = 'markdown';
+			}
+
+			return $fields;
+
+		},10,2);
+
+		add_filter('ltple_html_import_taxonomies',function($taxonomies,$libraries=array()){
+
+			$taxonomies['cb-default-layer'] = array_merge(array('layer-type','layer-range','gallery-section'),(array) $libraries);
+
+			return $taxonomies;
+
+		},10,2);
+
+		// only what the template type supports, same rules as the template edit
+		// screen (get_default_layer_fields)
 
 		add_filter('ltple_html_import_scope',function($scope,$post){
 
