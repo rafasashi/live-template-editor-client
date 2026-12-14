@@ -155,12 +155,22 @@ class LTPLE_Client_Editor {
 			wp_enqueue_style('ltple-bs5-compat');
 
 			wp_add_inline_style('ltple-bs5-compat','
-				#navbar_2{display:flex;flex-wrap:wrap;}
+				#navbar_2{display:flex;flex-wrap:nowrap;align-items:center;}
+				#navbar_2 > div{display:flex;flex-wrap:nowrap;align-items:center;min-width:0;}
 				#navbar_2 > .col-xs-6{flex:0 0 auto;width:50%;}
 				@media (min-width:768px){
 					#navbar_2 > .col-sm-9{flex:0 0 auto;width:75%;}
 					#navbar_2 > .col-sm-3{flex:0 0 auto;width:25%;}
 				}
+				#navbar_2 > .text-right{justify-content:flex-end;}
+				#navbar_2 > div > *{flex:0 0 auto;}
+				#navbar_2 ul:not(.dropdown-menu){display:flex;flex-wrap:nowrap;align-items:center;margin:0;padding:0;list-style:none;}
+				#navbar_2 ul:not(.dropdown-menu) > li{list-style:none;}
+				#navbar_2 .dropdown-menu{padding-left:0;}
+				#navbar_2 .pull-left{float:none!important;}
+				#navbar_2 form{margin:0;}
+				.text-right{text-align:right!important;}
+				.text-left{text-align:left!important;}
 				.pull-left{float:left!important;}
 				.pull-right{float:right!important;}
 				.hidden-xs{display:none!important;}
