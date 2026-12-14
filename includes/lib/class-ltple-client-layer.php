@@ -78,7 +78,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			'menu_icon' 			=> 'dashicons-admin-post',
 		));
 		
-		$this->parent->register_post_type('user-layer','Saved Templates','Saved Template', '', array(
+		$this->parent->register_post_type('user-layer','HTML Designs','HTML Design', '', array(
 
 			'public' 				=> false,
 			'publicly_queryable' 	=> true,
