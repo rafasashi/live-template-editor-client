@@ -63,9 +63,13 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
 
                                     // save button
                                     
+                                    // published status of a published project
+
+                                    do_action('ltple_editor_save_status',$layer);
+
                                     echo '<input style="border:none;" class="btn btn-sm btn-success" type="submit" id="saveBtn" value="Save" />';
 
-                                    // save & publish, status of a published project
+                                    // save & publish menu of a published project
 
                                     do_action('ltple_editor_save_menu',$layer);
 
