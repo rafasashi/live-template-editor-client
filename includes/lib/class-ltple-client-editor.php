@@ -226,11 +226,9 @@ class LTPLE_Client_Editor {
 				}
 				else{
 
-					$days = max(0,ceil(( $status['expires'] - time() ) / DAY_IN_SECONDS));
+					if( !empty($status['expires_soon']) ){
 
-					if( $days <= 7 ){
-
-						echo '<div class="alert alert-warning">Your token expires in ' . intval($days) . ' day(s). Reset it before then and give the new token to your agent.</div>';
+						echo '<div class="alert alert-warning">Your token expires in ' . esc_html(human_time_diff(time(),$status['expires'])) . '. Reset it before then and give the new token to your agent.</div>';
 					}
 
 					echo '<table class="table" style="margin-bottom:10px;">';
