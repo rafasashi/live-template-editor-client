@@ -143,6 +143,57 @@ class LTPLE_Client_Editor {
 	}
 
 	/**
+	 * Bootstrap 5 pages showing the bootstrap 3 navbar of the client (api doc):
+	 * grid, floats, glyphicons (with the font awesome of the theme) and dropdowns
+	 */
+
+	public function enqueue_bootstrap_5_compat(){
+
+		add_action('wp_enqueue_scripts',function(){
+
+			wp_register_style('ltple-bs5-compat',false,array());
+			wp_enqueue_style('ltple-bs5-compat');
+
+			wp_add_inline_style('ltple-bs5-compat','
+				#navbar_2{display:flex;flex-wrap:wrap;}
+				#navbar_2 > .col-xs-6{flex:0 0 auto;width:50%;}
+				@media (min-width:768px){
+					#navbar_2 > .col-sm-9{flex:0 0 auto;width:75%;}
+					#navbar_2 > .col-sm-3{flex:0 0 auto;width:25%;}
+				}
+				.pull-left{float:left!important;}
+				.pull-right{float:right!important;}
+				.hidden-xs{display:none!important;}
+				@media (min-width:768px){.hidden-xs{display:inline-block!important;}}
+				.glyphicon{display:inline-block;font-family:"Font Awesome 5 Free";font-weight:900;font-style:normal;line-height:1;-webkit-font-smoothing:antialiased;}
+				.glyphicon-plus:before{content:"\\f067";}
+				.glyphicon-cog:before{content:"\\f013";}
+				.glyphicon-refresh:before{content:"\\f021";}
+				.glyphicon-align-left:before{content:"\\f036";}
+				.glyphicon-hand-right:before{content:"\\f0a4";}
+				.glyphicon-exclamation-sign:before{content:"\\f06a";}
+				.caret{display:inline-block;width:0;height:0;margin-left:2px;vertical-align:middle;border-top:4px solid;border-right:4px solid transparent;border-left:4px solid transparent;}
+				.dropdown-menu-right{right:0;left:auto;}
+			');
+
+			wp_register_script('ltple-bs5-compat','',array('jquery'),false,true);
+			wp_enqueue_script('ltple-bs5-compat');
+
+			// bootstrap 5 reads data-bs-toggle, the markup has data-toggle
+
+			wp_add_inline_script('ltple-bs5-compat','
+				document.querySelectorAll("[data-toggle=dropdown]").forEach(function(el){
+					el.setAttribute("data-bs-toggle","dropdown");
+				});
+				document.querySelectorAll(".dropdown-menu-right").forEach(function(el){
+					el.classList.add("dropdown-menu-end");
+				});
+			');
+
+		},100001);
+	}
+
+	/**
 	 * API tokens: /{account}/?tab=api-tokens
 	 */
 
@@ -292,7 +343,7 @@ class LTPLE_Client_Editor {
 				'fields' 	=> array(),
 			),
 			'id_hint' 		=> 'the uri parameter of the editor url (/edit/?uri=123)',
-			'button_class' 	=> 'btn btn-default btn-sm',
+			'button_class' 	=> 'btn btn-outline-secondary btn-sm',
 			'primary_class' => 'btn btn-primary btn-sm',
 			'login_url' 	=> wp_login_url($this->get_api_doc_url()),
 			'token_url' 	=> $this->get_api_tokens_url(),

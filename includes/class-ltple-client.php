@@ -921,11 +921,21 @@ class LTPLE_Client {
         }
         elseif( $this->urls->current_url_in('editor') ){
             
-            add_filter('ltple_css_framework',function($framework){
+            // the api doc (/{editor}/api/) is displayed with bootstrap 5,
+            // the editor and the gallery with bootstrap 3
+            
+            $framework = $this->editor->is_api_doc() ? 'bootstrap-5' : 'bootstrap-3';
+            
+            add_filter('ltple_css_framework',function() use($framework){
                         
-                return 'bootstrap-3';
+                return $framework;
                 
             },99999999,1);
+            
+            if( $framework == 'bootstrap-5' ){
+                
+                $this->editor->enqueue_bootstrap_5_compat();
+            }
             
             // TODO include gallery.php
         }
