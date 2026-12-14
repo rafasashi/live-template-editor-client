@@ -3954,10 +3954,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						
 						$this->pageDef = get_post_meta( $this->defaultId, 'pageDef', true );
 						
-						//get default static path
-						
-						$this->defaultStaticPath = $this->get_static_path($this->defaultId,$this->defaultId);
-							
 						//get default static css path
 						
 						$this->defaultStaticCssPath = $this->get_static_asset_path($this->id,'css','default_style');
@@ -3966,14 +3962,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						
 						$this->defaultStaticJsPath = $this->get_static_asset_path($this->id,'js','default_script');
 
-						//get default static dir url
-						
-						$this->defaultStaticDirUrl = $this->get_static_dir_url($this->defaultId,$this->layerOutput);					
-						
-						//get default static url
-						
-						$this->defaultStaticUrl = $this->get_static_url($this->defaultId,$this->defaultId,$this->layerOutput);
-						
 						//get default static css url
 						
 						$this->defaultStaticCssUrl = ( file_exists($this->defaultStaticCssPath) ? $this->get_static_asset_url($this->id,'css','default_style') : '' );
@@ -3982,14 +3970,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						
 						$this->defaultStaticJsUrl = ( file_exists($this->defaultStaticJsPath) ? $this->get_static_asset_url($this->id,'js','default_script') : '' );					
 						
-						//get default static dir
-						
-						$this->defaultStaticDir = $this->get_static_dir($this->defaultId);
-
-						//get layer static path
-						
-						$this->layerStaticPath = $this->get_static_path($this->id,$this->defaultId);
-							
 						//get layer static css path
 						
 						$this->layerStaticCssPath = $this->get_static_asset_path($this->id,'css','custom_style');
@@ -3997,10 +3977,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						//get layer static js path
 						
 						$this->layerStaticJsPath = $this->get_static_asset_path($this->id,'js','custom_script');
-						
-						//get layer static url
-						
-						$this->layerStaticUrl = $this->get_static_url($this->id,$this->defaultId);
 						
 						//get layer static css url
 						
@@ -4078,125 +4054,9 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		$layerHead 			= '';
 		$layerContent 		= '';
 		
-		$headStyles = array();
 		$headLinks = array();
 		
-		if( !empty($this->defaultStaticPath) && file_exists($this->defaultStaticPath) ){
-			
-			$output = file_get_contents($this->defaultStaticPath);
-
-			// strip html comments
-			
-			$output = preg_replace('/<!--(.*)-->/Uis', '', $output);
-			
-			// parse dom elements
-			
-			libxml_use_internal_errors( true );
-			
-			$dom= new DOMDocument();
-			$dom->loadHTML('<?xml encoding="UTF-8">' . $output); 
-
-			$xpath = new DOMXPath($dom);
-			
-			// remove nodes
-			
-			$nodes = $xpath->query('//meta|//title|//base');
-			
-			foreach ($nodes as $node) {
-				
-				$node->parentNode->removeChild($node);
-			}
-
-			// remove duplicate styles
-			
-			$nodes = $xpath->query('//style');
-			
-			foreach ($nodes as $node) {
-				
-				$nodeValue 	= $node->nodeValue;
-				
-				if( !empty($nodeValue) ){
-				
-					if( !in_array($nodeValue,$headStyles) ){
-					
-						$headStyles[] = $nodeValue;
-					}
-					else{
-					
-						$node->parentNode->removeChild($node);
-					}
-				}
-			}		
-			
-			// remove duplicate links
-			
-			$nodes = $xpath->query('//link');
-			
-			foreach ($nodes as $node) {
-				
-				$nodeValue 	= $node->getAttribute('href');
-				
-				if( !empty($nodeValue) ){
-					
-					$link = $this->sanitize_url($nodeValue,$this->defaultStaticDirUrl);
-				
-					if( !in_array($link,$headLinks) ){
-						
-						if( $link != $nodeValue ){
-							
-							//normalize link
-							
-							$node->setAttribute('href',$link);
-						}
-					
-						$headLinks[] = $link;
-					}
-					else{
-					
-						$node->parentNode->removeChild($node);
-					}
-				}
-			}
-			
-			// parse relative image urls
-			
-			$nodes = $xpath->query('//img');
-			
-			foreach ($nodes as $node) {
-				
-				$nodeValue 	= $node->getAttribute('src');
-				
-				if( !empty($nodeValue) ){
-					
-					//normalize link
-					
-					$link =$this->sanitize_url($nodeValue,$this->defaultStaticDirUrl);
-
-					$node->setAttribute('src',$link);
-				}
-			}
-
-			// get head
-			
-			$layerHead = $dom->saveHtml( $xpath->query('/html/head')->item(0) );
-			$layerHead = preg_replace('~<(?:!DOCTYPE|/?(?:head))[^>]*>\s*~i', '', $layerHead);
-			
-			// get body
-			
-			if( !empty($this->layerContent) ){
-			
-				$layerContent = $this->layerContent;
-			}
-			else{
-				
-				$layerContent = $dom->saveHtml( $xpath->query('/html/body')->item(0) );
-				$layerContent = preg_replace('~<(?:!DOCTYPE|/?(?:body))[^>]*>\s*~i', '', $layerContent);
-			}
-		}
-		else{
-
-			$layerContent = !empty($this->layerContent) ? LTPLE_Editor::sanitize_content($this->layerContent) : '';
-		}
+		$layerContent = !empty($this->layerContent) ? LTPLE_Editor::sanitize_content($this->layerContent) : '';
 		
 		// parse content elements
 		
@@ -5629,32 +5489,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		}
 	}
 
-	public function get_static_dir_url($postId,$output){
-		
-		$static_url = '';
-		
-		if( $output == 'hosted-page' ){
-			
-			$static_url = ( defined('LTPLE_LAYER_URL') ? LTPLE_LAYER_URL : $this->parent->urls->home . '/t/') . $postId . '/';	
-		}
-	
-		return $static_url;
-	}	
-	
-	public function get_static_url($postId,$defaultId,$output=''){
-		
-		$layerStaticUrl = get_post_meta( $defaultId, 'layerStaticUrl', true );
-		
-		if( empty($layerStaticUrl) ){
-			
-			$layerStaticUrl = 'index.html';
-		}
-		
-		$static_url = $this->sanitize_url( $this->get_static_dir_url($postId,$output) . $layerStaticUrl );				
-	
-		return $static_url;
-	}
-	
 	public function get_static_asset_url($postId, $type = 'css', $filename = 'style'){
 		
 		$static_url = ( defined('LTPLE_LAYER_URL') ? LTPLE_LAYER_URL : $this->parent->urls->home . '/t/') . $postId . '/assets/'.$type.'/' . $filename . '.' . $type;
@@ -5675,20 +5509,6 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		
 		return $static_dir;
 	}	
-	
-	public function get_static_path( $postId, $defaultId ){
-		
-		$static_path = '';
-		
-		$layerStaticUrl = get_post_meta( $defaultId, 'layerStaticUrl', true );
-		
-		if( empty($layerStaticUrl) ){
-			
-			$layerStaticUrl = 'index.html';
-		}
-	
-		return $this->get_static_dir( $postId ) . '/' . $layerStaticUrl;
-	}
 	
 	public function get_static_asset_path( $postId, $type = 'css', $filename = 'style' ){
 		
