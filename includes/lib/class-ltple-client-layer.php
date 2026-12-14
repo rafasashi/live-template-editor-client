@@ -25,6 +25,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 	
 	public $id				= -1;
 	public $defaultId		= -1;
+	public $defaultSourceId = -1;
 	public $themeId			= -1;
 	public $uri				= '';
 	public $key				= ''; // gives the server proxy access to the layer
@@ -208,6 +209,52 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 		},10,1);
 
+		// hosted items are released from their versions: visitors see the
+		// published version, code exports and images keep backups only
+
+		add_filter('ltple_is_released_item',function($released,$post){
+
+			if( !$released && !empty($post->post_type) && ( $post->post_type == 'cb-default-layer' || isset($this->get_storage_types()[$post->post_type]) ) ){
+
+				$layer_type = $this->get_layer_type($post);
+
+				if( !empty($layer_type->output) && $this->is_hosted_output($layer_type->output) ){
+
+					$released = true;
+				}
+			}
+
+			return $released;
+
+		},10,2);
+
+		// versions tab of the project settings
+
+		add_filter('ltple_project_advance_tabs',function($tabs,$layer,$fields){
+
+			if( !empty($layer->ID) && class_exists('LTPLE_Editor') ){
+
+				$editor = LTPLE_Editor::instance();
+
+				if( !empty($editor->versions) && ( $panel = $editor->versions->get_versions_panel(get_post($layer->ID)) ) ){
+
+					ob_start();
+
+					$editor->versions->print_front_assets();
+
+					$tabs['versions'] = array(
+
+						'name' 		=> 'Versions',
+						'slug'		=> 'versions',
+						'content'	=> $panel . ob_get_clean(),
+					);
+				}
+			}
+
+			return $tabs;
+
+		},20,3);
+
 		// AI instructions (metabox, summary and term fields provided by the editor)
 
 		add_filter('ltple_ai_instructions_post_types',function($post_types){
@@ -241,6 +288,16 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			// user projects, edited by their owner with a valid license
 
 			$post_types = array_merge($post_types,$this->get_user_import_types());
+
+			return array_values(array_unique($post_types));
+
+		},10,1);
+
+		// templates can be duplicated through the api (administrators)
+
+		add_filter('ltple_api_duplicate_post_types',function($post_types){
+
+			$post_types[] = 'cb-default-layer';
 
 			return array_values(array_unique($post_types));
 
@@ -3819,13 +3876,18 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 							$this->themeId = $theme->ID;
 						}
 						
+						// a project reads the content of its template from the
+						// published version of the template, not its working copy
+						
+						$this->defaultSourceId = $this->get_template_source_id($this->id,$this->defaultId);
+						
 						// get layer Content
 						
 						$this->layerContent = get_post_meta( $this->id, 'layerContent', true );
 						
 						if( $this->layerContent == '' && $this->id != $this->defaultId ){
 							
-							$this->layerContent = get_post_meta( $this->defaultId, 'layerContent', true );
+							$this->layerContent = get_post_meta( $this->defaultSourceId, 'layerContent', true );
 						}
 						
 						// get layer json
@@ -3834,12 +3896,12 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						
 						if( $this->layerJson == '' && $this->id != $this->defaultId ){
 							
-							$this->layerJson = get_post_meta( $this->defaultId, 'layerJson', true );
+							$this->layerJson = get_post_meta( $this->defaultSourceId, 'layerJson', true );
 						}
 						
 						// get default css
 
-						$this->defaultCss = apply_filters('ltple_parse_css_variables',get_post_meta( $this->defaultId, 'layerCss', true ));
+						$this->defaultCss = apply_filters('ltple_parse_css_variables',get_post_meta( $this->defaultSourceId, 'layerCss', true ));
 						
 						// get layer css
 						
@@ -3855,7 +3917,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		
 						// get default js
 
-						$this->defaultJs = $this->get_layer_js($this->defaultId);
+						$this->defaultJs = $this->get_layer_js($this->defaultId,$this->defaultSourceId);
 						
 						// get layer js
 						
@@ -3988,9 +4050,25 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		return LTPLE_Element::parse_font_content($content,$font_url);
 	}
 	
-	public function get_layer_js($layer_id){
+	public function get_layer_js($layer_id,$source_id=null){
 		
-		return apply_filters('ltple_layer_js',get_post_meta( $layer_id, 'layerJs', true ),$layer_id,$this->is_default($layer_id));
+		return apply_filters('ltple_layer_js',get_post_meta( !empty($source_id) ? $source_id : $layer_id, 'layerJs', true ),$layer_id,$this->is_default($layer_id));
+	}
+	
+	/**
+	 * Where a project reads the content of its template: the published version
+	 * of the template (hosted templates), the template itself otherwise
+	 */
+	
+	public function get_template_source_id($layer_id,$default_id){
+		
+		$default_id = intval($default_id);
+		
+		if( empty($default_id) || $default_id == $layer_id || !class_exists('LTPLE_Editor') ) return $default_id;
+		
+		$editor = LTPLE_Editor::instance();
+		
+		return !empty($editor->versions) ? $editor->versions->get_production_id($default_id) : $default_id;
 	}
 	
 	public function parse_hosted_content($layerOutput=null){
@@ -5062,7 +5140,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			
 			if( $default_id = $this->get_default_id($layer->ID) ){
 			
-				$html = get_post_meta($default_id,'layerContent',true);
+				$html = get_post_meta($this->get_template_source_id($layer->ID,$default_id),'layerContent',true);
 			}
 		}
 		
@@ -5075,7 +5153,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			
 			if( $default_id = $this->get_default_id($layer->ID) ){
 			
-				$style = get_post_meta($default_id,'layerCss',true);
+				$style = get_post_meta($this->get_template_source_id($layer->ID,$default_id),'layerCss',true);
 			}
 		}
 		

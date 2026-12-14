@@ -65,6 +65,10 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                                     
                                     echo '<input style="border:none;" class="btn btn-sm btn-success" type="submit" id="saveBtn" value="Save" />';
 
+                                    // save & publish, status of a published project
+
+                                    do_action('ltple_editor_save_menu',$layer);
+
                                     // delete button
                                     
                                     echo '<button style="border:none;background:#f44336;margin-left:2px;color:#fff;" class="btn btn-sm" data-toggle="dialog" data-target="#removeCurrentTpl">Delete</button>';
