@@ -2609,7 +2609,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		
 			$this->storageTypes = apply_filters('ltple_layer_storages',array(
 					
-				'user-layer'	=>'Web Template',
+				'user-layer'	=>'Web Design',
 				'user-element'	=>'HTML Element',
 				'user-psd'		=>'Image Design',
 			));
