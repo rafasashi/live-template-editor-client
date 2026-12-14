@@ -228,6 +228,28 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 		},10,2);
 
+		// name of the versions in the editors: Template Versions, {storage type} Versions
+
+		add_filter('ltple_versions_item_name',function($name,$post){
+
+			if( $post->post_type == 'cb-default-layer' ){
+
+				$name = 'Template';
+			}
+			else{
+
+				$storages = $this->get_storage_types();
+
+				if( !empty($storages[$post->post_type]) ){
+
+					$name = $storages[$post->post_type];
+				}
+			}
+
+			return $name;
+
+		},10,2);
+
 		// versions tab of the project settings
 
 		add_filter('ltple_project_advance_tabs',function($tabs,$layer,$fields){
