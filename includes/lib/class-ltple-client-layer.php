@@ -209,12 +209,23 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
 		},10,1);
 
-		// hosted items are released from their versions: visitors see the
+		// templates are released from their versions like the elements:
+		// production reads the released version, the template is the working copy
+
+		add_filter('ltple_released_post_types',function($post_types){
+
+			$post_types[] = 'cb-default-layer';
+
+			return array_values(array_unique($post_types));
+
+		},10,1);
+
+		// hosted user projects are released from their versions: visitors see the
 		// published version, code exports and images keep backups only
 
 		add_filter('ltple_is_released_item',function($released,$post){
 
-			if( !$released && !empty($post->post_type) && ( $post->post_type == 'cb-default-layer' || isset($this->get_storage_types()[$post->post_type]) ) ){
+			if( !$released && !empty($post->post_type) && isset($this->get_storage_types()[$post->post_type]) ){
 
 				$layer_type = $this->get_layer_type($post);
 
