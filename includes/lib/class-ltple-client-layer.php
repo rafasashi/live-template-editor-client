@@ -1721,6 +1721,16 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 				);
 			}
 
+			// versions last
+
+			if( isset($tabs['versions']) ){
+
+				$versions = $tabs['versions'];
+
+				unset($tabs['versions']);
+
+				$tabs['versions'] = $versions;
+			}
 		}
 
 		return $tabs;
