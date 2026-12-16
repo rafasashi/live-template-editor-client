@@ -1,0 +1,52 @@
+<?php 
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+$ltple = LTPLE_Client::instance();
+
+// every widget is filled by the same request, see LTPLE_Client_Dashboard::get_analytics_data
+
+$loader = '<div class="analytics-message" style="text-align:center;padding-top:90px;color:#bbb;"><img src="' . $ltple->assets_url . 'loader.gif" alt="Loading"></div>';
+
+echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;display:inline-block;width:100%;">';
+
+	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
+	
+		$content .= '<h4 style="margin:0;padding:0 0 5px 0;font-size:12px;font-weight:600;text-transform:uppercase;">Image loads</h4>';
+		
+		$content .= '<div id="analyticsTotal" style="font-size:20px;height:23px;"></div>';
+		
+		$content .= '<div style="font-size:10px;color:#aaa;padding-top:5px;">Current period</div>';
+		
+		$content .= '<i class="fas fa-chart-line" aria-hidden="true" style="position:absolute;bottom:15px;right:20px;font-size:45px;color:#eee;"></i>';
+	
+	$content .= '</div>';
+	
+	$content .= '<div id="analyticsLoads" style="position:relative;height:200px;">' . $loader . '</div>';
+
+	echo $this->get_widget_box(array(
+	
+		'class' 	=> 'col-xs-12 col-sm-12 col-md-8',
+		'content' 	=> $content,
+	));
+	
+	echo $this->get_widget_box(array(
+	
+		'title' 	=> 'Devices',
+		'content' 	=> '<div id="analyticsDevices" style="position:relative;height:235px;">' . $loader . '</div>',
+	));
+	
+	echo $this->get_widget_box(array(
+	
+		'class' 	=> 'col-xs-12 col-sm-12 col-md-8',
+		'title' 	=> 'Top Projects',
+		'content' 	=> '<div id="analyticsProjects">' . $loader . '</div>',
+	));
+	
+	echo $this->get_widget_box(array(
+	
+		'title' 	=> 'Top Countries',
+		'content' 	=> '<div id="analyticsCountries">' . $loader . '</div>',
+	));
+
+echo'</div>';

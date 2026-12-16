@@ -1,0 +1,213 @@
+;(function($){
+	
+	// fills all the widgets of the analytics panel from one request
+	
+	$(document).ready(function(){
+		
+		var settings = window.ltpleAnalytics;
+		
+		if( !settings || $('#analytics').length < 1 ){
+			
+			return;
+		}
+		
+		var color = settings.color;
+		
+		function message(selector,text){
+			
+			$(selector).empty().append( $('<div style="text-align:center;padding-top:90px;color:#bbb;"></div>').text(text) );
+		}
+		
+		function unavailable(){
+			
+			$('#analyticsTotal').text('-');
+			
+			message('#analyticsLoads,#analyticsDevices,#analyticsProjects,#analyticsCountries','Data unavailable, please try again later');
+		}
+		
+		function canvas(selector,label){
+			
+			return $('<canvas role="img"></canvas>').attr('aria-label',label).appendTo( $(selector).empty() )[0].getContext('2d');
+		}
+		
+		function percent(loads,total){
+			
+			var value = total > 0 ? 100 * loads / total : 0;
+			
+			return ( value > 0 && value < 1 ? '<1' : Math.round(value) ) + '%';
+		}
+		
+		function countryName(code){
+			
+			if( /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'T1' && window.Intl && Intl.DisplayNames ){
+				
+				try {
+					
+					return new Intl.DisplayNames(['en'],{type:'region'}).of(code);
+				}
+				catch(e){}
+			}
+			
+			return code === 'XX' || code === 'unknown' ? 'Unknown' : code;
+		}
+		
+		function drawLoads(loads){
+			
+			$.each(loads.data.datasets,function(i,dataset){
+				
+				dataset.borderColor 	= color;
+				dataset.backgroundColor = color + '24';
+				dataset.tension 		= 0.4;
+				dataset.fill 			= true;
+			});
+			
+			new Chart(canvas('#analyticsLoads','Image loads by day'),{
+				
+				type	: 'line',
+				data	: loads.data,
+				options	: {
+					responsive			: true,
+					maintainAspectRatio	: false,
+					scales: {
+						x: {
+							ticks: {
+								
+								maxTicksLimit: Math.ceil(loads.data.labels.length/7),
+								callback: function(val){
+									
+									// mondays only
+									
+									var label = this.getLabelForValue(val);
+									
+									if( new Date(label).getUTCDay() === 1 ){
+										
+										var arr = label.split('-');
+										
+										return arr[2] + '/' + arr[1];
+									}
+									
+									return '';
+								}
+							}
+						},
+						y: {
+							beginAtZero	: true,
+							ticks		: { precision : 0 },
+							title		: { display : true, text : 'Image loads' }
+						}
+					},
+					plugins: { legend: { display: false } }
+				}
+			});
+		}
+		
+		function drawDevices(devices){
+			
+			var total = 0;
+			
+			$.each(devices,function(i,device){
+				
+				total += device.loads;
+			});
+			
+			new Chart(canvas('#analyticsDevices','Image loads by device'),{
+				
+				type	: 'doughnut',
+				data	: {
+					labels	: $.map(devices,function(device){
+						
+						return device.name.charAt(0).toUpperCase() + device.name.slice(1) + ' ' + percent(device.loads,total);
+					}),
+					datasets: [{
+						label			: 'Image loads',
+						data			: $.map(devices,function(device){ return device.loads; }),
+						backgroundColor	: $.map(devices,function(device,i){ return color + ( ['ff','99','55','24'][i] || '24' ); })
+					}]
+				},
+				options	: {
+					responsive			: true,
+					maintainAspectRatio	: false,
+					plugins: { legend: { position: 'bottom' } }
+				}
+			});
+		}
+		
+		function drawList(selector,items,total){
+			
+			var $list = $('<div></div>');
+			
+			$.each(items,function(i,item){
+				
+				var $row = $('<div style="position:relative;padding:6px 8px;margin-bottom:4px;overflow:hidden;"></div>');
+				
+				$('<div style="position:absolute;top:0;bottom:0;left:0;"></div>').css({
+					
+					width 			: Math.min(100,total > 0 ? 100 * item.loads / total : 0) + '%',
+					backgroundColor : color + '24'
+					
+				}).appendTo($row);
+				
+				$('<span style="position:relative;float:right;padding-left:10px;"></span>').text( item.loads.toLocaleString() + ' (' + percent(item.loads,total) + ')' ).appendTo($row);
+				
+				$('<span style="position:relative;"></span>').text(item.name).appendTo($row);
+				
+				$list.append($row);
+			});
+			
+			$(selector).empty().append($list);
+		}
+		
+		function withOther(items,total){
+			
+			var other = total;
+			
+			$.each(items,function(i,item){
+				
+				other -= item.loads;
+			});
+			
+			return other > 0 ? items.concat([{ name : 'Other', loads : other }]) : items;
+		}
+		
+		$.ajaxQueue({
+			
+			type 	: 'GET',
+			url 	: settings.url,
+			cache 	: false,
+			success : function(data){
+				
+				if( !data || !data.loads || !data.loads.data ){
+					
+					unavailable();
+					
+					return;
+				}
+				
+				$('#analyticsTotal').text( Number(data.loads.totals.curr_mth).toLocaleString() );
+				
+				drawLoads(data.loads);
+				
+				// percentages of a few loads mean nothing
+				
+				if( data.total < settings.minimum ){
+					
+					message('#analyticsDevices,#analyticsProjects,#analyticsCountries','Not enough data yet');
+					
+					return;
+				}
+				
+				drawDevices(data.devices);
+				
+				drawList('#analyticsProjects',withOther(data.projects,data.total),data.total);
+				
+				drawList('#analyticsCountries',withOther($.map(data.countries,function(country){
+					
+					return { name : countryName(country.name), loads : country.loads };
+					
+				}),data.total),data.total);
+			},
+			error : unavailable
+		});
+	});
+	
+})(jQuery);

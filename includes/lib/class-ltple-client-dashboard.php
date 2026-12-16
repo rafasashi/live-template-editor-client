@@ -42,7 +42,21 @@ class LTPLE_Client_Dashboard {
 					'permission_callback' => '__return_true',
 				));
 				
+				if( $this->parent->settings->is_enabled('analytics') ){
+					
+					register_rest_route( 'ltple-dashboard/v1', '/analytics/', array(
+						
+						'methods' 	=> 'GET',
+						'callback' 	=> array($this,'get_analytics_data'),
+						'permission_callback' => '__return_true',
+					));
+				}
 			});
+			
+			if( $this->parent->settings->is_enabled('analytics') ){
+				
+				add_action('ltple_dashboard_analytics',array($this,'get_analytics_panel'));
+			}
 		}	
 	}
 	
@@ -179,44 +193,103 @@ class LTPLE_Client_Dashboard {
 		return $metrics;
 	}
 
+	/**
+	 * Request the statistics of the current user from the server
+	 */
+	 
+	private function get_server_stats( $route ){
+		
+		// admins see the whole platform, the others the account holding their plan
+		
+		$is_admin = user_can($this->parent->user,'administrator');
+		
+		$user = $this->parent->user;
+		
+		if( !$is_admin ){
+			
+			$user_plan = $this->parent->plan->get_user_plan_info( $user->ID );
+			
+			if( $user_plan['holder'] != $user->ID ){
+				
+				$user = get_user_by('id',$user_plan['holder']);
+			}
+		}
+		
+		$api_url = add_query_arg(array(
+		
+			'_' 	=> time(),
+			//'du'	=> $_SERVER['HTTP_HOST'],
+			'user' 	=> $this->parent->ltple_encrypt_uri($user->user_email),
+		
+		),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/' . $route . '/' . ( $is_admin ? 'all' : 'user' ) );
+
+		return wp_remote_get( $api_url, array(
+			
+			'timeout'   => 30,
+			'headers' 	=> array(
+				
+				'X-Forwarded-Server' => $_SERVER['HTTP_HOST'],
+			)
+		));
+	}
+	
+	/**
+	 * Data of all the widgets of the analytics panel
+	 */
+	 
+	public function get_analytics_data( $rest = NULL ){
+		
+		if( empty($this->parent->user->ID) ){
+			
+			return new WP_Error('user_not_found','User not found',array('status'=>401));
+		}
+		
+		$response = $this->get_server_stats('analytics');
+		
+		$data = !is_wp_error($response) && wp_remote_retrieve_response_code($response) == 200 ? json_decode(wp_remote_retrieve_body($response),true) : null;
+		
+		if( empty($data['loads']) ){
+			
+			return new WP_Error('analytics_unavailable','Analytics unavailable',array('status'=>503));
+		}
+		
+		// project names
+		
+		foreach( $data['projects'] as $i => $project ){
+			
+			$post = get_post(intval($project['name']));
+			
+			$data['projects'][$i]['name'] = !empty($post->post_title) ? $post->post_title : 'Project #' . intval($project['name']);
+		}
+		
+		return $data;
+	}
+	
+	public function get_analytics_panel(){
+		
+		wp_register_script('chart-js', esc_url( $this->parent->assets_url ) . 'js/chart.min.js', array('jquery'),'4.3.0');
+		
+		wp_register_script( $this->parent->_token . '-analytics', esc_url( $this->parent->assets_url ) . 'js/analytics.js', array('jquery','chart-js',$this->parent->_token . '-client-ui'), $this->parent->_version, true );
+		
+		wp_localize_script( $this->parent->_token . '-analytics', 'ltpleAnalytics', array(
+		
+			'url' 		=> $this->parent->urls->api . 'ltple-dashboard/v1/analytics/',
+			'color' 	=> $this->parent->settings->mainColor,
+			'minimum' 	=> 100,
+		));
+		
+		wp_enqueue_script( $this->parent->_token . '-analytics' );
+		
+		include( $this->parent->views . '/analytics.php' );
+	}
+	
 	public function get_metrics_data( $rest = NULL ){
 		
 		$metrics = array();
 		
 		if( !empty($this->parent->user->ID) ){
 			
-			// admins see the whole platform, the others the account holding their plan
-			
-			$is_admin = user_can($this->parent->user,'administrator');
-			
-			$user = $this->parent->user;
-			
-			if( !$is_admin ){
-				
-				$user_plan = $this->parent->plan->get_user_plan_info( $user->ID );
-				
-				if( $user_plan['holder'] != $user->ID ){
-					
-					$user = get_user_by('id',$user_plan['holder']);
-				}
-			}
-			
-			$api_url = add_query_arg(array(
-			
-				'_' 	=> time(),
-				//'du'	=> $_SERVER['HTTP_HOST'],
-				'user' 	=> $this->parent->ltple_encrypt_uri($user->user_email),
-			
-			),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/metrics/' . ( $is_admin ? 'all' : 'user' ) );
-
-			$response = wp_remote_get( $api_url, array(
-				
-				'timeout'   => 30,
-				'headers' 	=> array(
-					
-					'X-Forwarded-Server' => $_SERVER['HTTP_HOST'],
-				)
-			));
+			$response = $this->get_server_stats('metrics');
 			
 			if( !$error = is_wp_error($response) ){
 				
@@ -794,6 +867,11 @@ class LTPLE_Client_Dashboard {
 
             $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-cloud"></span> Storages <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
         }
+
+		if( $this->parent->settings->is_enabled('analytics') ){
+			
+			$manage_section .= '<li'.( ( $currentTab == 'analytics' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?tab=analytics"><span class="fas fa-chart-line"></span> Analytics</a></li>';
+		}
 
 		$manage_section = apply_filters('ltple_dashboard_manage_sidebar',$manage_section,$currentTab,$output);
 		

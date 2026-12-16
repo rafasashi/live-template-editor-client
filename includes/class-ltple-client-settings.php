@@ -947,6 +947,12 @@ class LTPLE_Client_Settings {
 					'description'	=> 'Enable bandwidth tracking',
 					'type'			=> 'switch',
 				),
+				array(
+					'id' 			=> 'enable_analytics',
+					'label'			=> __( 'Analytics' , 'live-template-editor-client' ),
+					'description'	=> 'Enable the analytics panel in the dashboard',
+					'type'			=> 'switch',
+				),
 			))
 		);
 		
