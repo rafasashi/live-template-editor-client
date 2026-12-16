@@ -64,7 +64,7 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 		
 		echo'</div>';
 		
-		echo'<p class="storages-empty" hidden>No drive found</p>';
+		echo'<p class="storages-empty" hidden>No vault found</p>';
 		
 		?>
 		<script>
@@ -101,7 +101,7 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 	}
 	else{
 		
-		echo'<p class="storages-empty">No drive yet</p>';
+		echo'<p class="storages-empty">No vault yet</p>';
 	}
 
 echo'</div>';

@@ -1966,7 +1966,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
         $browse = '<div class="tab-action-wrapper">'; 
 	
-			$browse .= '<a class="btn btn-lg btn-primary" href="' . apply_filters('ltple_storage_link',get_permalink($folder->ID),$folder) . '">Browse Drive</a>';
+			$browse .= '<a class="btn btn-lg btn-primary" href="' . apply_filters('ltple_storage_link',get_permalink($folder->ID),$folder) . '">Browse Vault</a>';
 
 		$browse .= '</div>';
 
@@ -3197,7 +3197,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 						
                         if( $post->post_type == 'folder' ){
 						
-							$term->name 	= 'Drive';
+							$term->name 	= 'Vault';
 							$term->output 	= 'folder';
 							$term->storage 	= 'folder';
 						}
