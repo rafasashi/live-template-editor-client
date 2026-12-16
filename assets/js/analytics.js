@@ -188,7 +188,7 @@
 		
 		function load(refresh){
 			
-			$('#analyticsRefresh').prop('disabled',true).find('i').addClass('fa-spin');
+			$('.analytics-refresh').prop('disabled',true).find('i').addClass('fa-spin');
 			
 			$.ajaxQueue({
 				
@@ -222,7 +222,7 @@
 				},
 				complete : function(){
 					
-					$('#analyticsRefresh').prop('disabled',false).find('i').removeClass('fa-spin');
+					$('.analytics-refresh').prop('disabled',false).find('i').removeClass('fa-spin');
 				}
 			});
 		}
@@ -268,7 +268,7 @@
 			}),data.total),data.total);
 		}
 		
-		$('#analyticsRefresh').on('click',function(){
+		$('.analytics-refresh').on('click',function(){
 			
 			load(true);
 		});

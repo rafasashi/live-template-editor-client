@@ -8,6 +8,10 @@ $ltple = LTPLE_Client::instance();
 
 $loader = '<div class="analytics-message" style="text-align:center;padding-top:90px;color:#bbb;"><img src="' . $ltple->assets_url . 'loader.gif" alt="Loading"></div>';
 
+// both buttons refresh the whole panel
+
+$refresh = $ltple->user->is_admin ? ' <button type="button" class="analytics-refresh" aria-label="Refresh" style="background:transparent;color:inherit;font-size:10px;padding:0 0 0 5px;border:0;line-height:1;vertical-align:baseline;cursor:pointer;"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>' : '';
+
 echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;display:inline-block;width:100%;">';
 
 	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
@@ -20,14 +24,11 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 		
 			$content .= 'Current period<span id="analyticsUpdated"></span>';
 			
-			if( $ltple->user->is_admin ){
-				
-				$content .= ' <button type="button" id="analyticsRefresh" aria-label="Refresh" style="background:transparent;color:inherit;font-size:10px;padding:0 0 0 5px;border:0;line-height:1;vertical-align:baseline;cursor:pointer;"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>';
-			}
+			$content .= $refresh;
 		
 		$content .= '</div>';
 		
-		$content .= '<i class="fas fa-chart-line" aria-hidden="true" style="position:absolute;bottom:15px;right:20px;font-size:45px;color:#eee;"></i>';
+		$content .= '<i class="fas fa-image" aria-hidden="true" style="position:absolute;bottom:15px;right:20px;font-size:45px;color:#eee;"></i>';
 	
 	$content .= '</div>';
 	
@@ -44,7 +45,7 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 		
 		$content .= '<div id="analyticsVideosTotal" style="font-size:20px;height:23px;"></div>';
 		
-		$content .= '<div style="font-size:10px;color:#aaa;padding-top:5px;">Current period</div>';
+		$content .= '<div style="font-size:10px;color:#aaa;padding-top:5px;position:relative;z-index:1;">Current period' . $refresh . '</div>';
 		
 		$content .= '<i class="fas fa-film" aria-hidden="true" style="position:absolute;bottom:15px;right:20px;font-size:45px;color:#eee;"></i>';
 	
