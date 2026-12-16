@@ -19,8 +19,6 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 
 	if( !empty($storages) ){
 		
-		echo'<input type="search" class="storages-search" placeholder="Search" aria-label="Search storages">';
-		
 		echo'<div class="storages-grid">';
 		
 			foreach( $storages as $storage ){
@@ -74,7 +72,13 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 			
 			var desktop = document.querySelector('.storages');
 			
-			desktop.querySelector('.storages-search').addEventListener('input',function(){
+			var input = document.querySelector('.storages-search');
+			
+			if( !input ) return;
+			
+			input.hidden = false;
+			
+			input.addEventListener('input',function(){
 				
 				var search = this.value.trim().toLowerCase();
 				

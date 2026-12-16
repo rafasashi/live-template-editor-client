@@ -89,9 +89,18 @@ echo'<div id="panel" class="wrapper">';
 					
 					do_action('ltple_dashboard_list_actions',$post_type);
 					
+					$is_desktop = $currentTab == 'folder' && !empty($ltple->user->ID) && class_exists('LFM');
+					
+					if( $is_desktop ){
+						
+						// displayed by storages.php if there is something to search
+						
+						echo'<input type="search" class="storages-search" placeholder="Search" aria-label="Search storages" hidden>';
+					}
+					
 				echo'</ul>';
 
-				if( $currentTab == 'folder' && !empty($ltple->user->ID) && class_exists('LFM') ){
+				if( $is_desktop ){
 					
 					include('storages.php');
 				}

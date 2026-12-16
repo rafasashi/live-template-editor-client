@@ -1784,22 +1784,28 @@ input:checked + .slider:before {
 	color: #333;
 }
 
-.storages [hidden] {
+.storages [hidden],
+.storages-search[hidden] {
 	display: none !important;
 }
 
+.library-content .nav-pills {
+	position: relative;
+}
+
 .storages-search {
-	display: block;
-	width: 100%;
-	max-width: 260px;
-	height: 34px;
-	margin: 0 0 16px auto;
+	position: absolute;
+	top: 6px;
+	right: 10px;
+	width: 40%;
+	max-width: 220px;
+	height: 28px;
 	padding: 0 12px;
 	border: 1px solid #ddd;
-	border-radius: 3px;
+	border-radius: 25px;
 	background: #fff;
-	color: inherit;
-	font-size: 14px;
+	color: #333;
+	font-size: 13px;
 }
 
 .storages-grid {
@@ -1902,10 +1908,13 @@ input:checked + .slider:before {
 }
 
 .storages a:focus-visible,
-.storages button:focus-visible,
-.storages-search:focus-visible {
+.storages button:focus-visible {
 	outline: 2px solid var(--storage-color);
 	outline-offset: 2px;
+}
+
+.storages-search:focus-visible {
+	outline: 2px solid #337ab7;
 }
 
 .storages-empty {
