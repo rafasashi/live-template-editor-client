@@ -4,9 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 $ltple = LTPLE_Client::instance();
 
-// storages of the user as a desktop, with the look of the file manager
-
-$hue = !empty($ltple->settings->navbarHue) ? intval($ltple->settings->navbarHue) : 207;
+// storages of the user as a desktop, with the folders of the file manager
 
 $icons = array(
 
@@ -17,7 +15,7 @@ $icons = array(
 
 $storages = $ltple->media->get_user_folder_rows(null);
 
-echo'<div class="storages" style="--hue:' . $hue . ';">';
+echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings->mainColor) . ';">';
 
 	if( !empty($storages) ){
 		

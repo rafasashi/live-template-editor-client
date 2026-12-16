@@ -1775,13 +1775,13 @@ input:checked + .slider:before {
   border-radius: 50%;
 }
 
-/* Storages: same icons and colors as the dark theme of the file manager */
+/* Storages: folders of the file manager, filled with the main color of the theme */
 
 .storages {
 	min-height: calc( 100vh - 131px );
 	padding: 16px;
-	background: hsl(var(--hue), 20%, 8%);
-	color: hsl(var(--hue), 20%, 80%);
+	background: #f7f7f8;
+	color: #333;
 }
 
 .storages [hidden] {
@@ -1795,9 +1795,9 @@ input:checked + .slider:before {
 	height: 34px;
 	margin: 0 0 16px auto;
 	padding: 0 12px;
-	border: 1px solid hsl(var(--hue), 20%, 20%);
+	border: 1px solid #ddd;
 	border-radius: 3px;
-	background: hsl(var(--hue), 20%, 12%);
+	background: #fff;
 	color: inherit;
 	font-size: 14px;
 }
@@ -1811,12 +1811,13 @@ input:checked + .slider:before {
 .storage {
 	position: relative;
 	border-radius: 3px;
-	background: hsl(var(--hue), 20%, 10%);
-	transition: background .15s;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0,0,0,.08);
+	transition: box-shadow .15s;
 }
 
 .storage:hover {
-	background: hsl(var(--hue), 20%, 14%);
+	box-shadow: 0 3px 12px rgba(0,0,0,.14);
 }
 
 .storages a.storage-link {
@@ -1838,16 +1839,16 @@ input:checked + .slider:before {
 }
 
 .storage-icon-bg {
-	fill: hsl(var(--hue), 30%, 20%);
+	fill: var(--storage-color);
 }
 
 .storage-icon-fg {
-	fill: hsl(var(--hue), 25%, 28%);
+	fill: color-mix(in srgb, var(--storage-color) 65%, white);
 	transition: fill .15s;
 }
 
 .storage:hover .storage-icon-fg {
-	fill: hsl(var(--hue), 25%, 34%);
+	fill: color-mix(in srgb, var(--storage-color) 78%, white);
 }
 
 .storage-name {
@@ -1861,7 +1862,7 @@ input:checked + .slider:before {
 
 .storage-info,
 .storage-status {
-	color: hsl(var(--hue), 17%, 65%);
+	color: #666;
 	font-size: 12px;
 	line-height: 1.6;
 }
@@ -1889,26 +1890,26 @@ input:checked + .slider:before {
 	border: 0;
 	border-radius: 3px;
 	background: transparent;
-	color: hsl(var(--hue), 17%, 65%);
+	color: #666;
 	font-size: 12px;
 	cursor: pointer;
 }
 
 .storages .storage-actions a:hover,
 .storages .storage-actions button:hover {
-	background: hsl(var(--hue), 20%, 22%);
-	color: #fff;
+	background: #eee;
+	color: #333;
 }
 
 .storages a:focus-visible,
 .storages button:focus-visible,
 .storages-search:focus-visible {
-	outline: 2px solid hsl(var(--hue), 65%, 55%);
+	outline: 2px solid var(--storage-color);
 	outline-offset: 2px;
 }
 
 .storages-empty {
 	padding: 80px 0;
-	color: hsl(var(--hue), 17%, 65%);
+	color: #666;
 	text-align: center;
 }
