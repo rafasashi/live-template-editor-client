@@ -197,7 +197,7 @@ class LTPLE_Client_Dashboard {
 	 * Request the statistics of the current user from the server
 	 */
 	 
-	private function get_server_stats( $route ){
+	private function get_server_stats( $route, $args = array() ){
 		
 		// admins see the whole platform, the others the account holding their plan
 		
@@ -215,13 +215,13 @@ class LTPLE_Client_Dashboard {
 			}
 		}
 		
-		$api_url = add_query_arg(array(
+		$api_url = add_query_arg(array_merge($args,array(
 		
 			'_' 	=> time(),
 			//'du'	=> $_SERVER['HTTP_HOST'],
 			'user' 	=> $this->parent->ltple_encrypt_uri($user->user_email),
 		
-		),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/' . $route . '/' . ( $is_admin ? 'all' : 'user' ) );
+		)),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/' . $route . '/' . ( $is_admin ? 'all' : 'user' ) );
 
 		return wp_remote_get( $api_url, array(
 			
@@ -244,7 +244,9 @@ class LTPLE_Client_Dashboard {
 			return new WP_Error('user_not_found','User not found',array('status'=>401));
 		}
 		
-		$response = $this->get_server_stats('analytics');
+		// manual refresh, the server accepts it for the admins only
+		
+		$response = $this->get_server_stats('analytics',!empty($_GET['refresh']) ? array('refresh'=>1) : array());
 		
 		$data = !is_wp_error($response) && wp_remote_retrieve_response_code($response) == 200 ? json_decode(wp_remote_retrieve_body($response),true) : null;
 		

@@ -16,7 +16,16 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 		
 		$content .= '<div id="analyticsTotal" style="font-size:20px;height:23px;"></div>';
 		
-		$content .= '<div style="font-size:10px;color:#aaa;padding-top:5px;">Current period</div>';
+		$content .= '<div style="font-size:10px;color:#aaa;padding-top:5px;position:relative;z-index:1;">';
+		
+			$content .= 'Current period<span id="analyticsUpdated"></span>';
+			
+			if( $ltple->user->is_admin ){
+				
+				$content .= ' <button type="button" id="analyticsRefresh" class="btn btn-link" style="font-size:10px;padding:0 0 0 5px;border:0;line-height:1;vertical-align:baseline;">Refresh</button>';
+			}
+		
+		$content .= '</div>';
 		
 		$content .= '<i class="fas fa-chart-line" aria-hidden="true" style="position:absolute;bottom:15px;right:20px;font-size:45px;color:#eee;"></i>';
 	
