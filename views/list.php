@@ -95,7 +95,7 @@ echo'<div id="panel" class="wrapper">';
 						
 						// displayed by storages.php if there is something to search
 						
-						echo'<input type="search" class="storages-search" placeholder="Search" aria-label="Search storages" hidden>';
+						echo'<input type="search" class="storages-search" placeholder="Search" aria-label="Search drives" hidden>';
 					}
 					
 				echo'</ul>';

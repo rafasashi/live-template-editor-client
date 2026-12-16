@@ -102,18 +102,18 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
         add_filter('ltple_list_folder_menu',function($menu){
 
-            return '<li role="presentation" class="active"><a href="' . $this->parent->urls->current . '" role="tab">Storages</a></li>';
+            return '<li role="presentation" class="active"><a href="' . $this->parent->urls->current . '" role="tab">Drives</a></li>';
         });
 
         add_filter('ltple_list_folder_menu',function($menu){
 
-            $menu = '<li role="presentation" class="active"><a href="' . $this->parent->urls->current . '" role="tab">Storages</a></li>';
+            $menu = '<li role="presentation" class="active"><a href="' . $this->parent->urls->current . '" role="tab">Drives</a></li>';
 
             if( $default_id = $this->get_media_library_id($this->parent->user) ){
                 
                 $menu .= '<button data-toggle="dialog" data-target="#quickStartStorage" class="btn btn-sm btn-success">+ New</button>';
          
-                $menu .= '<div style="display:none;text-align:center;" id="quickStartStorage" title="Create Storage">';
+                $menu .= '<div style="display:none;text-align:center;" id="quickStartStorage" title="Create Drive">';
                     
                     $menu .= '<form style="padding:10px;width:250px;" target="_self" action="' . apply_filters('rew_post_request_url',$this->parent->urls->editor . '?uri='.$default_id).'" method="post">';
                         
@@ -427,9 +427,9 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
     public function get_folder_remove_dialog($folder){
         
-        $dialog = '<div style="display:none;text-align:center;" id="quickRemoveStorage' . $folder->ID . '" title="Remove Storage #' . $folder->ID . '">';
+        $dialog = '<div style="display:none;text-align:center;" id="quickRemoveStorage' . $folder->ID . '" title="Remove Drive #' . $folder->ID . '">';
             
-            $dialog .=  '<div class="alert alert-danger">Are you sure you want to delete this storage?</div>';						
+            $dialog .=  '<div class="alert alert-danger">Are you sure you want to delete this drive?</div>';						
 
             $dialog .=  '<a data-toggle="action" data-refresh="self" style="margin:10px;" class="btn btn-xs btn-danger" href="' . $this->parent->urls->edit . '?uri=' . $folder->ID . '&postAction=delete&confirmed">Delete permanently</a>';
             

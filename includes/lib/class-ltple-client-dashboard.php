@@ -972,7 +972,7 @@ class LTPLE_Client_Dashboard {
 
             $manage_section .= '<li><a href="' . $this->parent->urls->media .'user-images/"><span class="fas fa-icons"></span> Media Library</a></li>';
 
-            $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-cloud"></span> Storages <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
+            $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-cloud"></span> Drives <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
         }
 
 		if( $this->parent->settings->is_enabled('analytics') ){
