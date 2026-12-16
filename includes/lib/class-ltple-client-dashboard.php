@@ -185,15 +185,20 @@ class LTPLE_Client_Dashboard {
 		
 		if( !empty($this->parent->user->ID) ){
 			
-			$user_plan = $this->parent->plan->get_user_plan_info( $this->parent->user->ID );
+			// admins see the whole platform, the others the account holding their plan
 			
-			if( $user_plan['holder'] != $this->parent->user->ID ){
+			$is_admin = user_can($this->parent->user,'administrator');
+			
+			$user = $this->parent->user;
+			
+			if( !$is_admin ){
 				
-				$user = get_user_by('id',$user_plan['holder']);
-			}
-			else{
+				$user_plan = $this->parent->plan->get_user_plan_info( $user->ID );
 				
-				$user = $this->parent->user;
+				if( $user_plan['holder'] != $user->ID ){
+					
+					$user = get_user_by('id',$user_plan['holder']);
+				}
 			}
 			
 			$api_url = add_query_arg(array(
@@ -202,7 +207,7 @@ class LTPLE_Client_Dashboard {
 				//'du'	=> $_SERVER['HTTP_HOST'],
 				'user' 	=> $this->parent->ltple_encrypt_uri($user->user_email),
 			
-			),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/metrics/' . ( user_can($user,'administrator') ? 'all' : 'user' ) );
+			),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/metrics/' . ( $is_admin ? 'all' : 'user' ) );
 
 			$response = wp_remote_get( $api_url, array(
 				
