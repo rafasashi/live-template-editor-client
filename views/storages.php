@@ -101,7 +101,7 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 	}
 	else{
 		
-		echo'<p class="storages-empty">No vault yet</p>';
+		echo'<p class="storages-empty">No vault yet<br><i class="fas fa-lock" aria-hidden="true"></i> Share your files behind a password</p>';
 	}
 
 echo'</div>';

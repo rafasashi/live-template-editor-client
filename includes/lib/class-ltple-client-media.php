@@ -128,6 +128,8 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
          
                 $menu .= '<div style="display:none;text-align:center;" id="quickStartStorage" title="Create Vault">';
                     
+                    $menu .= '<p style="margin:10px 10px 0;width:230px;text-align:left;font-size:13px;"><i class="fas fa-lock" aria-hidden="true"></i> Share your files behind a password</p>';
+                    
                     $menu .= '<form style="padding:10px;width:250px;" target="_self" action="' . apply_filters('rew_post_request_url',$this->parent->urls->editor . '?uri='.$default_id).'" method="post">';
                         
                         $menu .= '<div style="padding-bottom:10px;display:block;text-align:left;">';
