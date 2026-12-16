@@ -1826,7 +1826,7 @@ input:checked + .slider:before {
 	box-shadow: 0 3px 12px rgba(0,0,0,.14);
 }
 
-.storages a.storage-link {
+.storages .storage-link {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -1859,6 +1859,19 @@ input:checked + .slider:before {
 	transform: translate(-50%,-50%);
 }
 
+.storages button.storage-link {
+	width: 100%;
+	padding: 42px 10px 14px;
+	border: 2px dashed #ccc;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+
+.storages button.storage-link:hover {
+	border-color: var(--storage-color);
+}
+
 .storage-icon-bg {
 	fill: var(--storage-color);
 }
@@ -1870,6 +1883,19 @@ input:checked + .slider:before {
 
 .storage:hover .storage-icon-fg {
 	fill: color-mix(in srgb, var(--storage-color) 78%, white);
+}
+
+.storage-new .storage-icon-bg {
+	fill: #ccc;
+}
+
+.storage-new .storage-icon-fg,
+.storage-new:hover .storage-icon-fg {
+	fill: #e4e4e4;
+}
+
+.storage-new .storage-key {
+	color: var(--storage-color);
 }
 
 .storage-name {

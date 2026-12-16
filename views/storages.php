@@ -19,9 +19,13 @@ $storages = array_filter($ltple->media->get_user_folder_rows(null),function($sto
 	return !empty($storage['edit']);
 });
 
+// same condition as the "+ New" button, which holds the dialog
+
+$can_create = !empty($ltple->media->get_media_library_id($ltple->user));
+
 echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings->mainColor) . ';">';
 
-	if( !empty($storages) ){
+	if( !empty($storages) || $can_create ){
 		
 		echo'<div class="storages-grid">';
 		
@@ -77,6 +81,34 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 				
 				echo'</div>';
 			}
+			
+			if( $can_create ){
+				
+				echo'<div class="storage storage-new">';
+				
+					echo'<button type="button" class="storage-link">';
+						
+						echo'<span class="storage-folder">';
+						
+							echo'<svg viewBox="4 8 40 32" class="storage-icon" aria-hidden="true">';
+							
+								echo'<path class="storage-icon-bg" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v8h40v-4c0-2.2-1.8-4-4-4z"/>';
+								echo'<path class="storage-icon-fg" d="M40 12H8c-2.2 0-4 1.8-4 4v20c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/>';
+							
+							echo'</svg>';
+							
+							echo'<i class="fas fa-plus storage-key" aria-hidden="true"></i>';
+						
+						echo'</span>';
+						
+						echo'<span class="storage-name">New vault</span>';
+						
+						echo'<span class="storage-info">Share your files behind a password</span>';
+					
+					echo'</button>';
+				
+				echo'</div>';
+			}
 		
 		echo'</div>';
 		
@@ -88,9 +120,21 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 			
 			var desktop = document.querySelector('.storages');
 			
+			var create = desktop.querySelector('.storage-new');
+			
+			if( create ){
+				
+				create.querySelector('button').addEventListener('click',function(){
+					
+					// the "+ New" button opens the dialog and shows the loader
+					
+					document.querySelector('[data-target="#quickStartStorage"]').click();
+				});
+			}
+			
 			var input = document.querySelector('.storages-search');
 			
-			if( !input ) return;
+			if( !input || !desktop.querySelector('.storage:not(.storage-new)') ) return;
 			
 			input.hidden = false;
 			
@@ -100,7 +144,12 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 				
 				var found = 0;
 				
-				desktop.querySelectorAll('.storage').forEach(function(storage){
+				if( create ){
+					
+					create.hidden = search != '';
+				}
+				
+				desktop.querySelectorAll('.storage:not(.storage-new)').forEach(function(storage){
 					
 					var match = storage.querySelector('.storage-link').textContent.toLowerCase().indexOf(search) > -1;
 					
