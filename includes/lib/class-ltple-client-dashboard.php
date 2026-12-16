@@ -6,6 +6,8 @@ class LTPLE_Client_Dashboard {
 	
 	var $all_boxes;
 	
+	private $analytics_access = null;
+	
 	/**
 	 * Constructor function
 	 */
@@ -197,7 +199,7 @@ class LTPLE_Client_Dashboard {
 	 * Request the statistics of the current user from the server
 	 */
 	 
-	private function get_server_stats( $route, $args = array() ){
+	private function get_server_stats( $route ){
 		
 		// admins see the whole platform, the others the account holding their plan
 		
@@ -215,17 +217,93 @@ class LTPLE_Client_Dashboard {
 			}
 		}
 		
-		$api_url = add_query_arg(array_merge($args,array(
+		$api_url = add_query_arg(array(
 		
 			'_' 	=> time(),
 			//'du'	=> $_SERVER['HTTP_HOST'],
 			'user' 	=> $this->parent->ltple_encrypt_uri($user->user_email),
 		
-		)),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/' . $route . '/' . ( $is_admin ? 'all' : 'user' ) );
+		),$this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/' . $route . '/' . ( $is_admin ? 'all' : 'user' ) );
 
 		return wp_remote_get( $api_url, array(
 			
 			'timeout'   => 30,
+			'headers' 	=> array(
+				
+				'X-Forwarded-Server' => $_SERVER['HTTP_HOST'],
+			)
+		));
+	}
+	
+	/**
+	 * Get the accounts the current user can see in the analytics panel
+	 *
+	 * Everything for the admins and the editors, all the accounts of a shared plan for its owner,
+	 * their own account for the others.
+	 */
+	 
+	private function get_analytics_access(){
+		
+		if( is_null($this->analytics_access) ){
+			
+			$user = $this->parent->user;
+			
+			$holder_id = $this->parent->plan->get_license_holder_id($user->ID);
+			
+			$this->analytics_access = array(
+			
+				'all' 		=> user_can($user,'administrator') || user_can($user,'editor'),
+				'holder' 	=> $holder_id,
+				'users' 	=> $holder_id == $user->ID ? $this->parent->plan->get_license_users($user->ID) : array($user->ID),
+			);
+		}
+		
+		return $this->analytics_access;
+	}
+	
+	private function get_server_analytics(){
+		
+		$access = $this->get_analytics_access();
+		
+		$holder = !$access['all'] ? get_user_by('id',$access['holder']) : $this->parent->user;
+		
+		// the holder gives the billing month, the users the accounts to count
+		
+		$body = array(
+		
+			'user' => $this->parent->ltple_encrypt_str( !empty($holder->user_email) ? $holder->user_email : $this->parent->user->user_email ),
+		);
+		
+		if( $access['all'] ){
+			
+			// manual refresh
+			
+			if( !empty($_GET['refresh']) && user_can($this->parent->user,'administrator') ){
+				
+				$body['refresh'] = 1;
+			}
+		}
+		else{
+			
+			$emails = array();
+			
+			foreach( $access['users'] as $user_id ){
+				
+				if( $user = get_user_by('id',$user_id) ){
+					
+					$emails[] = $user->user_email;
+				}
+			}
+			
+			$body['users'] = $this->parent->ltple_encrypt_str(json_encode($emails));
+		}
+		
+		// the list of users can be too long for an url
+		
+		return wp_remote_post( $this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/analytics/' . ( $access['all'] ? 'all' : 'user' ), array(
+			
+			'timeout'   => 30,
+			'body' 		=> $body,
 			'headers' 	=> array(
 				
 				'X-Forwarded-Server' => $_SERVER['HTTP_HOST'],
@@ -244,9 +322,7 @@ class LTPLE_Client_Dashboard {
 			return new WP_Error('user_not_found','User not found',array('status'=>401));
 		}
 		
-		// manual refresh, the server accepts it for the admins only
-		
-		$response = $this->get_server_stats('analytics',!empty($_GET['refresh']) ? array('refresh'=>1) : array());
+		$response = $this->get_server_analytics();
 		
 		$data = !is_wp_error($response) && wp_remote_retrieve_response_code($response) == 200 ? json_decode(wp_remote_retrieve_body($response),true) : null;
 		
@@ -262,6 +338,31 @@ class LTPLE_Client_Dashboard {
 			$post = get_post(intval($project['name']));
 			
 			$data['projects'][$i]['name'] = ( !empty($post->post_title) ? $post->post_title : 'Project' ) . ' - #' . intval($project['name']);
+		}
+		
+		// user names, without their email
+		
+		$users = array();
+		
+		if( !empty($data['users']) ){
+			
+			foreach( $data['users'] as $item ){
+				
+				$user = !empty($item['email']) ? get_user_by('email',$item['email']) : false;
+				
+				$users[] = array(
+				
+					'name' 	=> ( !empty($user->display_name) ? $user->display_name : 'User' ) . ' - #' . intval($item['id']),
+					'loads' => intval($item['loads']),
+				);
+			}
+		}
+		
+		$data['users'] = $users;
+		
+		if( !user_can($this->parent->user,'administrator') ){
+			
+			unset($data['import_error']);
 		}
 		
 		return $data;
@@ -281,6 +382,10 @@ class LTPLE_Client_Dashboard {
 		));
 		
 		wp_enqueue_script( $this->parent->_token . '-analytics' );
+		
+		$access = $this->get_analytics_access();
+		
+		$has_users = $access['all'] || count($access['users']) > 1;
 		
 		include( $this->parent->views . '/analytics.php' );
 	}

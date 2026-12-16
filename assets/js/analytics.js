@@ -24,7 +24,7 @@
 			
 			$('#analyticsTotal').text('-');
 			
-			message('#analyticsLoads,#analyticsDevices,#analyticsProjects,#analyticsCountries','Data unavailable, please try again later');
+			message('#analyticsLoads,#analyticsDevices,#analyticsProjects,#analyticsUsers,#analyticsCountries','Data unavailable, please try again later');
 		}
 		
 		function canvas(selector,label){
@@ -140,7 +140,7 @@
 			
 			$.each(items,function(i,item){
 				
-				var $row = $('<div style="position:relative;padding:6px 8px;margin-bottom:4px;overflow:hidden;"></div>');
+				var $row = $('<div style="position:relative;display:flex;justify-content:space-between;padding:6px 8px;margin-bottom:4px;"></div>');
 				
 				$('<div style="position:absolute;top:0;bottom:0;left:0;"></div>').css({
 					
@@ -149,9 +149,15 @@
 					
 				}).appendTo($row);
 				
-				$('<span style="position:relative;float:right;padding-left:10px;"></span>').text( item.loads.toLocaleString() + ' (' + percent(item.loads,total) + ')' ).appendTo($row);
+				// a long name is cut, its id and the number are always complete
 				
-				$('<span style="position:relative;"></span>').text(item.name).appendTo($row);
+				var id = ( item.name.match(/ - #\d+$/) || [''] )[0];
+				
+				$('<span style="position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>').text( item.name.slice(0,item.name.length - id.length) ).appendTo($row);
+				
+				$('<span style="position:relative;white-space:pre;margin-right:auto;"></span>').text(id).appendTo($row);
+				
+				$('<span style="position:relative;white-space:nowrap;padding-left:10px;"></span>').text( item.loads.toLocaleString() + ' (' + percent(item.loads,total) + ')' ).appendTo($row);
 				
 				$list.append($row);
 			});
@@ -231,7 +237,7 @@
 			
 			if( data.total < settings.minimum ){
 				
-				message('#analyticsDevices,#analyticsProjects,#analyticsCountries','Not enough data yet');
+				message('#analyticsDevices,#analyticsProjects,#analyticsUsers,#analyticsCountries','Not enough data yet');
 				
 				return;
 			}
@@ -239,6 +245,8 @@
 			drawDevices(data.devices);
 			
 			drawList('#analyticsProjects',withOther(data.projects,data.total),data.total);
+			
+			drawList('#analyticsUsers',withOther(data.users,data.total),data.total);
 			
 			drawList('#analyticsCountries',withOther($.map(data.countries,function(country){
 				

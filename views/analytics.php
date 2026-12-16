@@ -47,10 +47,19 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 	
 	echo $this->get_widget_box(array(
 	
-		'class' 	=> 'col-xs-12 col-sm-12 col-md-8',
+		'class' 	=> 'col-xs-12 col-sm-12 col-md-' . ( $has_users ? 4 : 8 ),
 		'title' 	=> 'Top Projects',
 		'content' 	=> '<div id="analyticsProjects">' . $loader . '</div>',
 	));
+	
+	if( $has_users ){
+		
+		echo $this->get_widget_box(array(
+		
+			'title' 	=> 'Top Users',
+			'content' 	=> '<div id="analyticsUsers">' . $loader . '</div>',
+		));
+	}
 	
 	echo $this->get_widget_box(array(
 	
