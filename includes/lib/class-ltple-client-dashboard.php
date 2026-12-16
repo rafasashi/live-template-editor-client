@@ -261,7 +261,7 @@ class LTPLE_Client_Dashboard {
 			
 			$post = get_post(intval($project['name']));
 			
-			$data['projects'][$i]['name'] = !empty($post->post_title) ? $post->post_title : 'Project #' . intval($project['name']);
+			$data['projects'][$i]['name'] = ( !empty($post->post_title) ? $post->post_title : 'Project' ) . ' - #' . intval($project['name']);
 		}
 		
 		return $data;

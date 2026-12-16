@@ -22,7 +22,7 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 			
 			if( $ltple->user->is_admin ){
 				
-				$content .= ' <button type="button" id="analyticsRefresh" class="btn btn-link" style="font-size:10px;padding:0 0 0 5px;border:0;line-height:1;vertical-align:baseline;">Refresh</button>';
+				$content .= ' <button type="button" id="analyticsRefresh" class="btn btn-link" aria-label="Refresh" style="font-size:10px;padding:0 0 0 5px;border:0;line-height:1;vertical-align:baseline;"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>';
 			}
 		
 		$content .= '</div>';

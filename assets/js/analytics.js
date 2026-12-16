@@ -173,7 +173,7 @@
 		
 		function load(refresh){
 			
-			$('#analyticsRefresh').prop('disabled',true).text( refresh ? 'Refreshing...' : 'Refresh' );
+			$('#analyticsRefresh').prop('disabled',true).find('i').addClass('fa-spin');
 			
 			$.ajaxQueue({
 				
@@ -207,7 +207,7 @@
 				},
 				complete : function(){
 					
-					$('#analyticsRefresh').prop('disabled',false).text('Refresh');
+					$('#analyticsRefresh').prop('disabled',false).find('i').removeClass('fa-spin');
 				}
 			});
 		}
