@@ -57,13 +57,18 @@
 			
 			$.each(loads.data.datasets,function(i,dataset){
 				
-				dataset.borderColor 	= color;
-				dataset.backgroundColor = color + '24';
+				// images, then videos
+				
+				var lineColor = i > 0 ? '#64748b' : color;
+				
+				dataset.borderColor 	= lineColor;
+				dataset.backgroundColor = lineColor + '24';
+				dataset.borderDash 		= i > 0 ? [5,4] : [];
 				dataset.tension 		= 0.4;
 				dataset.fill 			= true;
 			});
 			
-			charts.push(new Chart(canvas('#analyticsLoads','Image loads by day'),{
+			charts.push(new Chart(canvas('#analyticsLoads','Image and video loads by day'),{
 				
 				type	: 'line',
 				data	: loads.data,
@@ -95,10 +100,10 @@
 						y: {
 							beginAtZero	: true,
 							ticks		: { precision : 0 },
-							title		: { display : true, text : 'Image loads' }
+							title		: { display : true, text : 'Loads' }
 						}
 					},
-					plugins: { legend: { display: false } }
+					plugins: { legend: { display: loads.data.datasets.length > 1 } }
 				}
 			}));
 		}

@@ -12,7 +12,7 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 
 	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
 	
-		$content .= '<h4 style="margin:0;padding:0 0 5px 0;font-size:12px;font-weight:600;text-transform:uppercase;">Image loads</h4>';
+		$content .= '<h4 style="margin:0;padding:0 0 5px 0;font-size:12px;font-weight:600;text-transform:uppercase;">Image and video loads</h4>';
 		
 		$content .= '<div id="analyticsTotal" style="font-size:20px;height:23px;"></div>';
 		

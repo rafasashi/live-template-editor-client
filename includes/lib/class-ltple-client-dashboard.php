@@ -412,8 +412,13 @@ class LTPLE_Client_Dashboard {
 							
 							foreach( $chart['data']['datasets'] as $i => $dataset ){
 								
-								$dataset['borderColor']		= $this->parent->settings->mainColor;
-								$dataset['backgroundColor']	= $this->parent->settings->mainColor.'24';
+								// images, then videos
+								
+								$color = $i > 0 ? '#64748b' : $this->parent->settings->mainColor;
+								
+								$dataset['borderColor']		= $color;
+								$dataset['backgroundColor']	= $color.'24';
+								$dataset['borderDash']		= $i > 0 ? array(5,4) : array();
 								$dataset['tension']			= 0.4;
 								$dataset['fill']			= true;
 								
@@ -538,7 +543,7 @@ class LTPLE_Client_Dashboard {
 												
 												legend: {
 													
-													display: false
+													display: chart.data.datasets.length > 1
 												}
 											}
 										}
