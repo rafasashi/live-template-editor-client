@@ -22,9 +22,9 @@
 		
 		function unavailable(){
 			
-			$('#analyticsTotal').text('-');
+			$('#analyticsTotal,#analyticsVideosTotal').text('-');
 			
-			message('#analyticsLoads,#analyticsDevices,#analyticsProjects,#analyticsUsers,#analyticsCountries','Data unavailable, please try again later');
+			message('#analyticsLoads,#analyticsVideos,#analyticsDevices,#analyticsProjects,#analyticsUsers,#analyticsCountries','Data unavailable, please try again later');
 		}
 		
 		function canvas(selector,label){
@@ -53,22 +53,28 @@
 			return code === 'XX' || code === 'unknown' ? 'Unknown' : code;
 		}
 		
-		function drawLoads(loads){
+		function drawLoads(selector,loads,name){
+			
+			if( !loads || !loads.data || !loads.data.labels.length ){
+				
+				message(selector,'No ' + name.toLowerCase() + ' yet');
+				
+				return;
+			}
+			
+			// mondays only, or all the days of a short period
+			
+			var isShort = loads.data.labels.length <= 14;
 			
 			$.each(loads.data.datasets,function(i,dataset){
 				
-				// images, then videos
-				
-				var lineColor = i > 0 ? '#64748b' : color;
-				
-				dataset.borderColor 	= lineColor;
-				dataset.backgroundColor = lineColor + '24';
-				dataset.borderDash 		= i > 0 ? [5,4] : [];
+				dataset.borderColor 	= color;
+				dataset.backgroundColor = color + '24';
 				dataset.tension 		= 0.4;
 				dataset.fill 			= true;
 			});
 			
-			charts.push(new Chart(canvas('#analyticsLoads','Image and video loads by day'),{
+			charts.push(new Chart(canvas(selector,name + ' by day'),{
 				
 				type	: 'line',
 				data	: loads.data,
@@ -79,31 +85,29 @@
 						x: {
 							ticks: {
 								
-								maxTicksLimit: Math.ceil(loads.data.labels.length/7),
+								autoSkip: isShort,
 								callback: function(val){
-									
-									// mondays only
 									
 									var label = this.getLabelForValue(val);
 									
-									if( new Date(label).getUTCDay() === 1 ){
+									if( isShort || new Date(label).getUTCDay() === 1 ){
 										
 										var arr = label.split('-');
 										
 										return arr[2] + '/' + arr[1];
 									}
 									
-									return '';
+									return null;
 								}
 							}
 						},
 						y: {
 							beginAtZero	: true,
 							ticks		: { precision : 0 },
-							title		: { display : true, text : 'Loads' }
+							title		: { display : true, text : name }
 						}
 					},
-					plugins: { legend: { display: loads.data.datasets.length > 1 } }
+					plugins: { legend: { display: false } }
 				}
 			}));
 		}
@@ -236,7 +240,11 @@
 			
 			$('#analyticsUpdated').text( data.import_error ? ', import error: ' + data.import_error : ( data.updated ? ', updated ' + new Date(data.updated * 1000).toLocaleString([],{ dateStyle : 'short', timeStyle : 'short' }) : ', import in progress' ) );
 			
-			drawLoads(data.loads);
+			$('#analyticsVideosTotal').text( data.videos ? Number(data.videos.totals.curr_mth).toLocaleString() : '-' );
+			
+			drawLoads('#analyticsLoads',data.loads,'Image loads');
+			
+			drawLoads('#analyticsVideos',data.videos,'Video loads');
 			
 			// percentages of a few loads mean nothing
 			

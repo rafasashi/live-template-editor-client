@@ -12,7 +12,7 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 
 	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
 	
-		$content .= '<h4 style="margin:0;padding:0 0 5px 0;font-size:12px;font-weight:600;text-transform:uppercase;">Image and video loads</h4>';
+		$content .= '<h4 style="margin:0;padding:0 0 5px 0;font-size:12px;font-weight:600;text-transform:uppercase;">Image loads</h4>';
 		
 		$content .= '<div id="analyticsTotal" style="font-size:20px;height:23px;"></div>';
 		
@@ -35,7 +35,25 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 
 	echo $this->get_widget_box(array(
 	
-		'class' 	=> 'col-xs-12 col-sm-12 col-md-8',
+		'content' 	=> $content,
+	));
+	
+	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
+	
+		$content .= '<h4 style="margin:0;padding:0 0 5px 0;font-size:12px;font-weight:600;text-transform:uppercase;">Video loads</h4>';
+		
+		$content .= '<div id="analyticsVideosTotal" style="font-size:20px;height:23px;"></div>';
+		
+		$content .= '<div style="font-size:10px;color:#aaa;padding-top:5px;">Current period</div>';
+		
+		$content .= '<i class="fas fa-film" aria-hidden="true" style="position:absolute;bottom:15px;right:20px;font-size:45px;color:#eee;"></i>';
+	
+	$content .= '</div>';
+	
+	$content .= '<div id="analyticsVideos" style="position:relative;height:200px;">' . $loader . '</div>';
+
+	echo $this->get_widget_box(array(
+	
 		'content' 	=> $content,
 	));
 	
