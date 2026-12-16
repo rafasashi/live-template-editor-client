@@ -753,7 +753,7 @@ class LTPLE_Client_Plan {
 										}
 										else if( $has_access ){
 											
-											$row .= '<span class="badge" data-toggle="tooltip" data-placement="left" data-bs-placement="left" title="" data-original-title="Not applicable">';
+											$row .= '<span class="badge">';
 											
 												$row .= 'N/A';
 											

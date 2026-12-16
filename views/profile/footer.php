@@ -10,10 +10,10 @@ if( $ltple->profile->in_tab() ){
 		
 		if( $whatsapp_url = $ltple->profile->get_whatsapp_url() ){
 		
-			echo'<a id="whatsapp" style="background:#25d366;" data-toggle="tooltip" data-placement="left" title="WhatsApp Chat" href="'.$whatsapp_url.'" target="_blank"><i class="fab fa-whatsapp" style="color:#fff;"></i></a>';
+			echo'<a id="whatsapp" style="background:#25d366;" aria-label="WhatsApp Chat" href="'.$whatsapp_url.'" target="_blank"><i class="fab fa-whatsapp" style="color:#fff;"></i></a>';
 		}
 
-		echo'<a id="to_top" href="#" data-toggle="tooltip" data-placement="left" title="Scroll to Top"><i class="fa fa-angle-up p-0 m-2"></i></a>';
+		echo'<a id="to_top" href="#" aria-label="Scroll to Top"><i class="fa fa-angle-up p-0 m-2"></i></a>';
 	
 	echo'</div>';
 	
