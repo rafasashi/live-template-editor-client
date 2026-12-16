@@ -348,7 +348,9 @@ if( typeof window.editorCallbacks == typeof undefined )
 							
 							if( iValue !== false ){
 								
-								var $temp = $("<input>");
+								// a textarea keeps the line breaks
+								
+								var $temp = $("<textarea>");
 							
 								$("body").append($temp);
 							

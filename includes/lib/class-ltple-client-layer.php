@@ -2037,40 +2037,54 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 		
 		$tab = '';
 
+		$access = get_post_meta($folder->ID,'lfm_access',true);
+		
 		$tab .= '<div id="folder-passwords">';
+			
+			$tab .= '<div class="vault-passwords-intro">';
+				
+				$tab .= '<h4>Who can open this vault</h4>';
+				
+				$tab .= '<p>' . ( $access == 'password' ? 'Visitors need the link of the vault and one of the logins below. ' : '' ) . 'Create one login per person, so you can remove it later without affecting the others.</p>';
+				
+				if( $access != 'password' ){
+					
+					$tab .= '<div class="alert alert-warning">';
+						
+						if( $access == 'anyone' ){
+							
+							$tab .= '<b>These logins are not required.</b> Anyone with the link can open this vault.';
+						}
+						else{
+							
+							$tab .= '<b>These logins do not work yet.</b> Only you can open this vault.';
+						}
+						
+						$tab .= ' To use them, set "Access" to "User with password" in the Settings tab and save.';
+					
+					$tab .= '</div>';
+				}
+				
+			$tab .= '</div>';
 			
 			$tab .= '<div class="editor-tab-actions">';
 				
-				//$tab .= '<b class="pull-left" style="margin-right:5px;">Add :</b>';
+				$tab .= '<button type="button" class="btn btn-sm btn-success" data-toggle="dialog" data-target="#quickAddPassword">+ New login</button>';
 				
-				// add plugins
+				$tab .= '<div style="display:none;" id="quickAddPassword" title="New login">';
 				
-				$tab .= '<div class="dropdown float-left">';
-					
-					$tab .= '<a class="pull-left btn btn-xs btn-success" title="Generate password" onclick="return false;" href="#quickAddPassword" data-toggle="dialog" data-target="#quickAddPassword">+ Generate</a>';
-					
-					$tab .= '<div style="display:none;" id="quickAddPassword" title="New Password">';
-					
-						$tab .= '<div class="messageConsole" style="padding:5px;width:265px;">';
-							
-							$tab .= '<div data-method="post" data-action="'.apply_filters('rew_post_request_url',$this->parent->urls->api.'ltple-identity/v1/generate?' . http_build_query($_REQUEST, '', '&amp;')) .'">';
+					$tab .= '<div class="messageConsole" style="padding:5px;width:265px;">';
+						
+						$tab .= '<div data-method="post" data-action="'.apply_filters('rew_post_request_url',$this->parent->urls->api.'ltple-identity/v1/generate?' . http_build_query($_REQUEST, '', '&amp;')) .'">';
 
-                                $tab .= '<div class="alert alert-info">Auto generate a new password</div>';						
-                                
-                                /*
-                                $tab .= '<label>Username</label>';
-                                $tab .= '<br>';
-                                $tab .= '<input class="form-control" type="text" name="username" value="'.$this->parent->media->generate_folder_username().'" />';
-                                */
+							$tab .= '<p>A username and a password will be generated for you to send to one person.</p>';						
 
-                                $tab .= '<div style="text-align:center;">';
+							$tab .= '<div style="text-align:center;">';
 
-                                    $tab .= '<button data-toggle="action" data-refresh="self" target="_self" class="btn btn-sm" type="button" style="margin:10px;">Generate password</button>';
-
-                                $tab .= '</div>';
+								$tab .= '<button data-toggle="action" data-refresh="self" target="_self" class="btn btn-sm btn-success" type="button" style="margin:10px;">Create login</button>';
 
 							$tab .= '</div>';
-							
+
 						$tab .= '</div>';
 						
 					$tab .= '</div>';

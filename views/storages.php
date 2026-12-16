@@ -9,11 +9,15 @@ $ltple = LTPLE_Client::instance();
 $icons = array(
 
 	'Private' 	=> 'fa-lock',
-	'Protected' => 'fa-key',
 	'Public' 	=> 'fa-globe',
 );
 
-$storages = $ltple->media->get_user_folder_rows(null);
+// the media library has its own link in the sidebar and can't be edited
+
+$storages = array_filter($ltple->media->get_user_folder_rows(null),function($storage){
+	
+	return !empty($storage['edit']);
+});
 
 echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings->mainColor) . ';">';
 
@@ -29,12 +33,21 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 					
 					echo'<a class="storage-link" href="' . esc_url($storage['url']) . '" title="' . esc_attr($storage['name']) . '">';
 						
-						echo'<svg viewBox="4 8 40 32" class="storage-icon" aria-hidden="true">';
+						echo'<span class="storage-folder">';
 						
-							echo'<path class="storage-icon-bg" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v8h40v-4c0-2.2-1.8-4-4-4z"/>';
-							echo'<path class="storage-icon-fg" d="M40 12H8c-2.2 0-4 1.8-4 4v20c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/>';
+							echo'<svg viewBox="4 8 40 32" class="storage-icon" aria-hidden="true">';
+							
+								echo'<path class="storage-icon-bg" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v8h40v-4c0-2.2-1.8-4-4-4z"/>';
+								echo'<path class="storage-icon-fg" d="M40 12H8c-2.2 0-4 1.8-4 4v20c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/>';
+							
+							echo'</svg>';
+							
+							if( $storage['status'] == 'Protected' ){
+								
+								echo'<i class="fas fa-key storage-key" role="img" aria-label="Protected by password" title="Protected by password"></i>';
+							}
 						
-						echo'</svg>';
+						echo'</span>';
 						
 						echo'<span class="storage-name">' . $name . '</span>';
 						
@@ -42,7 +55,10 @@ echo'<div class="storages" style="--storage-color:' . esc_attr($ltple->settings-
 						
 						echo'<span class="storage-info">' . esc_html($storage['file-types']) . '</span>';
 						
-						echo'<span class="storage-status"><i class="fas ' . $icons[$storage['status']] . '" aria-hidden="true"></i> ' . esc_html($storage['status']) . '</span>';
+						if( isset($icons[$storage['status']]) ){
+							
+							echo'<span class="storage-status"><i class="fas ' . $icons[$storage['status']] . '" aria-hidden="true"></i> ' . esc_html($storage['status']) . '</span>';
+						}
 					
 					echo'</a>';
 					

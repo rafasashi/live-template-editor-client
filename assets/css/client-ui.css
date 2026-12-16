@@ -1838,10 +1838,25 @@ input:checked + .slider:before {
 	text-decoration: none;
 }
 
-.storage-icon {
+.storage-folder {
+	position: relative;
 	width: 62%;
 	max-width: 150px;
 	margin-bottom: 18px;
+}
+
+.storage-icon {
+	display: block;
+	width: 100%;
+}
+
+.storage-key {
+	position: absolute;
+	top: 56%;
+	left: 50%;
+	color: #fff;
+	font-size: 44px;
+	transform: translate(-50%,-50%);
 }
 
 .storage-icon-bg {
@@ -1919,6 +1934,97 @@ input:checked + .slider:before {
 
 .storages-empty {
 	padding: 80px 0;
+	color: #666;
+	text-align: center;
+}
+
+/* ---------------------------------------------------
+    VAULT PASSWORDS
+----------------------------------------------------- */
+
+.vault-passwords-intro {
+	padding: 10px 15px 5px;
+}
+
+.vault-passwords-intro h4 {
+	margin: 0 0 5px;
+}
+
+.vault-passwords-intro p {
+	max-width: 620px;
+	margin: 0 0 10px;
+	color: #666;
+}
+
+.vault-password {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px 20px;
+	padding: 12px 7px;
+	border-top: 1px solid #eee;
+}
+
+.vault-password-field {
+	flex: 1 1 170px;
+	min-width: 0;
+}
+
+.vault-password-date {
+	flex: 0 1 130px;
+	line-height: 34px;
+}
+
+.vault-password label {
+	display: block;
+	margin: 0 0 4px;
+	color: #666;
+	font-size: 12px;
+	font-weight: normal;
+	line-height: 1.4;
+}
+
+.vault-password-value {
+	display: flex;
+	height: 34px;
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	background: #fff;
+}
+
+.vault-password-value input {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	margin: 0;
+	padding: 0 10px;
+	border: none;
+	background: none;
+	color: #333;
+	font-family: monospace;
+	font-size: 14px;
+}
+
+.vault-password-value button {
+	width: 36px;
+	border: none;
+	border-left: 1px solid #ddd;
+	background: none;
+	color: #666;
+}
+
+.vault-password-value button:hover {
+	background: #eee;
+	color: #333;
+}
+
+.vault-password-actions .btn {
+	margin: 2px 5px 2px 0;
+}
+
+.vault-passwords-empty {
+	padding: 50px 15px;
+	border-top: 1px solid #eee;
 	color: #666;
 	text-align: center;
 }

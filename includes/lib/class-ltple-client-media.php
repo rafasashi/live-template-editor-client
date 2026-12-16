@@ -483,12 +483,12 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
                 if( $this->generate_folder_identity($folder) ){
 
-                    $this->parent->exit_message('Password successfully added!',200);
+                    $this->parent->exit_message('Login successfully created!',200);
                 }
             }
         }
 
-        $this->parent->exit_message('Error creating password...',404);
+        $this->parent->exit_message('Error creating login...',404);
     }
 
     public function generate_folder_username($folder){
@@ -571,8 +571,12 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
                     foreach( $passwords as $password ){
                         
-                        $items[]['password'] = $this->get_storage_password_item($password);
+                        $items[]['password'] = $this->get_storage_password_item($password,$folder);
                     }
+                }
+                else{
+                    
+                    $items[]['password'] = '<div class="vault-passwords-empty">No login yet. Create one to share this vault.</div>';
                 }
             }
         }
@@ -580,88 +584,82 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
         return $items;
     }
 
-    public function get_storage_password_item($password){
+    public function get_storage_password_item($password,$folder){
         
-        $username = $password->post_title;
+        $id = $password->ID;
 
-        $key = get_post_meta($password->ID,'lfm_password',true);
+        $fields = array(
 
-		$item = '<div class="row gutter-20" style="border-top: 1px solid #eee;">';
-			
-			$item .= '<div class="col-md-4">';
-			
-				$item .= '<div class="input-group input-group-sm" style="margin:10px 0;">';
-					
-					$item .= '<label>';
-						
-						$item .= 'Username';
-					
-					$item .= '</label>';
-					
-					$item .= '<input style="margin:0;padding:10px;height:42px;font-size:15px;color:#888;width:95%;border:none;box-shadow:none;" type="text" class="form-control" value="'.$username.'" id="u_'.md5($username).'">';
-					
-					$item .= '<span class="input-group-btn">';
-						
-						$item .= '<button class="btn btn-xs" type="button" data-toggle="copy" data-id="#u_'.md5($username).'">Copy</button>';
-					
-					$item .= '</span>';
-					
-				$item .= '</div>';
-				
-			$item .= '</div>';
+            'Username' => $password->post_title,
+            'Password' => get_post_meta($id,'lfm_password',true),
+        );
 
-            $item .= '<div class="col-md-4">';
-			
-				$item .= '<div class="input-group input-group-sm" style="margin:10px 0;">';
-					
-					$item .= '<label>';
-						
-						$item .= 'Password';
-					
-					$item .= '</label>';
-					
-					$item .= '<input style="margin:0;padding:10px;height:42px;font-size:15px;color:#888;width:95%;border:none;box-shadow:none;" type="text" class="form-control" value="'.$key.'" id="u_'.md5($key).'">';
-					
-					$item .= '<span class="input-group-btn">';
-						
-						$item .= '<button class="btn btn-xs" type="button" data-toggle="copy" data-id="#u_'.md5($key).'">Copy</button>';
-					
-					$item .= '</span>';
-					
-				$item .= '</div>';
-				
-			$item .= '</div>';
+        $link = apply_filters('ltple_share_storage_link',get_permalink($folder->ID),$folder);
 
-			$item .= '<div class="col-md-4 text-right">';
+        // text to send to the visitor
 
-				$item .= '<div style="margin:20px;">';
+        $message = 'Link: ' . $link;
 
-					$item .= '<a title="Remove password" onclick="return false;" href="#quickRemovePassword' . $password->ID . '" data-toggle="dialog" data-target="#quickRemovePassword' . $password->ID . '" class="btn btn-sm btn-danger" style="margin:0px 0px 2px 10px;padding:1px 6px;border-radius:250px;font-weight:bold;">x</a>';
+        $item = '<div class="vault-password">';
 
-					$item .= '<div style="display:none;" id="quickRemovePassword' . $password->ID . '" title="Remove Password">';
-					
-						$item .= '<div class="messageConsole" style="width:265px;">';
-						
-							$item .= '<div class="alert alert-danger">Are you sure you want to delete this?</div>';						
-                            
-                            $item .= '<div style="text-align:center;">';
+            foreach( $fields as $label => $value ){
 
-                                $item .= '<a data-toggle="action" data-refresh="self" style="margin:10px;" class="btn btn-xs btn-danger" href="' . $this->parent->urls->edit . '?uri=' . $password->ID . '&postAction=delete&confirmed">Delete Permanently</a>';
-							
-                            $item .= '</div>';
+                $field_id = 'vault_' . strtolower($label) . '_' . $id;
 
-						$item .= '</div>';
-						
-					$item .= '</div>';
-				
-					
-				$item .= '</div>';
+                $message .= PHP_EOL . $label . ': ' . $value;
 
-			$item .= '</div>';
-			
-		$item .= '</div>';		
-		
-		return $item;
+                $item .= '<div class="vault-password-field">';
+
+                    $item .= '<label for="' . $field_id . '">' . $label . '</label>';
+
+                    $item .= '<div class="vault-password-value">';
+
+                        $item .= '<input type="text" readonly value="' . esc_attr($value) . '" id="' . $field_id . '">';
+
+                        $item .= '<button type="button" title="Copy" aria-label="Copy the ' . strtolower($label) . '" data-toggle="copy" data-id="#' . $field_id . '"><i class="fas fa-copy" aria-hidden="true"></i></button>';
+
+                    $item .= '</div>';
+
+                $item .= '</div>';
+            }
+
+            $item .= '<div class="vault-password-field vault-password-date">';
+
+                $item .= '<label>Created</label>';
+
+                $item .= '<div>' . esc_html(get_the_date('',$password)) . '</div>';
+
+            $item .= '</div>';
+
+            $item .= '<div class="vault-password-actions">';
+
+                $item .= '<textarea hidden id="vault_login_' . $id . '">' . esc_textarea($message) . '</textarea>';
+
+                $item .= '<button type="button" class="btn btn-sm btn-success" title="Copy the link, the username and the password" data-toggle="copy" data-id="#vault_login_' . $id . '">Copy login</button>';
+
+                $item .= '<button type="button" class="btn btn-sm btn-danger" data-toggle="dialog" data-target="#quickRemovePassword' . $id . '">Remove</button>';
+
+                $item .= '<div style="display:none;" id="quickRemovePassword' . $id . '" title="Remove login">';
+
+                    $item .= '<div class="messageConsole" style="width:265px;">';
+
+                        $item .= '<div class="alert alert-danger">The person using <b>' . esc_html($fields['Username']) . '</b> will no longer be able to log in to this vault.</div>';
+
+                        $item .= '<div style="text-align:center;">';
+
+                            $item .= '<a data-toggle="action" data-refresh="self" style="margin:10px;" class="btn btn-xs btn-danger" href="' . $this->parent->urls->edit . '?uri=' . $id . '&postAction=delete&confirmed">Remove login</a>';
+
+                        $item .= '</div>';
+
+                    $item .= '</div>';
+
+                $item .= '</div>';
+
+            $item .= '</div>';
+
+        $item .= '</div>';
+
+        return $item;
     }
 
 	public function add_query_vars( $query_vars ){
