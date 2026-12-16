@@ -510,7 +510,9 @@ class LTPLE_Client_Apps extends LTPLE_Client_Object {
 		
 		$apps = null;
 		
-		if(is_numeric($user_id)){
+		// author 0 is ignored by WP_Query and would return the apps of every user
+		
+		if( is_numeric($user_id) && intval($user_id) > 0 ){
 			
 			// gety user apps
 			
