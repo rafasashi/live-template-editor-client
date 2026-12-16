@@ -405,6 +405,13 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                 $row['file-types'] 	= $file_types;
                 $row['status'] 		= $status;
 				$row['action'] 	    = $this->get_folder_action_buttons($folder,$default_id);
+				
+				// for the desktop view
+				
+				$row['id'] 		= $folder->ID;
+				$row['url'] 	= $this->get_folder_url($folder,$default_id);
+				$row['edit'] 	= $folder->ID != $default_id ? $this->parent->urls->edit . '?uri=' . $folder->ID . '&action=edit' : '';
+				$row['remove'] 	= $folder->ID != $default_id ? $this->get_folder_remove_dialog($folder) : '';
 
 				$folder_rows[] = $row;
 			}
@@ -413,16 +420,27 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 		return $folder_rows;
 	}
 
+    public function get_folder_url($folder,$default_id){
+        
+        return $folder->ID != $default_id ? apply_filters('ltple_storage_link',get_permalink($folder->ID),$folder) : $this->parent->urls->media;
+    }
+
+    public function get_folder_remove_dialog($folder){
+        
+        $dialog = '<div style="display:none;text-align:center;" id="quickRemoveStorage' . $folder->ID . '" title="Remove Storage #' . $folder->ID . '">';
+            
+            $dialog .=  '<div class="alert alert-danger">Are you sure you want to delete this storage?</div>';						
+
+            $dialog .=  '<a data-toggle="action" data-refresh="self" style="margin:10px;" class="btn btn-xs btn-danger" href="' . $this->parent->urls->edit . '?uri=' . $folder->ID . '&postAction=delete&confirmed">Delete permanently</a>';
+            
+        $dialog .= '</div>';
+
+        return $dialog;
+    }
+
     public function get_folder_action_buttons($folder,$default_id,$target='_self'){
         
-        if( $folder->ID != $default_id ){
-
-            $permalink = apply_filters('ltple_storage_link',get_permalink($folder->ID),$folder);
-        }
-        else{
-            
-            $permalink = $this->parent->urls->media;
-        }
+        $permalink = $this->get_folder_url($folder,$default_id);
 
         $action = '<a target="_self" href="' . $permalink . '" class="btn btn-sm" target="_blank">Browse</a>';
         
@@ -432,13 +450,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
             $action .= '<button data-toggle="dialog" data-target="#quickRemoveStorage' . $folder->ID . '" class="btn btn-sm btn-danger">Delete</button>';
 
-            $action .= '<div style="display:none;text-align:center;" id="quickRemoveStorage' . $folder->ID . '" title="Remove Storage #' . $folder->ID . '">';
-                
-                $action .=  '<div class="alert alert-danger">Are you sure you want to delete this storage?</div>';						
-
-                $action .=  '<a data-toggle="action" data-refresh="self" style="margin:10px;" class="btn btn-xs btn-danger" href="' . $this->parent->urls->edit . '?uri=' . $folder->ID . '&postAction=delete&confirmed">Delete permanently</a>';
-                
-            $action .= '</div>';
+            $action .= $this->get_folder_remove_dialog($folder);
         }
 
 		return $action;

@@ -91,94 +91,82 @@ echo'<div id="panel" class="wrapper">';
 					
 				echo'</ul>';
 
-				// get table fields
+				if( $currentTab == 'folder' && !empty($ltple->user->ID) && class_exists('LFM') ){
+					
+					include('storages.php');
+				}
+				else{
+					
+					// get table fields
 				
-				echo'<div>';
+					echo'<div>';
 					
-					$fields = array(
+						$fields = array(
 						
-						array(
+							array(
 
-							'field' 	=> 'preview',
-							'sortable' 	=> 'false',
-							'content' 	=> '',
-						),
-						array(
+								'field' 	=> 'preview',
+								'sortable' 	=> 'false',
+								'content' 	=> '',
+							),
+							array(
 
-							'field' 		=> 'name',
-							'sortable' 		=> 'true',
-							'content' 		=> 'Name',
-							'filter-control'=> 'input',
-						),
-						array(
+								'field' 		=> 'name',
+								'sortable' 		=> 'true',
+								'content' 		=> 'Name',
+								'filter-control'=> 'input',
+							),
+							array(
 
-							'field' 		=> 'type',
-							'sortable' 		=> 'true',
-							'content' 		=> 'Category',
-							'filter-control'=> 'select',
-						)								
-					);
-                    
-                    if( $post_type->name == 'folder' ){
-                        
-                        $fields[] = array(
-
-							'field' 		=> 'file-types',
-							'sortable' 		=> 'true',
-							'content' 		=> 'File Types',
-							'filter-control'=> 'input',
+								'field' 		=> 'type',
+								'sortable' 		=> 'true',
+								'content' 		=> 'Category',
+								'filter-control'=> 'select',
+							)								
 						);
 
-                        $fields[] = array(
-
-							'field' 		=> 'status',
-							'sortable' 		=> 'true',
-							'content' 		=> 'Status',
-							'filter-control'=> 'select',
-						);
-                    }
-
-					$fields = apply_filters('ltple_table_fields',$fields,$post_type);
+						$fields = apply_filters('ltple_table_fields',$fields,$post_type);
 					
-					if( $ltple->layer->is_public($post_type) && $ltple->layer->is_hosted($post_type) ){
+						if( $ltple->layer->is_public($post_type) && $ltple->layer->is_hosted($post_type) ){
 						
+							$fields[] = array(
+
+								'field' 		=> 'status',
+								'sortable' 		=> 'true',
+								'content' 		=> 'Status',
+								'filter-control'=> 'select',
+							);
+						}
+
 						$fields[] = array(
 
-							'field' 		=> 'status',
-							'sortable' 		=> 'true',
-							'content' 		=> 'Status',
-							'filter-control'=> 'select',
-						);
-					}
-
-					$fields[] = array(
-
-						'field' 	=> 'action',
-						'sortable' 	=> 'false',
-						'content' 	=> '',
-					);	
+							'field' 	=> 'action',
+							'sortable' 	=> 'false',
+							'content' 	=> '',
+						);	
 				
-					// get table of results
+						// get table of results
 
-					$ltple->api->get_table(
+						$ltple->api->get_table(
 					
-						$ltple->urls->api . 'ltple-list/v1/'.$currentTab.'?' . http_build_query($_POST, '', '&amp;'), 
-						apply_filters('ltple_list_'.$currentTab.'_fields',$fields), 
-						$trash		= false,
-						$export		= false,
-						$search		= true,
-						$toggle		= false,
-						$columns	= false,
-						$header		= true,
-						$pagination	= true,
-						$form		= false,
-						$toolbar 	= 'toolbar',
-						$card		= false,
-						$itemHeight	= 235,
-						$fixedHeight= false
-					);
+							$ltple->urls->api . 'ltple-list/v1/'.$currentTab.'?' . http_build_query($_POST, '', '&amp;'), 
+							apply_filters('ltple_list_'.$currentTab.'_fields',$fields), 
+							$trash		= false,
+							$export		= false,
+							$search		= true,
+							$toggle		= false,
+							$columns	= false,
+							$header		= true,
+							$pagination	= true,
+							$form		= false,
+							$toolbar 	= 'toolbar',
+							$card		= false,
+							$itemHeight	= 235,
+							$fixedHeight= false
+						);
 
-				echo'</div>';
+					echo'</div>';
+				}
 			}
 			else{
 				
