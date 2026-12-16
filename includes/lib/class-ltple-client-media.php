@@ -240,6 +240,19 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
         },10,2);
 
+        // no access to the private files once the plan of the owner has expired
+
+        add_filter('s3_file_manager_allow_signed_cookies',function($allowed,$folder_id){
+
+            if( $allowed && $folder = get_post($folder_id) ){
+
+                $allowed = $this->parent->plan->get_user_license_remaining_days((int) $folder->post_author) > 0;
+            }
+
+            return $allowed;
+
+        },10,2);
+
         add_filter('lfm_style_hue',function($hue){
             
             if( !empty($this->parent->settings->navbarHue) ){
@@ -275,6 +288,15 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                         return $this->parent->assets_url . 'images/service-expired.svg';
                     }
                 }
+            }
+            
+            // the private files need the cookies of the current server: keep its domain in dev
+            
+            $cdn_domain = get_option('lfm_cf_cdn_domain',false);
+            
+            if( !empty($cdn_domain) && $cdn_domain == get_post_meta($folder_id,'lfm_domain',true) ){
+                
+                return $url;
             }
             
             return apply_filters('rew_prod_url',$url);
