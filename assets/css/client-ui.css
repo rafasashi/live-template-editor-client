@@ -174,11 +174,11 @@
 
 /* buttons of an item, always displayed without their name on touch screens */
 
-.dashboard-panel .media{
+.dashboard-panel .media, .has-actions{
 	position: relative;
 }
 
-.dashboard-panel .widget-actions{
+.widget-actions{
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -187,10 +187,10 @@
 	align-items: center;
 	gap: 5px;
 	padding: 0 6px 0 20px;
-	background: linear-gradient(to right, rgba(255,255,255,0), #fff 18px);
+	background: linear-gradient(to right, transparent, var(--actions-background,#fff) 18px);
 }
 
-.dashboard-panel .widget-actions a{
+.widget-actions a, .widget-actions button{
 	padding: 4px 8px;
 	border: 1px solid #ddd;
 	border-radius: 3px;
@@ -202,26 +202,26 @@
 	white-space: nowrap;
 }
 
-.dashboard-panel .widget-actions a:hover, .dashboard-panel .widget-actions a:focus{
+.widget-actions a:hover, .widget-actions a:focus, .widget-actions button:hover, .widget-actions button:focus{
 	border-color: #aaa;
 	color: #222;
 }
 
 @media (hover: none){
 	
-	.dashboard-panel .widget-actions span{
+	.widget-actions span{
 		display: none;
 	}
 }
 
 @media (hover: hover){
 	
-	.dashboard-panel .widget-actions{
+	.widget-actions{
 		opacity: 0;
 		pointer-events: none;
 	}
 	
-	.dashboard-panel .media:hover .widget-actions, .dashboard-panel .widget-actions:focus-within{
+	.dashboard-panel .media:hover .widget-actions, .has-actions:hover .widget-actions, .widget-actions:focus-within{
 		opacity: 1;
 		pointer-events: auto;
 	}
