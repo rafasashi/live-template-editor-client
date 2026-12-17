@@ -8,6 +8,10 @@ class LTPLE_Client_Dashboard {
 	
 	private $analytics_access = null;
 	
+	// ids of the boxes in views/analytics.php
+	
+	private $analytics_boxes = array('image_loads','video_loads','devices','projects','users','countries');
+	
 	/**
 	 * Constructor function
 	 */
@@ -174,42 +178,63 @@ class LTPLE_Client_Dashboard {
 				return $a['position'] - $b['position'];
 			});
 			
-			// positions picked by the user, the boxes added since then come last
-			
-			$order = get_user_meta($this->parent->user->ID,$this->parent->_base . 'dashboard_order',true);
-			
-			if( !empty($order) && is_array($order) ){
-				
-				$boxes = array_merge( array_intersect_key( array_flip($order), $boxes ), $boxes );
-			}
-			
-			$this->all_boxes = $boxes;
+			$this->all_boxes = $this->sort_boxes('dashboard',$boxes);
 		}
 		
 		return $this->all_boxes;
 	}
 	
 	/**
-	 * Save the positions of the boxes picked by the current user
+	 * Apply the positions picked by the current user, the boxes added since then come last
+	 */
+	 
+	public function sort_boxes( $panel, $boxes ){
+		
+		$order = get_user_meta($this->parent->user->ID,$this->parent->_base . $panel . '_order',true);
+		
+		if( !empty($order) && is_array($order) ){
+			
+			$boxes = array_merge( array_intersect_key( array_flip($order), $boxes ), $boxes );
+		}
+		
+		return $boxes;
+	}
+	
+	/**
+	 * Save the positions of the boxes picked by the current user, for the dashboard or the analytics panel
 	 */
 	 
 	public function save_layout( $rest ){
 		
+		$panel = $rest['panel'];
 		$order = $rest['order'];
+		
+		if( $panel == 'dashboard' ){
+			
+			$ids = array_keys($this->get_all_boxes());
+		}
+		elseif( $panel == 'analytics' ){
+			
+			$ids = $this->analytics_boxes;
+		}
+		else{
+			
+			return new WP_Error('invalid_panel','Invalid panel',array('status'=>400));
+		}
 		
 		if( !is_array($order) ){
 			
 			return new WP_Error('invalid_order','Invalid order',array('status'=>400));
 		}
 		
-		$order = array_values( array_intersect( array_unique( array_filter($order,'is_string') ), array_keys($this->get_all_boxes()) ) );
+		$order = array_values( array_intersect( array_unique( array_filter($order,'is_string') ), $ids ) );
 		
 		if( empty($order) ){
 			
 			return new WP_Error('invalid_order','Invalid order',array('status'=>400));
 		}
 		
-		update_user_meta( get_current_user_id(), $this->parent->_base . 'dashboard_order', $order );
+		update_user_meta( get_current_user_id(), $this->parent->_base . $panel . '_order', $order );
 		
 		return array( 'order' => $order );
 	}
@@ -514,6 +539,8 @@ class LTPLE_Client_Dashboard {
 		));
 		
 		wp_enqueue_script( $this->parent->_token . '-analytics' );
+		
+		$this->enqueue_widgets_script();
 		
 		$access = $this->get_analytics_access();
 		

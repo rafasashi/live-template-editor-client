@@ -120,48 +120,52 @@
 			load();
 		});
 		
-		// drag the boxes by their title, the new order is saved for the current user
+		// drag the boxes of a panel by their title, the new order is saved for the current user
 		
-		var $dashboard = $('#dashboard');
-		
-		$dashboard.sortable({
+		$('.dashboard-panel').each(function(){
 			
-			items		: '> .dashboard-box',
-			handle		: '.dashboard-handle',
-			cancel		: 'a,button,input',
-			placeholder	: 'dashboard-placeholder',
-			tolerance	: 'pointer',
-			distance	: 5,
-			opacity		: 0.8,
-			start		: function(e,ui){
+			var $panel = $(this);
+			
+			$panel.sortable({
+			
+				items		: '> .dashboard-box',
+				handle		: '.dashboard-handle',
+				cancel		: 'a,button,input',
+				placeholder	: 'dashboard-placeholder',
+				tolerance	: 'pointer',
+				distance	: 5,
+				opacity		: 0.8,
+				start		: function(e,ui){
 				
-				// same columns and height as the dragged box
+					// same columns and height as the dragged box
 				
-				ui.placeholder.addClass( ui.item.attr('class').replace('ui-sortable-helper','') ).height( ui.item.height() );
+					ui.placeholder.addClass( ui.item.attr('class').replace('ui-sortable-helper','') ).height( ui.item.height() );
 				
-				$dashboard.sortable('refreshPositions');
-			},
-			update		: function(){
+					$panel.sortable('refreshPositions');
+				},
+				update		: function(){
 				
-				$.ajax({
+					$.ajax({
 					
-					type 		: 'POST',
-					url  		: settings.layout,
-					dataType	: 'json',
-					data		: {
+						type 		: 'POST',
+						url  		: settings.layout,
+						dataType	: 'json',
+						data		: {
 						
-						_wpnonce	: settings.nonce,
-						order		: $dashboard.sortable('toArray',{ attribute : 'data-box' })
-					}
+							_wpnonce	: settings.nonce,
+							panel		: $panel.data('panel'),
+							order		: $panel.sortable('toArray',{ attribute : 'data-box' })
+						}
 					
-				}).fail(function(){
+					}).fail(function(){
 					
-					if( $.notify ){
+						if( $.notify ){
 						
-						$.notify('The new position could not be saved',{ className : 'error', position : 'top center' });
-					}
-				});
-			}
+							$.notify('The new position could not be saved',{ className : 'error', position : 'top center' });
+						}
+					});
+				}
+			});
 		});
 	});
 	

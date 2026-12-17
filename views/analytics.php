@@ -12,7 +12,11 @@ $loader = '<div class="analytics-message" style="text-align:center;padding-top:9
 
 $refresh = $ltple->user->is_admin ? ' <button type="button" class="analytics-refresh" aria-label="Refresh" style="background:transparent;color:inherit;font-size:10px;padding:0 0 0 5px;border:0;line-height:1;vertical-align:baseline;cursor:pointer;"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>' : '';
 
-echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;display:inline-block;width:100%;">';
+// the ids are listed in LTPLE_Client_Dashboard::$analytics_boxes
+
+$boxes = array();
+
+echo'<div id="analytics" class="dashboard-panel tab-content gutter-20" data-panel="analytics" style="padding:10px 5px;display:flex;flex-wrap:wrap;align-items:flex-start;width:100%;">';
 
 	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
 	
@@ -34,10 +38,10 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 	
 	$content .= '<div id="analyticsLoads" style="position:relative;height:200px;">' . $loader . '</div>';
 
-	echo $this->get_widget_box(array(
+	$boxes['image_loads'] = array(
 	
 		'content' 	=> $content,
-	));
+	);
 	
 	$content = '<div class="bs-callout bs-callout-primary" style="position:relative;overflow:hidden;height:80px;margin:0 0 5px 0;padding:10px;">';
 	
@@ -53,37 +57,42 @@ echo'<div id="analytics" class="tab-content gutter-20" style="padding:10px 5px;d
 	
 	$content .= '<div id="analyticsVideos" style="position:relative;height:200px;">' . $loader . '</div>';
 
-	echo $this->get_widget_box(array(
+	$boxes['video_loads'] = array(
 	
 		'content' 	=> $content,
-	));
+	);
 	
-	echo $this->get_widget_box(array(
+	$boxes['devices'] = array(
 	
 		'title' 	=> 'Devices',
 		'content' 	=> '<div id="analyticsDevices" style="position:relative;height:235px;">' . $loader . '</div>',
-	));
+	);
 	
-	echo $this->get_widget_box(array(
+	$boxes['projects'] = array(
 	
 		'class' 	=> 'col-xs-12 col-sm-12 col-md-' . ( $has_users ? 4 : 8 ),
 		'title' 	=> 'Top Projects',
 		'content' 	=> '<div id="analyticsProjects">' . $loader . '</div>',
-	));
+	);
 	
 	if( $has_users ){
 		
-		echo $this->get_widget_box(array(
+		$boxes['users'] = array(
 		
 			'title' 	=> 'Top Users',
 			'content' 	=> '<div id="analyticsUsers">' . $loader . '</div>',
-		));
+		);
 	}
 	
-	echo $this->get_widget_box(array(
+	$boxes['countries'] = array(
 	
 		'title' 	=> 'Top Countries',
 		'content' 	=> '<div id="analyticsCountries">' . $loader . '</div>',
-	));
+	);
+	
+	foreach( $this->sort_boxes('analytics',$boxes) as $id => $box ){
+		
+		echo $this->get_widget_box($box,$id);
+	}
 
 echo'</div>';
