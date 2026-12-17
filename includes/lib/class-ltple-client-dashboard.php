@@ -44,6 +44,13 @@ class LTPLE_Client_Dashboard {
 					'permission_callback' => '__return_true',
 				));
 				
+				register_rest_route( 'ltple-dashboard/v1', '/layout/', array(
+					
+					'methods' 	=> 'POST',
+					'callback' 	=> array($this,'save_layout'),
+					'permission_callback' => 'is_user_logged_in', // needs a valid nonce
+				));
+				
 				register_rest_route( 'ltple-dashboard/v1', '/widget/(?P<id>[a-z0-9_-]+)/', array(
 					
 					'methods' 	=> 'GET',
@@ -167,10 +174,44 @@ class LTPLE_Client_Dashboard {
 				return $a['position'] - $b['position'];
 			});
 			
+			// positions picked by the user, the boxes added since then come last
+			
+			$order = get_user_meta($this->parent->user->ID,$this->parent->_base . 'dashboard_order',true);
+			
+			if( !empty($order) && is_array($order) ){
+				
+				$boxes = array_merge( array_intersect_key( array_flip($order), $boxes ), $boxes );
+			}
+			
 			$this->all_boxes = $boxes;
 		}
 		
 		return $this->all_boxes;
+	}
+	
+	/**
+	 * Save the positions of the boxes picked by the current user
+	 */
+	 
+	public function save_layout( $rest ){
+		
+		$order = $rest['order'];
+		
+		if( !is_array($order) ){
+			
+			return new WP_Error('invalid_order','Invalid order',array('status'=>400));
+		}
+		
+		$order = array_values( array_intersect( array_unique( array_filter($order,'is_string') ), array_keys($this->get_all_boxes()) ) );
+		
+		if( empty($order) ){
+			
+			return new WP_Error('invalid_order','Invalid order',array('status'=>400));
+		}
+		
+		update_user_meta( get_current_user_id(), $this->parent->_base . 'dashboard_order', $order );
+		
+		return array( 'order' => $order );
 	}
 	
 	/**
@@ -238,13 +279,14 @@ class LTPLE_Client_Dashboard {
 	
 	public function enqueue_widgets_script(){
 		
-		wp_register_script( $this->parent->_token . '-dashboard', esc_url( $this->parent->assets_url ) . 'js/dashboard.js', array('jquery'), $this->parent->_version, true );
+		wp_register_script( $this->parent->_token . '-dashboard', esc_url( $this->parent->assets_url ) . 'js/dashboard.js', array('jquery','jquery-ui-sortable','jquery-touch-punch'), $this->parent->_version, true );
 		
 		wp_localize_script( $this->parent->_token . '-dashboard', 'ltpleDashboard', array(
 		
-			'url' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/widget/',
-			'nonce' => wp_create_nonce('wp_rest'),
-			'loader' => $this->parent->assets_url . '/loader.gif',
+			'url' 		=> $this->parent->urls->api . 'ltple-dashboard/v1/widget/',
+			'layout' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/layout/',
+			'nonce' 	=> wp_create_nonce('wp_rest'),
+			'loader' 	=> $this->parent->assets_url . '/loader.gif',
 		));
 		
 		wp_enqueue_script( $this->parent->_token . '-dashboard' );
@@ -757,15 +799,27 @@ class LTPLE_Client_Dashboard {
 		
 		$widget_box = '';
 		
-		$widget_box .= '<div class="'.$class.'" style="padding: 4px 8px !important;">';
+		$widget_box .= '<div class="' . $class . ( !empty($id) ? ' dashboard-box" data-box="' . esc_attr($id) : '' ) . '" style="padding: 4px 8px !important;">';
 			
-			$widget_box .= '<div class="panel panel-default" style="padding:8px;margin-bottom:8px;">';
+			$widget_box .= '<div class="panel panel-default" style="padding:8px;margin-bottom:8px;position:relative;">';
+				
+				$handle = !empty($id) ? '<i class="fas fa-grip-vertical" title="Drag to move" aria-hidden="true"></i>' : '';
+				
+				if( !empty($handle) && empty($title) ){
+					
+					$widget_box .= '<span class="dashboard-handle dashboard-handle-corner">' . $handle . '</span>';
+				}
 				
 				if( !empty($title) ){
 				
-					$widget_box .= '<h4 style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
+					$widget_box .= '<h4' . ( !empty($handle) ? ' class="dashboard-handle"' : '' ) . ' style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
 						
-						$widget_box .= $title;
+						$widget_box .= $handle . $title;
+						
+						if( $is_async ){
+							
+							$widget_box .= '<img class="widget-loader" src="' . $this->parent->assets_url . '/loader.gif" alt="Loading" style="width:14px;height:14px;margin:-2px 0 0 8px;">';
+						}
 						
 						if( !empty($box['link']) ){
 							
@@ -779,7 +833,7 @@ class LTPLE_Client_Dashboard {
 					
 					if( $is_async ){
 						
-						$widget_box .= '<div style="height:100%;background:url(' . $this->parent->assets_url . '/loader.gif) center center no-repeat;"></div>';
+						$widget_box .= '<div style="padding-top:110px;text-align:center;"><img src="' . $this->parent->assets_url . '/loader.gif" alt="" style="width:20px;height:20px;"></div>';
 					}
 					elseif(!empty($content)){
 					

@@ -28,7 +28,7 @@ echo'<div id="media_library" class="wrapper">';
 			
 			$this->enqueue_widgets_script();
 			
-			echo'<div id="dashboard" class="tab-content gutter-20" style="padding:10px 5px;display:inline-block;width:100%;">';
+			echo'<div id="dashboard" class="tab-content gutter-20" style="padding:10px 5px;display:flex;flex-wrap:wrap;align-items:flex-start;width:100%;">';
 				
 				foreach( $boxes as $id => $box ){
 					

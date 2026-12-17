@@ -13,7 +13,7 @@
 		
 		$('#dashboard [data-widget]').each(function(){
 			
-			var $widget = $(this), next = 0, loading = false, failed = false;
+			var $widget = $(this), $loader = $widget.closest('.dashboard-box').find('.widget-loader'), next = 0, loading = false, failed = false;
 			
 			function load(){
 				
@@ -24,11 +24,13 @@
 				
 				$widget.attr('aria-busy','true');
 				
+				$loader.show();
+				
 				// the first loader comes with the page
 				
 				if( !$widget.children().length || !first ){
 					
-					$('<div class="widget-status" style="clear:both;height:40px;"></div>').css('background','url("' + settings.loader + '") center center / 20px no-repeat').appendTo($widget);
+					$('<div class="widget-status" style="clear:both;padding:10px 0;text-align:center;"><img alt="" style="width:20px;height:20px;"></div>').appendTo($widget).find('img').attr('src',settings.loader);
 				}
 				
 				$.ajax({
@@ -64,6 +66,8 @@
 					loading = false;
 					
 					$widget.attr('aria-busy','false');
+					
+					$loader.hide();
 					
 					// the page may be too short to scroll
 					
@@ -114,6 +118,50 @@
 			$widget.on('scroll',loadNext);
 			
 			load();
+		});
+		
+		// drag the boxes by their title, the new order is saved for the current user
+		
+		var $dashboard = $('#dashboard');
+		
+		$dashboard.sortable({
+			
+			items		: '> .dashboard-box',
+			handle		: '.dashboard-handle',
+			cancel		: 'a,button,input',
+			placeholder	: 'dashboard-placeholder',
+			tolerance	: 'pointer',
+			distance	: 5,
+			opacity		: 0.8,
+			start		: function(e,ui){
+				
+				// same columns and height as the dragged box
+				
+				ui.placeholder.addClass( ui.item.attr('class').replace('ui-sortable-helper','') ).height( ui.item.height() );
+				
+				$dashboard.sortable('refreshPositions');
+			},
+			update		: function(){
+				
+				$.ajax({
+					
+					type 		: 'POST',
+					url  		: settings.layout,
+					dataType	: 'json',
+					data		: {
+						
+						_wpnonce	: settings.nonce,
+						order		: $dashboard.sortable('toArray',{ attribute : 'data-box' })
+					}
+					
+				}).fail(function(){
+					
+					if( $.notify ){
+						
+						$.notify('The new position could not be saved',{ className : 'error', position : 'top center' });
+					}
+				});
+			}
 		});
 	});
 	

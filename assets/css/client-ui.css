@@ -53,6 +53,44 @@
 	line-height:22px;
 }
 
+#dashboard .dashboard-handle{
+	cursor: move;
+	touch-action: none;
+	user-select: none;
+}
+
+#dashboard .dashboard-handle .fa-grip-vertical{
+	margin-right: 8px;
+	color: #ccc;
+}
+
+#dashboard .dashboard-handle:hover .fa-grip-vertical{
+	color: #888;
+}
+
+#dashboard .dashboard-handle-corner{
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 5px;
+	z-index: 1;
+}
+
+#dashboard .dashboard-handle-corner .fa-grip-vertical{
+	margin: 0;
+}
+
+#dashboard .dashboard-box.ui-sortable-helper{
+	z-index: 100;
+}
+
+#dashboard .dashboard-placeholder{
+	visibility: visible !important;
+	background: #eee;
+	background-clip: content-box;
+	padding: 4px 8px 12px 8px !important;
+}
+
 /* ---------------------------------------------------
     SIDEBAR STYLE
 ----------------------------------------------------- */
