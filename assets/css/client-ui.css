@@ -68,6 +68,58 @@
 	color: #888;
 }
 
+.dashboard-panel .widget-header{
+	position: relative;
+}
+
+.dashboard-panel .widget-header.searching h4{
+	visibility: hidden;
+}
+
+.dashboard-panel .widget-search{
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	align-items: center;
+	border-bottom: 1px solid #eee;
+	color: #888;
+	font-size: 12px;
+}
+
+.dashboard-panel .widget-search input{
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	margin: 0;
+	padding: 0 8px;
+	border: 0;
+	outline: 0;
+	box-shadow: none;
+	background: transparent;
+	color: #333;
+	font-size: 13px;
+}
+
+.dashboard-panel .widget-button{
+	padding: 0 4px;
+	border: 0;
+	background: transparent;
+	color: #888;
+	font-size: 12px;
+	line-height: inherit;
+	cursor: pointer;
+}
+
+.dashboard-panel .widget-button:hover{
+	color: #333;
+}
+
+.dashboard-panel .widget-search .widget-loader{
+	margin: 0 8px 0 0 !important;
+}
+
 .dashboard-panel .dashboard-handle-corner{
 	position: absolute;
 	top: 10px;

@@ -132,19 +132,22 @@ class LTPLE_Client_Dashboard {
 			
 			// boxes with a callback are loaded after the page, then page by page on scroll
 			// the callback gets an offset and returns the html with the next offset, see get_widget_data()
+			// with search enabled it also gets the searched text, empty by default
 			
 			$boxes['last_articles'] = array(
 			
 				'title' 	=> 'Articles & Docs',
 				'position'	=> 10,
 				'empty' 	=> 'No articles yet',
-				'callback' 	=> function( $offset = 0 ){
+				'search' 	=> true,
+				'callback' 	=> function( $offset = 0, $search = '' ){
 					
 					return $this->get_recent_posts( array(
 					
 						'post_type' 	=> array('post','docs'),
 						'numberposts' 	=> 10,
 						'offset' 		=> $offset,
+						's' 			=> $search,
 					));
 				},
 			);
@@ -154,9 +157,10 @@ class LTPLE_Client_Dashboard {
 				'title' 	=> 'New Resources',
 				'position'	=> 20,
 				'empty' 	=> 'No resources yet',
-				'callback' 	=> function( $offset = 0 ){
+				'search' 	=> true,
+				'callback' 	=> function( $offset = 0, $search = '' ){
 					
-					return $this->get_new_templates(10,$offset);
+					return $this->get_new_templates(10,$offset,$search);
 				},
 			);
 			
@@ -165,9 +169,10 @@ class LTPLE_Client_Dashboard {
 				'title' 	=> 'Saved Projects',
 				'position'	=> !empty($metrics) ? 2 : 30,
 				'empty' 	=> 'No projects saved yet',
-				'callback' 	=> function( $offset = 0 ){
+				'search' 	=> true,
+				'callback' 	=> function( $offset = 0, $search = '' ){
 					
-					return $this->get_saved_projects(10,$offset);
+					return $this->get_saved_projects(10,$offset,$search);
 				},
 			);
 			
@@ -263,7 +268,9 @@ class LTPLE_Client_Dashboard {
 		
 		$offset = absint($rest['offset']);
 		
-		$data = call_user_func($boxes[$id]['callback'],$offset);
+		$search = !empty($boxes[$id]['search']) && is_string($rest['search']) ? mb_substr(sanitize_text_field($rest['search']),0,100) : '';
+		
+		$data = call_user_func($boxes[$id]['callback'],$offset,$search);
 		
 		if( !is_array($data) ){
 			
@@ -272,7 +279,9 @@ class LTPLE_Client_Dashboard {
 		
 		if( empty($data['html']) && empty($data['next']) && $offset == 0 ){
 			
-			$data['html'] = '<i style="color:#bbb;">' . ( !empty($boxes[$id]['empty']) ? $boxes[$id]['empty'] : 'Nothing to display yet' ) . '</i>';
+			$message = !empty($boxes[$id]['empty']) ? $boxes[$id]['empty'] : 'Nothing to display yet';
+			
+			$data['html'] = '<i style="color:#bbb;">' . ( $search !== '' ? 'No results found' : $message ) . '</i>';
 		}
 		
 		return array(
@@ -840,14 +849,25 @@ class LTPLE_Client_Dashboard {
 				}
 				
 				if( !empty($title) ){
-				
+					
+					$has_search = $is_async && !empty($box['search']);
+					
+					$loader = '<img class="widget-loader" src="' . $this->parent->assets_url . '/loader.gif" alt="Loading" style="width:14px;height:14px;margin:-2px 0 0 8px;">';
+					
+					$widget_box .= '<div class="widget-header">';
+					
 					$widget_box .= '<h4' . ( !empty($handle) ? ' class="dashboard-handle"' : '' ) . ' style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
 						
 						$widget_box .= $handle . $title;
 						
 						if( $is_async ){
 							
-							$widget_box .= '<img class="widget-loader" src="' . $this->parent->assets_url . '/loader.gif" alt="Loading" style="width:14px;height:14px;margin:-2px 0 0 8px;">';
+							$widget_box .= $loader;
+						}
+						
+						if( $has_search ){
+							
+							$widget_box .= '<button type="button" class="widget-button widget-search-open" style="float:right;margin-left:12px;" title="Search" aria-label="Search in ' . esc_attr($title) . '"><i class="fas fa-search" aria-hidden="true"></i></button>';
 						}
 						
 						if( !empty($box['link']) ){
@@ -855,7 +875,26 @@ class LTPLE_Client_Dashboard {
 							$widget_box .= '<a href="' . esc_url($box['link']['url']) . '" style="float:right;text-transform:none;">' . esc_html($box['link']['title']) . '</a>';
 						}
 						
-					$widget_box .= '</h4>';				
+					$widget_box .= '</h4>';
+					
+					if( $has_search ){
+						
+						// covers the title while searching, see dashboard.js
+						
+						$widget_box .= '<div class="widget-search" style="display:none;">';
+						
+							$widget_box .= '<i class="fas fa-search" aria-hidden="true"></i>';
+							
+							$widget_box .= '<input type="text" maxlength="100" autocomplete="off" placeholder="Search in ' . esc_attr($title) . '" aria-label="Search in ' . esc_attr($title) . '">';
+							
+							$widget_box .= $loader;
+							
+							$widget_box .= '<button type="button" class="widget-button widget-search-close" title="Close" aria-label="Close the search"><i class="fas fa-times" aria-hidden="true"></i></button>';
+						
+						$widget_box .= '</div>';
+					}
+					
+					$widget_box .= '</div>';
 				}
 				
 				$widget_box .= '<div class="panel-body"' . ( $is_async ? ' data-widget="' . esc_attr($id) . '" aria-busy="true"' : '' ) . ' style="padding:0 !important;height:'.( !empty($title) ? 250 : 288 ).'px !important;overflow-x:hidden !important;overflow-y:auto !important;">';
@@ -944,7 +983,7 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $recent_posts, 'next' => $feed['next'] );
 	}
 	
-	public function get_new_templates( $number = 10, $offset = 0 ){
+	public function get_new_templates( $number = 10, $offset = 0, $search = '' ){
 		
 		$new_templates = '';
 		
@@ -978,6 +1017,8 @@ class LTPLE_Client_Dashboard {
 			'post_status' 	=> array('publish'),
 			'numberposts' 	=> $number,
 			'offset' 		=> $offset,
+			's' 			=> $search,
+			'search_columns' => array('post_title'), // the content is html code
 			'orderby' 		=> array( 'date' => 'DESC', 'ID' => 'DESC' ),
 			'meta_query' 	=> array(
 			
@@ -1056,7 +1097,7 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $new_templates, 'next' => $feed['next'] );
 	}	
 	
-	public function get_saved_projects( $number = 10, $offset = 0 ){
+	public function get_saved_projects( $number = 10, $offset = 0, $search = '' ){
 		
 		$saved_projects = '';
 		
@@ -1066,6 +1107,8 @@ class LTPLE_Client_Dashboard {
 			'author' 		=> $this->parent->user->ID,
 			'numberposts' 	=> $number,
 			'offset' 		=> $offset,
+			's' 			=> $search,
+			'search_columns' => array('post_title'), // the content is html code
 			'post_status' 	=> array('publish','draft'),
 			'orderby' 		=> array( 'modified' => 'DESC', 'ID' => 'DESC' ),
 		));

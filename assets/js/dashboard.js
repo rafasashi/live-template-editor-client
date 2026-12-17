@@ -13,7 +13,9 @@
 		
 		$('#dashboard [data-widget]').each(function(){
 			
-			var $widget = $(this), $loader = $widget.closest('.dashboard-box').find('.widget-loader'), next = 0, loading = false, failed = false;
+			var $widget = $(this), $box = $widget.closest('.dashboard-box'), $loader = $box.find('.widget-loader');
+			
+			var next = 0, loading = false, failed = false, search = '', request = null;
 			
 			function load(){
 				
@@ -33,16 +35,21 @@
 					$('<div class="widget-status" style="clear:both;padding:10px 0;text-align:center;"><img alt="" style="width:20px;height:20px;"></div>').appendTo($widget).find('img').attr('src',settings.loader);
 				}
 				
-				$.ajax({
+				var current = request = $.ajax({
 					
 					type 		: 'GET',
 					url  		: settings.url + $widget.data('widget') + '/',
-					data		: { offset : next },
+					data		: { offset : next, search : search },
 					cache		: false,
 					dataType	: 'json',
 					headers		: { 'X-WP-Nonce' : settings.nonce }
+				});
+				
+				// the answers to a previous search are ignored
+				
+				current.done(function(data){
 					
-				}).done(function(data){
+					if( current !== request ) return;
 					
 					if( !data || typeof data.html !== 'string' ){
 						
@@ -59,9 +66,15 @@
 					
 				}).fail(function(){
 					
+					if( current !== request ) return;
+					
 					unavailable(first);
 					
 				}).always(function(){
+					
+					if( current !== request ) return;
+					
+					$widget.css('opacity','');
 					
 					loading = false;
 					
@@ -89,7 +102,7 @@
 				
 				if( first ){
 					
-					$widget.empty();
+					$widget.empty().scrollTop(0);
 				}
 				else{
 					
@@ -118,6 +131,82 @@
 			$widget.on('scroll',loadNext);
 			
 			load();
+			
+			// search bar replacing the title
+			
+			var $header = $box.find('.widget-header'), $input = $header.find('.widget-search input'), timer = null;
+			
+			function searchFor(text){
+				
+				clearTimeout(timer);
+				
+				text = $.trim(text);
+				
+				if( text === search ){
+					
+					return;
+				}
+				
+				search 	= text;
+				next 	= 0;
+				
+				var previous = request;
+				
+				// the current items stay dimmed until the results come
+				
+				$widget.css('opacity',0.4).children('.widget-status').remove();
+				
+				load();
+				
+				if( previous && previous.abort ){
+					
+					previous.abort();
+				}
+			}
+			
+			function closeSearch(){
+				
+				$header.removeClass('searching').find('.widget-search').hide();
+				
+				$input.val('');
+				
+				searchFor('');
+				
+				$header.find('.widget-search-open').trigger('focus');
+			}
+			
+			$header.find('.widget-search-open').on('click',function(){
+				
+				$header.addClass('searching').find('.widget-search').css('display','flex');
+				
+				$input.trigger('focus');
+			});
+			
+			$header.find('.widget-search-close').on('click',closeSearch);
+			
+			$input.on('input',function(){
+				
+				clearTimeout(timer);
+				
+				timer = setTimeout(function(){
+					
+					searchFor($input.val());
+					
+				},300);
+				
+			}).on('keydown',function(e){
+				
+				if( e.key === 'Escape' ){
+					
+					closeSearch();
+				}
+				else if( e.key === 'Enter' ){
+					
+					e.preventDefault();
+					
+					searchFor($input.val());
+				}
+			});
 		});
 		
 		// drag the boxes of a panel by their title or callout, the new order is saved for the current user
