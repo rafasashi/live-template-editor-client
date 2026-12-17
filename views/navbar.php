@@ -10,7 +10,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
     
     if( !$ltple->inWidget ){
 
-        echo'<div id="navbar_2" class="row" style="box-shadow:inset 0 -1px 10px -6px rgba(0,0,0,0.75);background: rgb(236, 236, 236);padding: 8px 0;margin: 0;border-bottom: 1px solid #ddd;position: relative;line-height:26px;">';
+        echo'<div id="navbar_2" class="row" style="' . esc_attr($ltple->dashboard->get_nav_style()) . 'background:var(--nav-background);color:var(--nav-color);padding:8px 0;margin:0;position:relative;line-height:26px;">';
             
             $user_storage_types = !empty($ltple->user->ID) ? $ltple->layer->get_user_storage_types($ltple->user->ID) : null;
         
@@ -147,7 +147,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                                 
                                 echo'<div style="margin:0 2px;" class="btn-group">';
                                 
-                                    echo'<button type="button" class="btn btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:15px;height:28px;width:28px;padding:5px;background:none;border:none;color:#a5a5a5;box-shadow: none;"><span class="glyphicon glyphicon-cog icon-cog" aria-hidden="true"></span></button>';
+                                    echo'<button type="button" class="btn btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="font-size:15px;height:28px;width:28px;padding:5px;background:none;border:none;color:inherit;box-shadow:none;"><span class="glyphicon glyphicon-cog icon-cog" aria-hidden="true"></span></button>';
                                                         
                                     echo'<ul class="dropdown-menu dropdown-menu-right" style="width:250px;margin-top:9px;">';
                                         
@@ -162,7 +162,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                             
                             echo'<div style="margin:0 2px;" class="btn-group">';
                                 
-                                echo'<button style="background:#42bcf5;font-weight:bold;color:#fff;font-size:11px;padding:4px 8px;text-align:center;border-radius:25px;" type="button" class="btn btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span class="glyphicon glyphicon-plus" aria-hidden="true"></span> New</button>';
+                                echo'<button type="button" class="btn btn-sm dropdown-toggle nav-action" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span class="glyphicon glyphicon-plus" aria-hidden="true"></span> New</button>';
                                 
                                 echo'<ul class="dropdown-menu dropdown-menu-right" style="width:250px;margin-top:11px;text-transform:uppercase;">';
                                     
@@ -183,9 +183,9 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                 }
                 else{
                     
-                    echo'<a style="margin:0 2px;" class="btn btn-sm btn-success" href="'. wp_login_url( $ltple->request->proto . $_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) .'">Login</a>';
+                    echo'<a style="margin:0 2px;" class="btn btn-sm nav-link-btn" href="'. wp_login_url( $ltple->request->proto . $_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) .'">Login</a>';
                     
-                    echo'<a style="margin:0 2px;" class="btn btn-sm btn-info" href="'. wp_login_url( $ltple->urls->current ) .'&action=register">Register</a>';
+                    echo'<a style="margin:0 2px;" class="btn btn-sm nav-action" href="'. wp_login_url( $ltple->urls->current ) .'&action=register">Register</a>';
                                         
                 }
 

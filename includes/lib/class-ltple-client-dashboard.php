@@ -1577,9 +1577,17 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Compact sidebar of the panels (dashboard, profile, domains, account) with the colors of the theme, the same look as the one of the inbox
+	 * Compact sidebar of the panels (dashboard, profile, domains, account), the same look as the one of the inbox
 	 */
 	public function get_sidebar_attributes(){
+		
+		return ' class="nav-compact" style="' . esc_attr($this->get_nav_style()) . '"';
+	}
+	
+	/**
+	 * Colors of the theme for the navbar and the sidebar, see client-ui.css
+	 */
+	public function get_nav_style(){
 		
 		$settings = $this->parent->settings;
 		
@@ -1616,7 +1624,7 @@ class LTPLE_Client_Dashboard {
 		$style .= '--nav-hover:' . ( $is_dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.07)' ) . ';';
 		$style .= '--nav-line:' . ( $is_dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)' ) . ';';
 		
-		return ' class="nav-compact" style="' . esc_attr($style) . '"';
+		return $style;
 	}
 	
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){

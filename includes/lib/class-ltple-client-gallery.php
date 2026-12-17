@@ -996,7 +996,7 @@ class LTPLE_Client_Menu_Navbar extends Walker_Nav_Menu {
 		
 		$item_html = str_replace('<li', '<li style="list-style:none;"', $item_html);
 		
-		$item_html = str_replace('<a', '<a style="color:#566674;background:#f5f5f5;border:none;margin-left:6px;" class="btn btn-sm"', $item_html);
+		$item_html = str_replace('<a', '<a class="btn btn-sm nav-link-btn"', $item_html);
 	 
 		$output .= $item_html;
 	}

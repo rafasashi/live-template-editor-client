@@ -369,6 +369,74 @@
     }
 }
 
+/* navbar: continues the header and the sidebar, the main color is only for the main action.
+   The colors come from LTPLE_Client_Dashboard::get_nav_style(). !important: over the buttons of LTPLE_Client */
+
+#navbar_2 {
+	border-top: 1px solid var(--nav-hover);
+	border-bottom: 1px solid var(--nav-hover);
+}
+
+#ltple-wrapper #navbar_2 #sidebarCollapse {
+	width: 32px;
+	margin: 0 12px 0 0;
+	padding: 3px 0;
+	border: 0;
+	border-radius: 6px;
+	color: inherit;
+	text-align: center;
+	transition: background .15s;
+}
+
+#navbar_2 .btn {
+	border-radius: 6px;
+	box-shadow: none !important;
+}
+
+#navbar_2 .nav-link-btn, #navbar_2 .nav-action {
+	height: 28px;
+	margin: 0 2px;
+	padding: 0 12px !important;
+	border: 0 !important;
+	font-size: 14px !important;
+	line-height: 28px !important;
+	letter-spacing: 0;
+	text-transform: none;
+	transition: background .15s, filter .15s;
+}
+
+#navbar_2 .nav-link-btn {
+	background: none !important;
+	color: inherit !important;
+	font-weight: 400;
+}
+
+#ltple-wrapper #navbar_2 #sidebarCollapse:hover, #navbar_2 .nav-link-btn:hover, #navbar_2 .current-menu-item > .nav-link-btn {
+	background: var(--nav-hover) !important;
+}
+
+#navbar_2 .nav-action {
+	padding: 0 14px !important;
+	border-radius: 14px;
+	background: var(--nav-main) !important;
+	color: #fff !important;
+	font-weight: 600;
+}
+
+#navbar_2 .nav-action:hover {
+	filter: brightness(1.12);
+}
+
+#navbar_2 .nav-action .glyphicon {
+	margin-right: 3px;
+	font-size: 11px;
+}
+
+#navbar_2 .btn:focus-visible, #ltple-wrapper #navbar_2 #sidebarCollapse:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+}
+
 /* compact sidebar of the dashboard, profile, domains and account, the same look as the one of the inbox. The colors come from
    LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
 
