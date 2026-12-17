@@ -860,9 +860,9 @@ if( typeof window.editorCallbacks == typeof undefined )
 			
 			var $link = $(this);
 			
-			var $modal = $('<div class="modal fade" tabindex="-1" role="dialog"><div class="modal-dialog modal-full" role="document"><div class="modal-content"><div class="modal-header"><h4 class="modal-title text-left"></h4><button type="button" class="close m-0 p-0" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div><iframe style="width:100%;position:relative;bottom:0;border:0;height:calc( 100vh - 50px);overflow:hidden;"></iframe></div></div></div>');
+			var $modal = $('<div class="modal fade modal-bare" tabindex="-1" role="dialog"><div class="modal-dialog modal-full" role="document"><div class="modal-content"><div class="modal-header"><button type="button" class="close m-0 p-0" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div><iframe style="width:100%;position:relative;bottom:0;border:0;height:100vh;overflow:hidden;"></iframe></div></div></div>');
 			
-			$modal.find('.modal-title').text( $link.data('modal-title') || '' );
+			$modal.attr('aria-label',$link.data('modal-title') || '');
 			
 			$modal.find('iframe').attr({ 'data-src' : $link.data('modal-url'), title : $link.data('modal-title') || '' });
 			

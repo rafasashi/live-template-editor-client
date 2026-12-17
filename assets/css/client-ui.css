@@ -1827,6 +1827,57 @@ th input, th select {
 	float: right;
 }
 
+/* only a close button: in a thin bar, or over the content */
+
+.modal-slim .modal-header, .modal-bare .modal-header {
+	height: 28px;
+	padding: 0;
+	border: 0;
+	background: #fff;
+	box-shadow: none;
+}
+
+.modal-slim .modal-header .close, .modal-bare .modal-header .close {
+	display: block;
+	float: right;
+	width: 28px;
+	height: 28px;
+	margin: 0 8px 0 0 !important;
+	opacity: 1;
+}
+
+.modal-slim .modal-header .close span, .modal-bare .modal-header .close span {
+	display: block;
+	float: none;
+	font-size: 24px;
+	line-height: 28px;
+	text-align: center;
+}
+
+.modal-bare .modal-header {
+	position: absolute;
+	top: 8px;
+	right: 20px;
+	z-index: 10;
+	width: 28px;
+	border-radius: 50%;
+	box-shadow: 0 1px 4px rgba(0,0,0,.25);
+}
+
+.modal-bare .modal-header .close {
+	margin: 0 !important;
+}
+
+.modal-bare .modal-header:hover, .modal-slim .modal-header .close:hover {
+	background: #f0f0f0;
+}
+
+/* a modal is opened inside its content, with its own close button */
+
+.modal-bare.has-modal .modal-header {
+	display: none;
+}
+
 .modal-title {
 	margin: 0;
 	line-height: 40px;
