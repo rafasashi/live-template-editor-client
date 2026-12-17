@@ -290,6 +290,105 @@ if( typeof window.editorCallbacks == typeof undefined )
             }
         }
 		
+		// sidebar of the dashboard: as high as the window, with a search of its links
+		
+		function set_compact_sidebar(){
+			
+			var $sidebar = $('#sidebar.nav-compact');
+			
+			if( !$sidebar.length ){
+				
+				return;
+			}
+			
+			var $wrapper = $sidebar.parent(), $links = $sidebar.find('.tabs-left > li').has('> a');
+			
+			// height left under the header of the website, which is scrolled with the page
+			
+			function fit(){
+				
+				var height = window.innerHeight - Math.max(0,Math.floor($wrapper[0].getBoundingClientRect().top));
+				
+				$sidebar.css('height',Math.max(250,height));
+			}
+			
+			fit();
+			
+			$(window).on('resize load scroll',fit);
+			
+			if( typeof ResizeObserver !== 'undefined' ){
+				
+				// header on several lines, or with a notice
+				
+				var headers = new ResizeObserver(fit);
+				
+				$wrapper.parents().addBack().each(function(){
+					
+					$(this).prevAll(':not(script,style,link)').each(function(){ headers.observe(this); });
+				});
+			}
+			
+			// link of the page always visible
+			
+			var active = $links.filter('.active')[0];
+			
+			if( active ){
+				
+				var hidden = active.getBoundingClientRect().bottom - $sidebar[0].getBoundingClientRect().bottom;
+				
+				if( hidden > 0 ){
+					
+					$sidebar.scrollTop(hidden + 40);
+				}
+				
+				$(active).children('a').attr('aria-current','page');
+			}
+			
+			// the results replace the sections
+			
+			var $find = $sidebar.find('.nav-find input');
+			
+			function find(){
+				
+				var search = $.trim($find.val()).toLowerCase(), found = 0;
+				
+				$links.each(function(){
+					
+					var is_found = $(this).text().toLowerCase().indexOf(search) > -1;
+					
+					$(this).prop('hidden',!is_found);
+					
+					if( is_found ) found++;
+				});
+				
+				$sidebar.find('.gallery_type_title:not(.gallery_head)').prop('hidden',search !== '');
+				
+				$sidebar.find('.nav-not-found').prop('hidden',found > 0);
+			}
+			
+			$find.on('input',find).on('keydown',function(e){
+				
+				if( e.key === 'Enter' ){
+					
+					e.preventDefault();
+					
+					var link = $.trim($find.val()) ? $links.filter(':not([hidden])').children('a')[0] : null;
+					
+					if( link ) link.click();
+				}
+				else if( e.key === 'Escape' ){
+					
+					$find.val('');
+					
+					find();
+				}
+			});
+			
+			// value kept by the browser when coming back to the page
+			
+			$(window).on('pageshow',find);
+		}
+		
 		function set_collapsibles(){
 			
 			if( $('[data-toggle="collapse"]').length > 0 ){
@@ -834,6 +933,8 @@ if( typeof window.editorCallbacks == typeof undefined )
 		}
 
         set_sidebar();
+        
+		set_compact_sidebar();
         
 		set_collapsibles();
 		

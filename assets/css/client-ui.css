@@ -369,6 +369,172 @@
     }
 }
 
+/* compact sidebar of the dashboard, the same look as the one of the inbox. The colors come from
+   LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
+
+#ltple-wrapper .wrapper:has(> .nav-compact) {
+	overflow: visible !important;
+	overflow: clip !important; /* hidden would prevent the sticky position */
+}
+
+#ltple-wrapper #sidebar.nav-compact {
+	flex: 0 0 220px;
+	align-self: flex-start;
+	box-sizing: border-box;
+	height: calc( 100vh - 95px ); /* adjusted to the window in client-ui.js */
+	min-height: 0;
+	padding-bottom: 12px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	transition: margin .3s !important;
+	background: var(--nav-background) !important;
+	color: var(--nav-color);
+}
+
+@media (min-width: 769px) {
+	
+	#ltple-wrapper #sidebar.nav-compact {
+		position: sticky;
+		top: 0;
+	}
+}
+
+#sidebar.nav-compact .tabs-left {
+	padding: 0 !important;
+	border: 0;
+}
+
+#sidebar.nav-compact .tabs-left > li {
+	float: none;
+	margin: 0 !important;
+	padding: 0 8px;
+	border: 0;
+	background: none;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > .gallery_type_title {
+	height: auto !important;
+	padding: 14px 16px 4px !important;
+	background: none !important;
+	box-shadow: none !important;
+	color: inherit !important;
+	font-size: 12px !important;
+	line-height: 20px;
+	opacity: .8;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > .gallery_head {
+	padding: 10px 16px 4px !important;
+	font-size: 18px !important;
+	font-weight: 700;
+	line-height: 30px;
+	text-transform: none !important;
+	opacity: 1;
+}
+
+#ltple-wrapper #sidebar.nav-compact .nav-find + .nav-not-found + .gallery_type_title {
+	padding-top: 0 !important;
+}
+
+#sidebar.nav-compact .nav-find label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 32px;
+	margin: 4px 0 12px;
+	padding: 0 10px;
+	border: 1px solid var(--nav-line);
+	border-radius: 6px;
+	background: var(--nav-hover);
+	font-weight: 400;
+	cursor: text;
+}
+
+#sidebar.nav-compact .nav-find label:focus-within {
+	border-color: currentColor;
+}
+
+#sidebar.nav-compact .nav-find input {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-size: 14px;
+}
+
+#sidebar.nav-compact .nav-find input::placeholder {
+	color: inherit;
+	opacity: .8;
+}
+
+#sidebar.nav-compact .tabs-left > .nav-not-found {
+	padding: 4px 16px;
+	opacity: .8;
+}
+
+#sidebar.nav-compact .tabs-left > li[hidden] {
+	display: none !important;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a {
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	height: 30px;
+	margin: 0 !important;
+	padding: 0 8px !important;
+	border: 0 !important;
+	border-radius: 6px !important;
+	background: none !important;
+	box-shadow: none !important;
+	color: inherit !important;
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 30px;
+	white-space: nowrap;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:hover {
+	background: var(--nav-hover) !important;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li.active > a {
+	background: #fff !important;
+	color: var(--nav-main) !important;
+}
+
+#ltple-wrapper #sidebar.nav-compact .nav-find i,
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a > :is(.glyphicon,.fa,.fab,.fas,.far) {
+	position: static;
+	flex: 0 0 auto;
+	width: 20px;
+	margin: 0;
+	color: inherit;
+	font-size: 14px;
+	line-height: 20px;
+	text-align: center;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a > .badge {
+	flex: 0 0 auto;
+	margin: 0 0 0 auto !important;
+}
+
 /* ---------------------------------------------------
     CONTENT STYLE
 ----------------------------------------------------- */

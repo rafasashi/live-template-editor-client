@@ -1576,6 +1576,49 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $vaults, 'next' => $feed['next'] );
 	}
 	
+	/**
+	 * Compact sidebar with the colors of the theme, the same look as the one of the inbox
+	 */
+	public function get_sidebar_attributes(){
+		
+		$settings = $this->parent->settings;
+		
+		$is_color = '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i';
+		
+		$background = !empty($settings->navbarColor) ? trim($settings->navbarColor) : '';
+		
+		if( !preg_match($is_color,$background) ){
+			
+			$background = '#2c3e50';
+		}
+		
+		$main = !empty($settings->mainColor) ? trim($settings->mainColor) : '';
+		
+		if( !preg_match($is_color,$main) ){
+			
+			$main = '#333';
+		}
+		
+		// text readable over the background
+		
+		$hex = ltrim($background,'#');
+		
+		if( strlen($hex) == 3 ){
+			
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		
+		$is_dark = ( hexdec(substr($hex,0,2)) * 299 + hexdec(substr($hex,2,2)) * 587 + hexdec(substr($hex,4,2)) * 114 ) / 1000 < 150;
+		
+		$style = '--nav-background:' . $background . ';';
+		$style .= '--nav-main:' . $main . ';';
+		$style .= '--nav-color:' . ( $is_dark ? '#e9edf0' : '#333' ) . ';';
+		$style .= '--nav-hover:' . ( $is_dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.07)' ) . ';';
+		$style .= '--nav-line:' . ( $is_dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)' ) . ';';
+		
+		return ' class="nav-compact" style="' . esc_attr($style) . '"';
+	}
+	
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){
 			
 		$storage_count = $this->parent->layer->count_layers_by_storage();
@@ -1605,6 +1648,12 @@ class LTPLE_Client_Dashboard {
 		if( !empty($manage_section) ){
 			
 			$sidebar .= '<li class="gallery_type_title gallery_head">Dashboard</li>';
+			
+			// see set_compact_sidebar() in client-ui.js
+			
+			$sidebar .= '<li class="nav-find"><label><i class="fas fa-search" aria-hidden="true"></i><input type="search" maxlength="100" autocomplete="off" placeholder="Find a page..." aria-label="Find a page"></label></li>';
+			
+			$sidebar .= '<li class="nav-not-found" role="status" hidden>No results found</li>';
 			
 			$sidebar .= $manage_section;
 		}
