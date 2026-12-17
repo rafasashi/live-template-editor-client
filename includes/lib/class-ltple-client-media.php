@@ -263,6 +263,19 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
             
         },10,1);
 
+        // folders like the ones of the vaults, see .storage-icon
+        
+        add_filter('lfm_style_folder_color',function($color){
+            
+            if( !empty($this->parent->settings->mainColor) ){
+                
+                $color = $this->parent->settings->mainColor;
+            }
+            
+            return $color;
+            
+        },10,1);
+
         add_filter('lfm_file_url_path',function($url,$folder_id,$is_dir){
             
             if( !empty($url) && !$is_dir ){
@@ -1125,7 +1138,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
             if( !empty($iframe_src) ){
 
-                echo'<iframe data-src="'.$iframe_src.'" style="background:#181e23;border:0;width:100%;height:calc(100vh - 50px);position:absolute;top:50px;bottom:0;right:0;left:0;background-image:url('.$this->parent->assets_url . '/images/loader.svg);background-position:center center;background-repeat:no-repeat;"></iframe>';
+                echo'<iframe data-src="'.$iframe_src.'" style="' . esc_attr($this->parent->dashboard->get_nav_style()) . 'background-color:color-mix(in srgb, var(--nav-background) 70%, black);border:0;width:100%;height:calc(100vh - 50px);position:absolute;top:50px;bottom:0;right:0;left:0;background-image:url('.$this->parent->assets_url . '/images/loader.svg);background-position:center center;background-repeat:no-repeat;"></iframe>';
             }   
             else{
            
