@@ -369,8 +369,8 @@
     }
 }
 
-/* compact sidebar of the dashboard, the same look as the one of the inbox. The colors come from
-   LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
+/* compact sidebar of the dashboard, the same layout as the one of the inbox. The main color comes
+   from LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
 
 #ltple-wrapper .wrapper:has(> .nav-compact) {
 	overflow: visible !important;
@@ -388,8 +388,8 @@
 	overflow-y: auto;
 	scrollbar-width: thin;
 	transition: margin .3s !important;
-	background: var(--nav-background) !important;
-	color: var(--nav-color);
+	background: #f9f9f9 !important;
+	color: #333;
 }
 
 @media (min-width: 769px) {
@@ -444,9 +444,9 @@
 	height: 32px;
 	margin: 4px 0 12px;
 	padding: 0 10px;
-	border: 1px solid var(--nav-line);
+	border: 1px solid #ccc;
 	border-radius: 6px;
-	background: var(--nav-hover);
+	background: #fff;
 	font-weight: 400;
 	cursor: text;
 }
@@ -495,7 +495,7 @@
 	border-radius: 6px !important;
 	background: none !important;
 	box-shadow: none !important;
-	color: inherit !important;
+	color: var(--nav-main) !important;
 	font-size: 15px;
 	font-weight: 400;
 	line-height: 30px;
@@ -505,7 +505,7 @@
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:hover {
-	background: var(--nav-hover) !important;
+	background: rgba(0,0,0,.07) !important;
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:focus-visible {
@@ -514,8 +514,8 @@
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li.active > a {
-	background: #fff !important;
-	color: var(--nav-main) !important;
+	background: var(--nav-main) !important;
+	color: #fff !important;
 }
 
 #ltple-wrapper #sidebar.nav-compact .nav-find i,
