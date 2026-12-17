@@ -40,6 +40,8 @@ class LTPLE_Client_Editor {
 
 		add_action('ltple_account_settings_sidebar', array( $this, 'add_api_tokens_sidebar' ),20,1);
 
+		add_filter('ltple_search_pages', array( $this, 'add_search_pages' ),10,1);
+
 		add_action('ltple_account_settings_api-tokens', array( $this, 'render_api_tokens_panel' ));
 
 		add_filter('ltple_editor_frontend', array( $this, 'get_editor' ),1);
@@ -226,6 +228,23 @@ class LTPLE_Client_Editor {
 		if( !$this->get_tokens() ) return;
 
 		echo '<li' . ( $currentTab == 'api-tokens' ? ' class="active"' : '' ) . '><a href="' . esc_url($this->get_api_tokens_url()) . '"><span class="fas fa-code"></span> API Tokens</a></li>';
+	}
+
+	public function add_search_pages($pages){
+
+		if( $this->get_tokens() ){
+
+			$pages[] = array(
+			
+				'title' 	=> 'API Tokens',
+				'url' 		=> $this->get_api_tokens_url(),
+				'icon' 		=> 'fas fa-code',
+				'section' 	=> 'Account',
+				'keywords' 	=> array('developer', 'keys', 'access', 'agent', 'script', 'integration', 'ai'),
+			);
+		}
+
+		return $pages;
 	}
 
 	public function render_api_tokens_panel(){

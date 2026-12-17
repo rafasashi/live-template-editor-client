@@ -37,10 +37,30 @@ class LTPLE_Client_Dashboard {
 			add_filter('body_class',array($this,'filter_dashboard_classes'),99999,2);
 			add_filter('post_class',array($this,'filter_dashboard_classes'),99999,2);
 		
+			add_filter('ltple_search_pages',array($this,'add_search_pages'),0,1);
+			
 			//Add Custom API Endpoints
 			
 			add_action('rest_api_init', function(){
+				
+				register_rest_route( 'ltple-dashboard/v1', '/search/', array(
+					
+					'methods' 	=> 'GET',
+					'callback' 	=> array($this,'search_pages'),
+					'permission_callback' => 'is_user_logged_in', // needs a valid nonce
+					'args' 		=> array(
+					
+						'search' => array(
 						
+							'required' 			=> true,
+							'sanitize_callback' => function($search){
+								
+								return is_string($search) ? mb_substr(sanitize_text_field($search),0,100) : '';
+							},
+						),
+					),
+				));
+				
 				register_rest_route( 'ltple-dashboard/v1', '/metrics/', array(
 					
 					'methods' 	=> 'GET',
@@ -1627,6 +1647,345 @@ class LTPLE_Client_Dashboard {
 		return $style;
 	}
 	
+	/**
+	 * Pages found by the search of the sidebar. The add-ons register theirs with the filter ltple_search_pages:
+	 * title, url, icon, section and keywords, under the same conditions as their links in the sidebars
+	 */
+	public function add_search_pages($pages){
+		
+		$storage_count = $this->parent->layer->count_layers_by_storage();
+		
+		$pages[] = array(
+		
+			'title' 	=> 'Overview',
+			'url' 		=> $this->parent->urls->dashboard,
+			'icon' 		=> 'glyphicon glyphicon-dashboard',
+			'section' 	=> 'Dashboard',
+			'keywords' 	=> array('home', 'start', 'widgets', 'summary', 'recent'),
+		);
+		
+		if( class_exists('LFM') ){
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Media Library',
+				'url' 		=> $this->parent->urls->media . 'user-images/',
+				'icon' 		=> 'fas fa-icons',
+				'section' 	=> 'Dashboard',
+				'keywords' 	=> array('images', 'pictures', 'photos', 'videos', 'files', 'upload', 'gallery', 'bookmarks'),
+			);
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Vaults',
+				'url' 		=> $this->parent->urls->dashboard . '?list=folder',
+				'icon' 		=> 'fa fa-lock',
+				'section' 	=> 'Dashboard',
+				'keywords' 	=> array('storage', 'folders', 'drive', 'files', 'documents', 'private files', 'share', 'password protected'),
+			);
+			
+		}
+		
+		if( $this->parent->settings->is_enabled('analytics') ){
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Analytics',
+				'url' 		=> $this->parent->urls->dashboard . '?tab=analytics',
+				'icon' 		=> 'fas fa-chart-line',
+				'section' 	=> 'Dashboard',
+				'keywords' 	=> array('statistics', 'stats', 'traffic', 'visitors', 'views', 'charts', 'metrics', 'reports'),
+			);
+			
+		}
+		
+		if( !empty($storage_count['user-layer']) ){
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Templates',
+				'url' 		=> $this->parent->urls->dashboard . '?list=user-layer',
+				'icon' 		=> 'glyphicon glyphicon-scissors',
+				'section' 	=> 'Edit',
+				'keywords' 	=> array('designs', 'projects', 'layouts', 'editor', 'html'),
+			);
+			
+		}
+		
+		if( !empty($storage_count['user-psd']) ){
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Image Designs',
+				'url' 		=> $this->parent->urls->dashboard . '?list=user-psd',
+				'icon' 		=> 'glyphicon glyphicon-picture',
+				'section' 	=> 'Edit',
+				'keywords' 	=> array('psd', 'photoshop', 'graphics', 'banners', 'pictures', 'editor'),
+			);
+			
+		}
+		
+		$pages[] = array(
+		
+			'title' 	=> 'Profile Settings',
+			'url' 		=> $this->parent->urls->profile,
+			'icon' 		=> 'fa fa-user-circle',
+			'section' 	=> 'Profile',
+			'keywords' 	=> array('general info', 'name', 'nickname', 'avatar', 'picture', 'photo', 'description', 'bio', 'about me'),
+		);
+		
+		$pages[] = array(
+		
+			'title' 	=> 'Privacy Settings',
+			'url' 		=> $this->parent->urls->profile . '?tab=privacy-settings',
+			'icon' 		=> 'fa fa-user-shield',
+			'section' 	=> 'Profile',
+			'keywords' 	=> array('visibility', 'public', 'private', 'hide', 'who can contact me'),
+		);
+		
+		if( !empty($this->parent->apps->list) ){
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Social Accounts',
+				'url' 		=> $this->parent->urls->profile . '?tab=social-accounts',
+				'icon' 		=> 'fa fa-share-alt',
+				'section' 	=> 'Profile',
+				'keywords' 	=> array('networks', 'links', 'twitter', 'instagram', 'facebook', 'youtube', 'tiktok', 'connect'),
+			);
+			
+		}
+		
+		$pages[] = array(
+		
+			'title' 	=> 'Billing Info',
+			'url' 		=> $this->parent->urls->account . '?tab=billing-info',
+			'icon' 		=> 'fas fa-credit-card',
+			'section' 	=> 'Account',
+			'keywords' 	=> array('payment', 'card', 'invoice', 'subscription', 'money', 'address', 'renew', 'cancel'),
+		);
+		
+		$pages[] = array(
+		
+			'title' 	=> 'Plan Details',
+			'url' 		=> $this->parent->urls->account . '?tab=plan-details',
+			'icon' 		=> 'fas fa-list-alt',
+			'section' 	=> 'Account',
+			'keywords' 	=> array('subscription', 'license', 'upgrade', 'limits', 'usage', 'quota', 'price'),
+		);
+		
+		if( !empty($this->parent->account->get_notification_fields()) ){
+			
+			$pages[] = array(
+			
+				'title' 	=> 'Email Notifications',
+				'url' 		=> $this->parent->urls->account . '?tab=email-notifications',
+				'icon' 		=> 'fas fa-bell',
+				'section' 	=> 'Account',
+				'keywords' 	=> array('alerts', 'newsletter', 'unsubscribe', 'mails', 'preferences'),
+			);
+			
+		}
+		
+		$pages[] = array(
+		
+			'title' 	=> 'Reset Password',
+			'url' 		=> wp_lostpassword_url(),
+			'icon' 		=> 'fas fa-key',
+			'section' 	=> 'Account',
+			'keywords' 	=> array('change password', 'forgot password', 'login', 'security', 'credentials'),
+		);
+		
+		return $pages;
+	}
+	
+	public function search_pages($request){
+		
+		$results = array();
+		
+		foreach( $this->match_pages( apply_filters('ltple_search_pages',array()), $request['search'] ) as $page ){
+			
+			$results[] = array(
+			
+				'title' 	=> $page['title'],
+				'url' 		=> esc_url_raw($page['url']),
+				'icon' 		=> !empty($page['icon']) ? $page['icon'] : 'fas fa-file',
+				'section' 	=> !empty($page['section']) ? $page['section'] : '',
+			);
+		}
+		
+		$response = rest_ensure_response( array( 'pages' => $results ) );
+		
+		$response->header('Cache-Control','no-store, private');
+		
+		return $response;
+	}
+	
+	/**
+	 * Best pages for a search, from the title, the keywords then the section: the ones with every word,
+	 * otherwise with a typo in the search, otherwise with some of the words
+	 */
+	public function match_pages($pages,$search,$limit = 8){
+		
+		$split = function($text){
+			
+			return preg_split('/[^\p{L}\p{N}]+/u',mb_strtolower(remove_accents((string) $text)),-1,PREG_SPLIT_NO_EMPTY);
+		};
+		
+		$words = array_slice($split($search),0,10);
+		
+		// words of a sentence, "how to change my password" for instance
+		
+		$useful = array_values(array_diff($words,array('a','an','the','my','i','me','to','of','for','in','on','and','or','is','do','how','where','can','page')));
+		
+		$words = !empty($useful) ? $useful : $words;
+		
+		if( empty($words) ){
+			
+			return array();
+		}
+		
+		$results = $this->score_pages($pages,$words,$split);
+		
+		if( empty($results['full']) ){
+			
+			$typos = $this->score_pages($pages,$words,$split,true);
+			
+			$results = !empty($typos['full']) || empty($results['partial']) ? $typos : $results;
+		}
+		
+		$results = !empty($results['full']) ? $results['full'] : $results['partial'];
+		
+		usort($results,function($a,$b){
+			
+			return $a['score'] == $b['score'] ? $a['order'] - $b['order'] : ( $a['score'] < $b['score'] ? 1 : -1 );
+		});
+		
+		return array_slice($results,0,$limit);
+	}
+	
+	private function score_pages($pages,$words,$split,$typos = false){
+		
+		$search = implode(' ',$words);
+		
+		$full = $partial = array();
+		
+		foreach( array_values($pages) as $i => $page ){
+			
+			if( empty($page['title']) || empty($page['url']) ){
+				
+				continue;
+			}
+			
+			$title = $split($page['title']);
+			
+			$keywords = !empty($page['keywords']) ? array_map($split,(array) $page['keywords']) : array();
+			
+			$section = !empty($page['section']) ? $split($page['section']) : array();
+			
+			$score = $found = 0;
+			
+			foreach( $words as $word ){
+				
+				$best = 10 * $this->match_word($word,$title,$typos);
+				
+				// a single letter would match almost every keyword
+				
+				if( strlen($word) > 1 ){
+					
+					foreach( $keywords as $keyword ){
+						
+						$best = max($best,6 * $this->match_word($word,$keyword,$typos));
+					}
+					
+					$best = max($best,2 * $this->match_word($word,$section,$typos));
+				}
+				
+				$score += $best;
+				
+				$found += $best > 0 ? 1 : 0;
+			}
+			
+			if( $found < 1 ){
+				
+				continue;
+			}
+			
+			// the whole search
+			
+			$name = implode(' ',$title);
+			
+			if( $name === $search ){
+				
+				$score += 20;
+			}
+			elseif( strpos($name,$search) === 0 ){
+				
+				$score += 10;
+			}
+			elseif( in_array($words,$keywords,true) ){
+				
+				$score += 8;
+			}
+			
+			$page['order'] = $i;
+			$page['score'] = $score;
+			
+			if( $found == count($words) ){
+				
+				$full[] = $page;
+			}
+			else{
+				
+				$partial[] = $page;
+			}
+		}
+		
+		return array( 'full' => $full, 'partial' => $partial );
+	}
+	
+	/**
+	 * From 0 to 1: same word, beginning, inside, or with a typo
+	 */
+	private function match_word($word,$candidates,$typos = false){
+		
+		$best = 0;
+		
+		$length = strlen($word);
+		
+		foreach( $candidates as $candidate ){
+			
+			if( $candidate === $word ){
+				
+				return 1;
+			}
+			
+			$position = strpos($candidate,$word);
+			
+			if( $position === 0 ){
+				
+				$best = max($best,.8);
+			}
+			elseif( $position !== false && $length > 2 ){
+				
+				$best = max($best,.5);
+			}
+			elseif( $typos && $best < .35 && $length > 3 ){
+				
+				// also while the word is being typed
+				
+				$allowed = $length > 5 ? 2 : 1;
+				
+				if( min( levenshtein($word,$candidate), levenshtein($word,substr($candidate,0,$length)) ) <= $allowed ){
+					
+					$best = .35;
+				}
+			}
+		}
+		
+		return $best;
+	}
+	
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){
 			
 		$storage_count = $this->parent->layer->count_layers_by_storage();
@@ -1659,7 +2018,7 @@ class LTPLE_Client_Dashboard {
 			
 			// see set_compact_sidebar() in client-ui.js
 			
-			$sidebar .= '<li class="nav-find"><label><i class="fas fa-search" aria-hidden="true"></i><input type="search" maxlength="100" autocomplete="off" placeholder="Find a page..." aria-label="Find a page"></label></li>';
+			$sidebar .= '<li class="nav-find"><label><i class="fas fa-search" aria-hidden="true"></i><input type="search" maxlength="100" autocomplete="off" placeholder="Find a page..." aria-label="Find a page" data-url="' . esc_url($this->parent->urls->api . 'ltple-dashboard/v1/search/') . '" data-nonce="' . wp_create_nonce('wp_rest') . '"></label></li>';
 			
 			$sidebar .= '<li class="nav-not-found" role="status" hidden>No results found</li>';
 			

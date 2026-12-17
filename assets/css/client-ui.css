@@ -598,6 +598,29 @@
 	text-align: center;
 }
 
+/* results of the search, Enter opens the first one */
+
+#ltple-wrapper #sidebar.nav-compact .nav-result.is-best > a {
+	height: 38px;
+	background: var(--nav-hover) !important;
+	font-weight: 700;
+}
+
+#sidebar.nav-compact .nav-result-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#sidebar.nav-compact .nav-result small {
+	flex: 0 0 auto;
+	color: inherit;
+	font-size: 11px;
+	font-weight: 400;
+	opacity: .75;
+}
+
 /* title linked to the previous panel */
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > .gallery_head > a {

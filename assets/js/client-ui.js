@@ -344,26 +344,137 @@ if( typeof window.editorCallbacks == typeof undefined )
 				$(active).children('a').attr('aria-current','page');
 			}
 			
-			// the results replace the sections
+			// search of a page, the results replace the sections: the links of the sidebar at once,
+			// then the best pages of all the panels, see LTPLE_Client_Dashboard::search_pages()
 			
-			var $find = $sidebar.find('.nav-find input');
+			var $find = $sidebar.find('.nav-find input'), $empty = $sidebar.find('.nav-not-found');
+			
+			if( !$find.length ){
+				
+				return;
+			}
+			
+			var cache = {}, request = null, timer = null, searched = '', pending = false, open_first = false;
+			
+			function get_search(){
+				
+				return $.trim($find.val()).replace(/\s+/g,' ').toLowerCase();
+			}
+			
+			function get_links(search){
+				
+				return $links.map(function(){
+					
+					var $link = $(this).children('a'), title = $.trim($link.text());
+					
+					return title.toLowerCase().indexOf(search) < 0 ? null : { title : title, url : $link[0].href, icon : $link.children().first().attr('class') };
+				
+				}).get();
+			}
+			
+			function show(pages,is_final){
+				
+				$sidebar.find('.nav-result').remove();
+				
+				$links.add($sidebar.find('.gallery_type_title:not(.gallery_head)')).prop('hidden',searched !== '');
+				
+				$empty.prop('hidden',searched === '' || pages.length > 0 || !is_final);
+				
+				var $last = $empty;
+				
+				function add($item){
+					
+					$last = $item.addClass('nav-result').insertAfter($last);
+				}
+				
+				$.each(pages,function(i,page){
+					
+					if( is_final && i < 2 ){
+						
+						add($('<li class="gallery_type_title"></li>').text(i ? 'Other results' : 'Best match'));
+					}
+					
+					var $link = $('<a></a>').attr({ href : page.url, title : page.title }).append($('<span aria-hidden="true"></span>').addClass(page.icon),$('<span class="nav-result-title"></span>').text(page.title));
+					
+					if( page.section ){
+						
+						$link.append($('<small></small>').text(page.section));
+					}
+					
+					add($('<li></li>').toggleClass('is-best',i === 0).append($link));
+				});
+			}
+			
+			function open_best(){
+				
+				var link = $sidebar.find('.nav-result > a')[0];
+				
+				if( link ) link.click();
+			}
+			
+			function finish(pages){
+				
+				pending = false;
+				
+				show(pages,true);
+				
+				if( open_first ) open_best();
+				
+				open_first = false;
+			}
 			
 			function find(){
 				
-				var search = $.trim($find.val()).toLowerCase(), found = 0;
+				var search = get_search();
 				
-				$links.each(function(){
+				if( search === searched ){
 					
-					var is_found = $(this).text().toLowerCase().indexOf(search) > -1;
-					
-					$(this).prop('hidden',!is_found);
-					
-					if( is_found ) found++;
-				});
+					return;
+				}
 				
-				$sidebar.find('.gallery_type_title:not(.gallery_head)').prop('hidden',search !== '');
+				searched = search;
 				
-				$sidebar.find('.nav-not-found').prop('hidden',found > 0);
+				clearTimeout(timer);
+				
+				if( request ) request.abort();
+				
+				open_first = false;
+				
+				pending = search !== '' && !cache[search];
+				
+				if( !pending ){
+					
+					show(cache[search] || [],true);
+					
+					return;
+				}
+				
+				show(get_links(search),false);
+				
+				timer = setTimeout(function(){
+					
+					request = $.ajax({
+						
+						type 		: 'GET',
+						url 		: $find.attr('data-url'),
+						data 		: { search : search },
+						dataType 	: 'json',
+						headers 	: { 'X-WP-Nonce' : $find.attr('data-nonce') }
+					
+					}).done(function(data){
+						
+						cache[search] = data.pages;
+						
+						if( search === searched ) finish(data.pages);
+					
+					}).fail(function(){
+						
+						// session expired or no connection, only the links of the sidebar
+						
+						if( search === searched ) finish(get_links(search));
+					});
+				
+				},150);
 			}
 			
 			$find.on('input',find).on('keydown',function(e){
@@ -372,15 +483,43 @@ if( typeof window.editorCallbacks == typeof undefined )
 					
 					e.preventDefault();
 					
-					var link = $.trim($find.val()) ? $links.filter(':not([hidden])').children('a')[0] : null;
+					// after the answer for the last letters
 					
-					if( link ) link.click();
+					if( pending ){
+						
+						open_first = true;
+					}
+					else{
+						
+						open_best();
+					}
 				}
 				else if( e.key === 'Escape' ){
 					
 					$find.val('');
 					
 					find();
+				}
+			});
+			
+			// arrows from the search to the results
+			
+			$sidebar.on('keydown','.nav-find input, .nav-result > a',function(e){
+				
+				var step = e.key === 'ArrowDown' ? 1 : ( e.key === 'ArrowUp' ? -1 : 0 );
+				
+				if( !step || searched === '' ){
+					
+					return;
+				}
+				
+				var $all = $find.add($sidebar.find('.nav-result > a')), index = $all.index(this) + step;
+				
+				if( index >= 0 && index < $all.length ){
+					
+					e.preventDefault();
+					
+					$all.eq(index).trigger('focus');
 				}
 			});
 			
