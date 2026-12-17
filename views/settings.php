@@ -6,7 +6,7 @@ $currentTab = $ltple->get_current_tab('general-info');
 
 echo'<div id="media_library" class="wrapper">';
 
-	echo '<div id="sidebar">';
+	echo '<div id="sidebar"' . $ltple->dashboard->get_sidebar_attributes() . '>';
 			
 		echo '<ul class="nav nav-tabs tabs-left">';
 			

@@ -8,26 +8,24 @@ $notifications = $ltple->account->get_notification_fields();
 
 echo'<div id="media_library" class="wrapper">';
 
-	echo '<div id="sidebar">';
-		
-		echo'<div class="gallery_type_title gallery_head">Account Settings</div>';
+	echo '<div id="sidebar"' . $ltple->dashboard->get_sidebar_attributes() . '>';
 			
 		echo'<ul class="nav nav-tabs tabs-left">';
 
-			//echo'<li class="gallery_type_title">Account Settings</li>';
+			echo'<li class="gallery_type_title gallery_head">Account Settings</li>';
 		
-			echo'<li'.( $currentTab == 'billing-info' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=billing-info">Billing Info</a></li>';
+			echo'<li'.( $currentTab == 'billing-info' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=billing-info"><span class="fas fa-credit-card"></span> Billing Info</a></li>';
 			
-			echo'<li'.( $currentTab == 'plan-details' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=plan-details">Plan Details</a></li>';
+			echo'<li'.( $currentTab == 'plan-details' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=plan-details"><span class="fas fa-list-alt"></span> Plan Details</a></li>';
 			
 			if( !empty( $notifications ) ){
 			
-				echo'<li'.( $currentTab == 'email-notifications' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=email-notifications">Email Notifications</a></li>';
+				echo'<li'.( $currentTab == 'email-notifications' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=email-notifications"><span class="fas fa-bell"></span> Email Notifications</a></li>';
 			}
 			
 			do_action('ltple_account_settings_sidebar',$currentTab);
 
-			echo'<li><a href="' . wp_lostpassword_url() . '">Reset Password</a></li>';
+			echo'<li><a href="' . wp_lostpassword_url() . '"><span class="fas fa-key"></span> Reset Password</a></li>';
 
 		echo'</ul>';
 		

@@ -290,7 +290,7 @@ if( typeof window.editorCallbacks == typeof undefined )
             }
         }
 		
-		// sidebar of the dashboard: as high as the window, with a search of its links
+		// compact sidebar: as high as the window, with a search of its links on the dashboard
 		
 		function set_compact_sidebar(){
 			
@@ -301,7 +301,7 @@ if( typeof window.editorCallbacks == typeof undefined )
 				return;
 			}
 			
-			var $wrapper = $sidebar.parent(), $links = $sidebar.find('.tabs-left > li').has('> a');
+			var $wrapper = $sidebar.parent(), $links = $sidebar.find('.tabs-left > li:not(.gallery_type_title)').has('> a');
 			
 			// height left under the header of the website, which is scrolled with the page
 			

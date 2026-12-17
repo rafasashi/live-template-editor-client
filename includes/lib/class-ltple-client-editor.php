@@ -225,7 +225,7 @@ class LTPLE_Client_Editor {
 
 		if( !$this->get_tokens() ) return;
 
-		echo '<li' . ( $currentTab == 'api-tokens' ? ' class="active"' : '' ) . '><a href="' . esc_url($this->get_api_tokens_url()) . '">API Tokens</a></li>';
+		echo '<li' . ( $currentTab == 'api-tokens' ? ' class="active"' : '' ) . '><a href="' . esc_url($this->get_api_tokens_url()) . '"><span class="fas fa-code"></span> API Tokens</a></li>';
 	}
 
 	public function render_api_tokens_panel(){

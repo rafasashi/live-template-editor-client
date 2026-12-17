@@ -1577,7 +1577,7 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Compact sidebar with the colors of the theme, the same look as the one of the inbox
+	 * Compact sidebar of the panels (dashboard, profile, domains, account) with the colors of the theme, the same look as the one of the inbox
 	 */
 	public function get_sidebar_attributes(){
 		

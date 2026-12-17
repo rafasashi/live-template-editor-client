@@ -1920,7 +1920,7 @@ class LTPLE_Client_Profile {
 			
 		$storage_count = $this->parent->layer->count_layers_by_storage();
 	
-		$sidebar .= '<li class="gallery_type_title gallery_head"><a href="'.$this->parent->urls->dashboard . '" style="display:contents;color:#fff;"><span class="fas fa-angle-double-left" style="color:#fff;"></span> Web Settings</a></li>';
+		$sidebar .= '<li class="gallery_type_title gallery_head"><a href="'.$this->parent->urls->dashboard . '"><span class="fas fa-angle-double-left"></span> Web Settings</a></li>';
 		
 		$sidebar .= '<li class="gallery_type_title">Profile</li>';
 
