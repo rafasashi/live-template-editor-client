@@ -15,7 +15,7 @@
 			
 			var $widget = $(this), $box = $widget.closest('.dashboard-box'), $loader = $box.find('.widget-loader');
 			
-			var next = 0, loading = false, failed = false, search = '', request = null;
+			var next = 0, loading = false, failed = false, search = '', filter = '', request = null;
 			
 			function load(){
 				
@@ -39,7 +39,7 @@
 					
 					type 		: 'GET',
 					url  		: settings.url + $widget.data('widget') + '/',
-					data		: { offset : next, search : search },
+					data		: { offset : next, search : search, filter : filter },
 					cache		: false,
 					dataType	: 'json',
 					headers		: { 'X-WP-Nonce' : settings.nonce }
@@ -132,6 +132,26 @@
 			
 			load();
 			
+			// from the first page, after a change of the search or the filter
+			
+			function reload(){
+				
+				next = 0;
+				
+				var previous = request;
+				
+				// the current items stay dimmed until the results come
+				
+				$widget.css('opacity',0.4).children('.widget-status').remove();
+				
+				load();
+				
+				if( previous && previous.abort ){
+					
+					previous.abort();
+				}
+			}
+			
 			// search bar replacing the title
 			
 			var $header = $box.find('.widget-header'), $input = $header.find('.widget-search input'), timer = null;
@@ -147,21 +167,9 @@
 					return;
 				}
 				
-				search 	= text;
-				next 	= 0;
+				search = text;
 				
-				var previous = request;
-				
-				// the current items stay dimmed until the results come
-				
-				$widget.css('opacity',0.4).children('.widget-status').remove();
-				
-				load();
-				
-				if( previous && previous.abort ){
-					
-					previous.abort();
-				}
+				reload();
 			}
 			
 			function closeSearch(){
@@ -205,6 +213,112 @@
 					e.preventDefault();
 					
 					searchFor($input.val());
+				}
+			});
+			
+			// menu to filter by type, its items are loaded the first time it is opened
+			
+			var $filter = $header.find('.widget-filter-open'), $menu = $header.find('.widget-filters'), filters = null;
+			
+			function closeMenu(){
+				
+				$menu.hide();
+				
+				$filter.attr('aria-expanded','false');
+			}
+			
+			function drawMenu(){
+				
+				$menu.empty();
+				
+				$.each([{ id : '', name : 'All' }].concat(filters),function(i,item){
+					
+					$('<button type="button"></button>').text(item.name).attr('aria-pressed',item.id === filter ? 'true' : 'false').on('click',function(){
+						
+						closeMenu();
+						
+						$filter.trigger('focus');
+						
+						if( item.id === filter ){
+							
+							return;
+						}
+						
+						filter = item.id;
+						
+						$filter.toggleClass('active',filter !== '');
+						
+						$header.find('.widget-filter-name').text(filter !== '' ? item.name : '').attr('title',item.name);
+						
+						reload();
+						
+					}).appendTo($menu);
+				});
+			}
+			
+			$filter.on('click',function(){
+				
+				if( $menu.is(':visible') ){
+					
+					closeMenu();
+					
+					return;
+				}
+				
+				$menu.show();
+				
+				$filter.attr('aria-expanded','true');
+				
+				if( filters ){
+					
+					drawMenu();
+					
+					return;
+				}
+				
+				$menu.html('<p>Loading...</p>');
+				
+				$.ajax({
+					
+					type 		: 'GET',
+					url  		: settings.filters + $widget.data('widget') + '/',
+					cache		: false,
+					dataType	: 'json',
+					headers		: { 'X-WP-Nonce' : settings.nonce }
+					
+				}).done(function(data){
+					
+					if( data && data.filters ){
+						
+						filters = data.filters;
+						
+						drawMenu();
+					}
+					else{
+						
+						$menu.html('<p>Types unavailable</p>');
+					}
+					
+				}).fail(function(){
+					
+					$menu.html('<p>Types unavailable</p>');
+				});
+			});
+			
+			$(document).on('click',function(e){
+				
+				if( !$(e.target).closest($menu.add($filter)).length ){
+					
+					closeMenu();
+				}
+				
+			}).on('keydown',function(e){
+				
+				if( e.key === 'Escape' && $menu.is(':visible') ){
+					
+					closeMenu();
+					
+					$filter.trigger('focus');
 				}
 			});
 		});

@@ -55,6 +55,13 @@ class LTPLE_Client_Dashboard {
 					'permission_callback' => 'is_user_logged_in', // needs a valid nonce
 				));
 				
+				register_rest_route( 'ltple-dashboard/v1', '/filters/(?P<id>[a-z0-9_-]+)/', array(
+					
+					'methods' 	=> 'GET',
+					'callback' 	=> array($this,'get_widget_filters'),
+					'permission_callback' => '__return_true',
+				));
+				
 				register_rest_route( 'ltple-dashboard/v1', '/widget/(?P<id>[a-z0-9_-]+)/', array(
 					
 					'methods' 	=> 'GET',
@@ -132,7 +139,7 @@ class LTPLE_Client_Dashboard {
 			
 			// boxes with a callback are loaded after the page, then page by page on scroll
 			// the callback gets an offset and returns the html with the next offset, see get_widget_data()
-			// with search enabled it also gets the searched text, empty by default
+			// with search and filters it also gets the searched text and the id of the filter, empty by default
 			
 			$boxes['last_articles'] = array(
 			
@@ -140,11 +147,16 @@ class LTPLE_Client_Dashboard {
 				'position'	=> 10,
 				'empty' 	=> 'No articles yet',
 				'search' 	=> true,
-				'callback' 	=> function( $offset = 0, $search = '' ){
+				'filters' 	=> array(
+				
+					'post' => 'Articles',
+					'docs' => 'Docs',
+				),
+				'callback' 	=> function( $offset = 0, $search = '', $filter = '' ){
 					
 					return $this->get_recent_posts( array(
 					
-						'post_type' 	=> array('post','docs'),
+						'post_type' 	=> in_array($filter,array('post','docs')) ? $filter : array('post','docs'),
 						'numberposts' 	=> 10,
 						'offset' 		=> $offset,
 						's' 			=> $search,
@@ -158,9 +170,13 @@ class LTPLE_Client_Dashboard {
 				'position'	=> 20,
 				'empty' 	=> 'No resources yet',
 				'search' 	=> true,
-				'callback' 	=> function( $offset = 0, $search = '' ){
+				'filters' 	=> function(){
 					
-					return $this->get_new_templates(10,$offset,$search);
+					return $this->get_template_types();
+				},
+				'callback' 	=> function( $offset = 0, $search = '', $filter = '' ){
+					
+					return $this->get_new_templates(10,$offset,$search,$filter);
 				},
 			);
 			
@@ -170,9 +186,13 @@ class LTPLE_Client_Dashboard {
 				'position'	=> !empty($metrics) ? 2 : 30,
 				'empty' 	=> 'No projects saved yet',
 				'search' 	=> true,
-				'callback' 	=> function( $offset = 0, $search = '' ){
+				'filters' 	=> function(){
 					
-					return $this->get_saved_projects(10,$offset,$search);
+					return wp_list_pluck($this->get_project_types(),'name');
+				},
+				'callback' 	=> function( $offset = 0, $search = '', $filter = '' ){
+					
+					return $this->get_saved_projects(10,$offset,$search,$filter);
 				},
 			);
 			
@@ -270,7 +290,9 @@ class LTPLE_Client_Dashboard {
 		
 		$search = !empty($boxes[$id]['search']) && is_string($rest['search']) ? mb_substr(sanitize_text_field($rest['search']),0,100) : '';
 		
-		$data = call_user_func($boxes[$id]['callback'],$offset,$search);
+		$filter = !empty($boxes[$id]['filters']) && is_string($rest['filter']) ? sanitize_key($rest['filter']) : '';
+		
+		$data = call_user_func($boxes[$id]['callback'],$offset,$search,$filter);
 		
 		if( !is_array($data) ){
 			
@@ -281,7 +303,7 @@ class LTPLE_Client_Dashboard {
 			
 			$message = !empty($boxes[$id]['empty']) ? $boxes[$id]['empty'] : 'Nothing to display yet';
 			
-			$data['html'] = '<i style="color:#bbb;">' . ( $search !== '' ? 'No results found' : $message ) . '</i>';
+			$data['html'] = '<i style="color:#bbb;">' . ( $search !== '' || $filter !== '' ? 'No results found' : $message ) . '</i>';
 		}
 		
 		return array(
@@ -289,6 +311,122 @@ class LTPLE_Client_Dashboard {
 			'html' => (string) $data['html'],
 			'next' => !empty($data['next']) ? intval($data['next']) : false,
 		);
+	}
+	
+	/**
+	 * Types to filter a dashboard box, loaded when the menu is opened
+	 */
+	 
+	public function get_widget_filters( $rest ){
+		
+		if( empty($this->parent->user->ID) ){
+			
+			return new WP_Error('user_not_found','User not found',array('status'=>401));
+		}
+		
+		$boxes = $this->get_all_boxes();
+		
+		$id = $rest['id'];
+		
+		if( empty($boxes[$id]['filters']) ){
+			
+			return new WP_Error('widget_not_found','Widget not found',array('status'=>404));
+		}
+		
+		$filters = $boxes[$id]['filters'];
+		
+		if( is_callable($filters) ){
+			
+			$filters = call_user_func($filters);
+		}
+		
+		// a list to keep the order in javascript
+		
+		$list = array();
+		
+		foreach( $filters as $filter => $name ){
+			
+			$list[] = array( 'id' => (string) $filter, 'name' => html_entity_decode($name,ENT_QUOTES,'UTF-8') );
+		}
+		
+		return array( 'filters' => $list );
+	}
+	
+	/**
+	 * Layer types having public templates
+	 */
+	 
+	private function get_template_types(){
+		
+		$types = array();
+		
+		foreach( $this->parent->layer->get_layer_types() as $type ){
+			
+			if( $type->visibility == 'anyone' && $type->count > 0 ){
+				
+				$types[$type->term_id] = $type->name;
+			}
+		}
+		
+		natcasesort($types);
+		
+		return $types;
+	}
+	
+	/**
+	 * Layer types of the projects of the current user, with the ids of the projects
+	 *
+	 * The type is the one of the default layer, same as the label in get_saved_projects()
+	 */
+	 
+	private function get_project_types(){
+		
+		global $wpdb;
+		
+		$types = array();
+		
+		$post_types = array_keys($this->parent->layer->get_user_storage_types($this->parent->user->ID));
+		
+		if( empty($post_types) ){
+			
+			return $types;
+		}
+		
+		$rows = $wpdb->get_results( $wpdb->prepare(
+		
+			"SELECT p.ID, m.meta_value AS default_id FROM {$wpdb->posts} p
+			INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'defaultLayerId'
+			WHERE p.post_author = %d AND p.post_status IN ('publish','draft')
+			AND p.post_type IN (" . implode(',',array_fill(0,count($post_types),'%s')) . ")",
+			
+			array_merge(array($this->parent->user->ID),$post_types)
+		));
+		
+		_prime_post_caches( array_unique( array_map('intval',wp_list_pluck($rows,'default_id')) ) );
+		
+		foreach( $rows as $row ){
+			
+			$type = $this->parent->layer->get_layer_type(intval($row->default_id));
+			
+			if( !empty($type->name) ){
+				
+				$id = !empty($type->term_id) ? $type->term_id : sanitize_title($type->name);
+				
+				if( !isset($types[$id]) ){
+					
+					$types[$id] = array( 'name' => $type->name, 'ids' => array() );
+				}
+				
+				$types[$id]['ids'][] = intval($row->ID);
+			}
+		}
+		
+		uasort($types,function($a,$b){
+			
+			return strcasecmp($a['name'],$b['name']);
+		});
+		
+		return $types;
 	}
 	
 	/**
@@ -318,6 +456,7 @@ class LTPLE_Client_Dashboard {
 		wp_localize_script( $this->parent->_token . '-dashboard', 'ltpleDashboard', array(
 		
 			'url' 		=> $this->parent->urls->api . 'ltple-dashboard/v1/widget/',
+			'filters' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/filters/',
 			'layout' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/layout/',
 			'nonce' 	=> wp_create_nonce('wp_rest'),
 			'loader' 	=> $this->parent->assets_url . '/loader.gif',
@@ -850,7 +989,8 @@ class LTPLE_Client_Dashboard {
 				
 				if( !empty($title) ){
 					
-					$has_search = $is_async && !empty($box['search']);
+					$has_search 	= $is_async && !empty($box['search']);
+					$has_filters 	= $is_async && !empty($box['filters']);
 					
 					$loader = '<img class="widget-loader" src="' . $this->parent->assets_url . '/loader.gif" alt="Loading" style="width:14px;height:14px;margin:-2px 0 0 8px;">';
 					
@@ -859,6 +999,11 @@ class LTPLE_Client_Dashboard {
 					$widget_box .= '<h4' . ( !empty($handle) ? ' class="dashboard-handle"' : '' ) . ' style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
 						
 						$widget_box .= $handle . $title;
+						
+						if( $has_filters ){
+							
+							$widget_box .= '<span class="widget-filter-name"></span>';
+						}
 						
 						if( $is_async ){
 							
@@ -870,12 +1015,22 @@ class LTPLE_Client_Dashboard {
 							$widget_box .= '<button type="button" class="widget-button widget-search-open" style="float:right;margin-left:12px;" title="Search" aria-label="Search in ' . esc_attr($title) . '"><i class="fas fa-search" aria-hidden="true"></i></button>';
 						}
 						
+						if( $has_filters ){
+							
+							$widget_box .= '<button type="button" class="widget-button widget-filter-open" style="float:right;margin-left:12px;" title="Filter" aria-label="Filter ' . esc_attr($title) . ' by type" aria-expanded="false"><i class="fas fa-filter" aria-hidden="true"></i></button>';
+						}
+						
 						if( !empty($box['link']) ){
 							
 							$widget_box .= '<a href="' . esc_url($box['link']['url']) . '" style="float:right;text-transform:none;">' . esc_html($box['link']['title']) . '</a>';
 						}
 						
 					$widget_box .= '</h4>';
+					
+					if( $has_filters ){
+						
+						$widget_box .= '<div class="widget-filters" style="display:none;"></div>';
+					}
 					
 					if( $has_search ){
 						
@@ -983,7 +1138,7 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $recent_posts, 'next' => $feed['next'] );
 	}
 	
-	public function get_new_templates( $number = 10, $offset = 0, $search = '' ){
+	public function get_new_templates( $number = 10, $offset = 0, $search = '', $filter = '' ){
 		
 		$new_templates = '';
 		
@@ -1003,6 +1158,11 @@ class LTPLE_Client_Dashboard {
 			),
 		));	
 
+		if( $filter !== '' ){
+			
+			$layer_types = array_intersect($layer_types,array(intval($filter)));
+		}
+		
 		// get included ranges
 		
 		$layer_ranges = get_terms( 'layer-range', array(
@@ -1097,14 +1257,24 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $new_templates, 'next' => $feed['next'] );
 	}	
 	
-	public function get_saved_projects( $number = 10, $offset = 0, $search = '' ){
+	public function get_saved_projects( $number = 10, $offset = 0, $search = '', $filter = '' ){
 		
 		$saved_projects = '';
+		
+		$project_ids = array();
+		
+		if( $filter !== '' ){
+			
+			$types = $this->get_project_types();
+			
+			$project_ids = !empty($types[$filter]['ids']) ? $types[$filter]['ids'] : array(0);
+		}
 		
 		$feed = $this->get_feed_posts(array(
 			
 			'post_type' 	=> array_keys($this->parent->layer->get_user_storage_types($this->parent->user->ID)),
 			'author' 		=> $this->parent->user->ID,
+			'post__in' 		=> $project_ids,
 			'numberposts' 	=> $number,
 			'offset' 		=> $offset,
 			's' 			=> $search,
