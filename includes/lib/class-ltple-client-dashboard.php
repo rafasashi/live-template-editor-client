@@ -119,19 +119,21 @@ class LTPLE_Client_Dashboard {
 				);
 			}
 			
-			// boxes with a callback are loaded after the page, see get_widget_data()
+			// boxes with a callback are loaded after the page, then page by page on scroll
+			// the callback gets an offset and returns the html with the next offset, see get_widget_data()
 			
 			$boxes['last_articles'] = array(
 			
 				'title' 	=> 'Articles & Docs',
 				'position'	=> 10,
 				'empty' 	=> 'No articles yet',
-				'callback' 	=> function(){
+				'callback' 	=> function( $offset = 0 ){
 					
 					return $this->get_recent_posts( array(
 					
 						'post_type' 	=> array('post','docs'),
 						'numberposts' 	=> 10,
+						'offset' 		=> $offset,
 					));
 				},
 			);
@@ -141,9 +143,9 @@ class LTPLE_Client_Dashboard {
 				'title' 	=> 'New Resources',
 				'position'	=> 20,
 				'empty' 	=> 'No resources yet',
-				'callback' 	=> function(){
+				'callback' 	=> function( $offset = 0 ){
 					
-					return $this->get_new_templates(10);
+					return $this->get_new_templates(10,$offset);
 				},
 			);
 			
@@ -151,9 +153,10 @@ class LTPLE_Client_Dashboard {
 			
 				'title' 	=> 'Saved Projects',
 				'position'	=> !empty($metrics) ? 2 : 30,
-				'callback' 	=> function(){
+				'empty' 	=> 'No projects saved yet',
+				'callback' 	=> function( $offset = 0 ){
 					
-					return $this->get_saved_projects(20);
+					return $this->get_saved_projects(10,$offset);
 				},
 			);
 			
@@ -171,7 +174,9 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Content of a single dashboard box
+	 * One page of a single dashboard box
+	 *
+	 * The next offset is false on the last page. A callback returning a string has only one page.
 	 */
 	 
 	public function get_widget_data( $rest ){
@@ -190,14 +195,45 @@ class LTPLE_Client_Dashboard {
 			return new WP_Error('widget_not_found','Widget not found',array('status'=>404));
 		}
 		
-		$content = call_user_func($boxes[$id]['callback']);
+		$offset = absint($rest['offset']);
 		
-		if( empty($content) ){
+		$data = call_user_func($boxes[$id]['callback'],$offset);
+		
+		if( !is_array($data) ){
 			
-			$content = '<i style="color:#bbb;">' . ( !empty($boxes[$id]['empty']) ? $boxes[$id]['empty'] : 'Nothing to display yet' ) . '</i>';
+			$data = array( 'html' => $data, 'next' => false );
 		}
 		
-		return array( 'html' => $content );
+		if( empty($data['html']) && empty($data['next']) && $offset == 0 ){
+			
+			$data['html'] = '<i style="color:#bbb;">' . ( !empty($boxes[$id]['empty']) ? $boxes[$id]['empty'] : 'Nothing to display yet' ) . '</i>';
+		}
+		
+		return array(
+		
+			'html' => (string) $data['html'],
+			'next' => !empty($data['next']) ? intval($data['next']) : false,
+		);
+	}
+	
+	/**
+	 * Get a page of posts and the offset of the next one
+	 */
+	 
+	private function get_feed_posts( $args ){
+		
+		$number = $args['numberposts'];
+		$offset = !empty($args['offset']) ? $args['offset'] : 0;
+		
+		// one more post tells if there is a next page
+		
+		$posts = get_posts( array_merge($args,array( 'numberposts' => $number + 1 )) );
+		
+		return array(
+		
+			'posts' => array_slice($posts,0,$number),
+			'next' 	=> count($posts) > $number ? $offset + $number : false,
+		);
 	}
 	
 	public function enqueue_widgets_script(){
@@ -208,6 +244,7 @@ class LTPLE_Client_Dashboard {
 		
 			'url' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/widget/',
 			'nonce' => wp_create_nonce('wp_rest'),
+			'loader' => $this->parent->assets_url . '/loader.gif',
 		));
 		
 		wp_enqueue_script( $this->parent->_token . '-dashboard' );
@@ -726,7 +763,16 @@ class LTPLE_Client_Dashboard {
 				
 				if( !empty($title) ){
 				
-					$widget_box .= '<h4 style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">'.$title.'</h4>';				
+					$widget_box .= '<h4 style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
+						
+						$widget_box .= $title;
+						
+						if( !empty($box['link']) ){
+							
+							$widget_box .= '<a href="' . esc_url($box['link']['url']) . '" style="float:right;text-transform:none;">' . esc_html($box['link']['title']) . '</a>';
+						}
+						
+					$widget_box .= '</h4>';				
 				}
 				
 				$widget_box .= '<div class="panel-body"' . ( $is_async ? ' data-widget="' . esc_attr($id) . '" aria-busy="true"' : '' ) . ' style="padding:0 !important;height:'.( !empty($title) ? 250 : 288 ).'px !important;overflow-x:hidden !important;overflow-y:auto !important;">';
@@ -756,18 +802,16 @@ class LTPLE_Client_Dashboard {
 			'post_type' 	=> 'post',
 			'numberposts' 	=> 5,
 			'post_status' 	=> 'publish',
-			'orderby' 		=> 'date',
-			'order' 		=> 'DESC',
+			'orderby' 		=> array( 'date' => 'DESC', 'ID' => 'DESC' ), // same order on every page
 		);
 		
-		if( !empty($args) ){
-			
-			$args = array_merge($default_args,$args);
-		}
+		$args = array_merge($default_args,$args);
 		
 		$recent_posts = '';
 		
-		if( $posts = get_posts($args)){
+		$feed = $this->get_feed_posts($args);
+		
+		if( $posts = $feed['posts'] ){
 		
 			foreach( $posts as $post ){
 				
@@ -814,10 +858,10 @@ class LTPLE_Client_Dashboard {
 			}
 		}
 
-		return $recent_posts;
+		return array( 'html' => $recent_posts, 'next' => $feed['next'] );
 	}
 	
-	public function get_new_templates( $number = 10 ){
+	public function get_new_templates( $number = 10, $offset = 0 ){
 		
 		$new_templates = '';
 		
@@ -845,13 +889,13 @@ class LTPLE_Client_Dashboard {
 			'hide_empty' 	=> false
 		));
 
-		if( $posts = get_posts(array(
+		$feed = $this->get_feed_posts(array(
 						
 			'post_type' 	=> 'cb-default-layer',
 			'post_status' 	=> array('publish'),
 			'numberposts' 	=> $number,
-			'orderby' 		=> 'date',
-			'order' 		=> 'DESC',
+			'offset' 		=> $offset,
+			'orderby' 		=> array( 'date' => 'DESC', 'ID' => 'DESC' ),
 			'meta_query' 	=> array(
 			
 				array(
@@ -872,7 +916,9 @@ class LTPLE_Client_Dashboard {
 					'operator' => 'IN'
 				)
 			)
-		))){
+		));
+		
+		if( $posts = $feed['posts'] ){
 		
 			foreach( $posts as $post ){
 				
@@ -924,22 +970,24 @@ class LTPLE_Client_Dashboard {
 			}
 		}
 
-		return $new_templates;
+		return array( 'html' => $new_templates, 'next' => $feed['next'] );
 	}	
 	
-	public function get_saved_projects( $number = 10 ){
+	public function get_saved_projects( $number = 10, $offset = 0 ){
 		
 		$saved_projects = '';
 		
-		if( $posts = get_posts(array(
+		$feed = $this->get_feed_posts(array(
 			
 			'post_type' 	=> array_keys($this->parent->layer->get_user_storage_types($this->parent->user->ID)),
 			'author' 		=> $this->parent->user->ID,
 			'numberposts' 	=> $number,
+			'offset' 		=> $offset,
 			'post_status' 	=> array('publish','draft'),
-			'orderby' 		=> 'post_modified',
-			'order' 		=> 'DESC',
-		))){
+			'orderby' 		=> array( 'modified' => 'DESC', 'ID' => 'DESC' ),
+		));
+		
+		if( $posts = $feed['posts'] ){
 		
 			foreach( $posts as $post ){
 				
@@ -1006,12 +1054,8 @@ class LTPLE_Client_Dashboard {
 				$saved_projects .= '</div>';
 			}
 		}
-		else{
-			
-			$saved_projects .= '<i style="color:#bbb;">No projects saved yet</i>';
-		}
 
-		return $saved_projects;
+		return array( 'html' => $saved_projects, 'next' => $feed['next'] );
 	}
 		
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){
