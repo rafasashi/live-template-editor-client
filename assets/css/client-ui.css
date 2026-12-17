@@ -881,6 +881,11 @@ th input, th select {
     background: #ffffff;
 }
 
+.entry-content {
+
+    vertical-align: top; /* inline-block in the theme: no space above, whatever the baseline of the panel */
+}
+
 #media_library, #panel, #gallery_wrapper {
 
     display: inline-block;

@@ -138,6 +138,34 @@ echo'<div id="media_library" class="wrapper">';
 							echo'</li>';
 						}
 			
+						// folders of the media library
+						
+						$options = array( '' => 'All' );
+						
+						foreach( $this->get_library_folders($ltple->user->ID) as $folder ){
+							
+							$options[rawurlencode($folder)] = esc_html($folder);
+						}
+						
+						echo'<li>';
+							
+							echo'<form id="tableFilters">';
+								
+								echo $ltple->admin->display_field( array(
+						
+									'type'				=> 'select',
+									'id'				=> 'media-folder',
+									'options' 			=> $options,
+									'data'				=> rawurlencode($this->get_filtered_folder()),
+									'description'		=> '',
+									'style'				=> 'height:26px;max-width:min(180px,22vw);margin:7px 0 0 8px;padding:3px;',
+
+								),false,false);
+								
+							echo'</form>';
+							
+						echo'</li>';
+						
 						//echo'<li role="presentation" class="active"><a target="'.$target.'" href="' . add_query_arg('tab','upload',$ltple->urls->current) . '">' . ( $ltple->user->plan["info"]["total_price_amount"] == 0 ? '<span class="glyphicon glyphicon-lock" aria-hidden="true" data-toggle="popover" data-placement="bottom" title="" data-content="You need a paid plan to unlock this action" data-original-title="Pro users only"></span> ':'') . 'My Images</a></li>';
 						
 						echo '<li role="presentation">';
@@ -193,34 +221,6 @@ echo'<div id="media_library" class="wrapper">';
                             }
                             
 						echo '</li>';
-						
-						// folders of the media library
-						
-						$options = array( '' => 'All' );
-						
-						foreach( $this->get_library_folders($ltple->user->ID) as $folder ){
-							
-							$options[rawurlencode($folder)] = esc_html($folder);
-						}
-						
-						echo'<li>';
-							
-							echo'<form id="tableFilters">';
-								
-								echo $ltple->admin->display_field( array(
-						
-									'type'				=> 'select',
-									'id'				=> 'media-folder',
-									'options' 			=> $options,
-									'data'				=> rawurlencode($this->get_filtered_folder()),
-									'description'		=> '',
-									'style'				=> 'height:26px;max-width:180px;margin:7px 0 0 8px;padding:3px;',
-
-								),false,false);
-								
-							echo'</form>';
-							
-						echo'</li>';
 
 					echo'</ul>';
 					
