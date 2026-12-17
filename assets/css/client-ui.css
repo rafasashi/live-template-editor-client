@@ -1827,7 +1827,7 @@ th input, th select {
 	float: right;
 }
 
-/* only a close button: in a thin bar, or over the content */
+/* thin bar with a small title, or only a close button over the content */
 
 .modal-slim .modal-header, .modal-bare .modal-header {
 	height: 28px;
@@ -1852,6 +1852,14 @@ th input, th select {
 	font-size: 24px;
 	line-height: 28px;
 	text-align: center;
+}
+
+.modal-slim .modal-header .modal-title {
+	float: left;
+	padding-left: 12px;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 28px;
 }
 
 .modal-bare .modal-header {
