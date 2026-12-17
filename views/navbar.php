@@ -10,7 +10,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
     
     if( !$ltple->inWidget ){
 
-        echo'<div id="navbar_2" class="row" style="' . esc_attr($ltple->dashboard->get_nav_style()) . 'background:var(--nav-background);color:var(--nav-color);padding:8px 0;margin:0;position:relative;line-height:26px;">';
+        echo'<div id="navbar_2" class="row" style="' . esc_attr($ltple->dashboard->get_nav_style()) . 'background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)) var(--nav-background);color:var(--nav-color);padding:8px 0;margin:0;position:relative;line-height:26px;">';
             
             $user_storage_types = !empty($ltple->user->ID) ? $ltple->layer->get_user_storage_types($ltple->user->ID) : null;
         
