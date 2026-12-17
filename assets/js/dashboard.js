@@ -327,6 +327,92 @@
 			});
 		});
 		
+		// preview of a template, the modal is loaded the first time it is opened
+		
+		$('#dashboard').on('click','[data-preview]',function(e){
+			
+			// new tab
+			
+			if( e.ctrlKey || e.metaKey || e.shiftKey ){
+				
+				return;
+			}
+			
+			e.preventDefault();
+			
+			var $button = $(this), id = $button.data('preview'), modals = $(document).data('previews') || {};
+			
+			if( modals[id] ){
+				
+				modals[id].modal('show');
+				
+				return;
+			}
+			
+			if( $button.data('loading') ){
+				
+				return;
+			}
+			
+			$button.data('loading',true);
+			
+			var $icon = $button.find('i'), icon = $icon.attr('class');
+			
+			$icon.attr('class','fas fa-spinner fa-spin');
+			
+			$.ajax({
+				
+				type 		: 'GET',
+				url  		: settings.preview + id + '/',
+				cache		: false,
+				dataType	: 'json',
+				headers		: { 'X-WP-Nonce' : settings.nonce }
+				
+			}).done(function(data){
+				
+				var $modal = $($.parseHTML( $.trim( data && data.content ? data.content : '' ) )).filter('.modal').appendTo('body');
+				
+				if( !$modal.length ){
+					
+					window.location.href = $button.attr('href');
+					
+					return;
+				}
+				
+				modals[id] = $modal;
+				
+				$(document).data('previews',modals).trigger('ltple:modals');
+				
+				$modal.modal('show');
+				
+			}).fail(function(){
+				
+				// the page of the template has its own preview
+				
+				window.location.href = $button.attr('href');
+				
+			}).always(function(){
+				
+				$button.data('loading',false);
+				
+				$icon.attr('class',icon);
+			});
+		});
+		
+		// items opening a dialog of the page, they stay links without it
+		
+		$('#dashboard').on('click','[data-dialog]',function(e){
+			
+			var $toggle = $('[data-toggle="dialog"][data-target="' + $(this).data('dialog') + '"]');
+			
+			if( $toggle.length ){
+				
+				e.preventDefault();
+				
+				$toggle.first().trigger('click');
+			}
+		});
+		
 		// drag the boxes of a panel by their title or callout, the new order is saved for the current user
 		
 		$('.dashboard-panel').each(function(){

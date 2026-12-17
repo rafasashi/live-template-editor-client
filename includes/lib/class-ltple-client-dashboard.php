@@ -55,6 +55,13 @@ class LTPLE_Client_Dashboard {
 					'permission_callback' => 'is_user_logged_in', // needs a valid nonce
 				));
 				
+				register_rest_route( 'ltple-dashboard/v1', '/preview/(?P<id>[0-9]+)/', array(
+					
+					'methods' 	=> 'GET',
+					'callback' 	=> array($this,'get_template_preview'),
+					'permission_callback' => '__return_true',
+				));
+				
 				register_rest_route( 'ltple-dashboard/v1', '/filters/(?P<id>[a-z0-9_-]+)/', array(
 					
 					'methods' 	=> 'GET',
@@ -338,6 +345,41 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
+	 * Preview modal of a template, the same as in the gallery
+	 */
+	 
+	public function get_template_preview( $rest ){
+		
+		if( empty($this->parent->user->ID) ){
+			
+			return new WP_Error('user_not_found','User not found',array('status'=>401));
+		}
+		
+		$post = get_post(intval($rest['id']));
+		
+		if( empty($post->ID) || $post->post_type != 'cb-default-layer' || $post->post_status != 'publish' ){
+			
+			return new WP_Error('template_not_found','Template not found',array('status'=>404));
+		}
+		
+		// same condition as the template page
+		
+		if( $this->parent->layer->get_layer_visibility($post) == 'assigned' && !$this->parent->plan->user_has_layer($post) ){
+			
+			return new WP_Error('template_not_found','Template not found',array('status'=>404));
+		}
+		
+		$layer = LTPLE_Editor::instance()->get_layer($post);
+		
+		if( !$modal = $this->parent->layer->get_modal($layer,'Preview') ){
+			
+			return new WP_Error('preview_not_found','Preview not found',array('status'=>404));
+		}
+		
+		return $modal;
+	}
+	
+	/**
 	 * Types to filter a dashboard box, loaded when the menu is opened
 	 */
 	 
@@ -480,6 +522,7 @@ class LTPLE_Client_Dashboard {
 		wp_localize_script( $this->parent->_token . '-dashboard', 'ltpleDashboard', array(
 		
 			'url' 		=> $this->parent->urls->api . 'ltple-dashboard/v1/widget/',
+			'preview' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/preview/',
 			'filters' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/filters/',
 			'layout' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/layout/',
 			'nonce' 	=> wp_create_nonce('wp_rest'),
@@ -1271,6 +1314,19 @@ class LTPLE_Client_Dashboard {
 						
 					$new_templates .= '</div>';
 					
+					// the preview opens in a modal, see dashboard.js
+					
+					$actions = array();
+					
+					if( !$this->parent->layer->is_app_output($layer_type->output) ){
+						
+						$actions[] = array( 'Preview', 'fa-eye', $permalink, 'data-preview="' . $post->ID . '"' );
+					}
+					
+					$actions[] = array( 'Start', 'fa-play', apply_filters('ltple_quick_start_url',$this->parent->urls->edit . '?uri=' . $post->ID,$post) );
+					
+					$new_templates .= $this->get_item_actions($post->post_title,$actions);
+					
 				$new_templates .= '</div>';
 			}
 		}
@@ -1394,9 +1450,13 @@ class LTPLE_Client_Dashboard {
 		
 		$buttons = '<div class="widget-actions">';
 		
-			foreach( $actions as list($name,$icon,$url) ){
+			foreach( $actions as $action ){
 				
-				$buttons .= '<a href="' . esc_url($url) . '" title="' . $name . '" aria-label="' . esc_attr($name . ' ' . $title) . '"><i class="fas ' . $icon . '" aria-hidden="true"></i> <span>' . $name . '</span></a>';
+				list($name,$icon,$url) = $action;
+				
+				$attributes = !empty($action[3]) ? ' ' . $action[3] : '';
+				
+				$buttons .= '<a href="' . esc_url($url) . '"' . $attributes . ' title="' . $name . '" aria-label="' . esc_attr($name . ' ' . $title) . '"><i class="fas ' . $icon . '" aria-hidden="true"></i> <span>' . $name . '</span></a>';
 			}
 		
 		$buttons .= '</div>';
@@ -1436,6 +1496,15 @@ class LTPLE_Client_Dashboard {
 		
 		$color = $this->parent->settings->mainColor;
 		
+		// folder of the vaults page
+		
+		$svg = '<svg viewBox="4 8 40 32" class="storage-icon" aria-hidden="true">';
+		
+			$svg .= '<path class="storage-icon-bg" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v8h40v-4c0-2.2-1.8-4-4-4z"/>';
+			$svg .= '<path class="storage-icon-fg" d="M40 12H8c-2.2 0-4 1.8-4 4v20c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/>';
+		
+		$svg .= '</svg>';
+		
 		foreach( $feed['posts'] as $post ){
 			
 			$url = esc_url( $media->get_folder_url($post,$default_id) );
@@ -1448,16 +1517,9 @@ class LTPLE_Client_Dashboard {
 					
 					$vaults .= '<div class="media-object storage" style="width:50px;background:none;box-shadow:none;--storage-color:' . esc_attr($color) . ';">';
 						
-						// folder of the vaults page
-						
 						$vaults .= '<a href="' . $url . '" tabindex="-1" aria-hidden="true" style="display:block;padding:5px;">';
 						
-							$vaults .= '<svg viewBox="4 8 40 32" class="storage-icon">';
-							
-								$vaults .= '<path class="storage-icon-bg" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v8h40v-4c0-2.2-1.8-4-4-4z"/>';
-								$vaults .= '<path class="storage-icon-fg" d="M40 12H8c-2.2 0-4 1.8-4 4v20c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/>';
-							
-							$vaults .= '</svg>';
+							$vaults .= $svg;
 						
 						$vaults .= '</a>';
 						
@@ -1484,6 +1546,31 @@ class LTPLE_Client_Dashboard {
 				));
 				
 			$vaults .= '</div>';
+		}
+		
+		if( empty($feed['next']) && $search === '' ){
+			
+			// the link is replaced by the dialog when it is in the page, see dashboard.js
+			
+			$vaults .= '<a class="media widget-new" href="' . esc_url($this->parent->urls->dashboard . '?list=folder') . '" data-dialog="#quickStartStorage">';
+			
+				$vaults .= '<div class="media-left">';
+				
+					$vaults .= '<div class="media-object storage storage-new" style="width:50px;padding:5px;background:none;box-shadow:none;--storage-color:' . esc_attr($color) . ';">';
+					
+						$vaults .= $svg . '<i class="fas fa-plus storage-key" aria-hidden="true" style="font-size:16px;"></i>';
+					
+					$vaults .= '</div>';
+				
+				$vaults .= '</div>';
+				
+				$vaults .= '<div class="media-body">';
+				
+					$vaults .= 'New vault<br><small>Share your files behind a password</small>';
+				
+				$vaults .= '</div>';
+			
+			$vaults .= '</a>';
 		}
 		
 		return array( 'html' => $vaults, 'next' => $feed['next'] );

@@ -841,6 +841,10 @@ if( typeof window.editorCallbacks == typeof undefined )
 		
 		set_modals();
 		
+		// modals added to the page afterwards
+		
+		$(document).on('ltple:modals',set_modals);
+		
 		set_iframes();
 						
 		// lazyload images on scroll

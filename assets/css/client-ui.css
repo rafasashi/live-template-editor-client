@@ -158,6 +158,20 @@
 	padding: 6px 12px;
 }
 
+#dashboard .widget-new{
+	display: block;
+	color: #666;
+	text-decoration: none;
+}
+
+#dashboard .widget-new:hover{
+	color: #222;
+}
+
+#dashboard .widget-new small{
+	color: #888;
+}
+
 /* buttons of an item, always displayed without their name on touch screens */
 
 .dashboard-panel .media{

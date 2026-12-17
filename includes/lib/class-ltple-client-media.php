@@ -126,47 +126,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                 
                 $menu .= '<button data-toggle="dialog" data-target="#quickStartStorage" class="btn btn-sm btn-success">+ New</button>';
          
-                $menu .= '<div style="display:none;text-align:center;" id="quickStartStorage" title="Create Vault">';
-                    
-                    $menu .= '<p style="margin:10px 10px 0;width:230px;text-align:left;font-size:13px;"><i class="fas fa-lock" aria-hidden="true"></i> Share your files behind a password</p>';
-                    
-                    $menu .= '<form style="padding:10px;width:250px;" target="_self" action="' . apply_filters('rew_post_request_url',$this->parent->urls->editor . '?uri='.$default_id).'" method="post">';
-                        
-                        $menu .= '<div style="padding-bottom:10px;display:block;text-align:left;">';
-
-                            $menu .='<label>Name</label>';
-                            
-                            $menu .= '<div class="input-group">';
-                                
-                                $menu .= $this->parent->admin->display_field( array(
-                        
-                                    'type'				=> 'text',
-                                    'id'				=> 'postTitle',
-                                    'required' 			=> true,
-                                    'description'		=> '',
-                                    'style'				=> '',
-                                    
-                                ),false,false);
-                                
-                                $menu .= '<div class="input-group-btn">';
-                                    
-                                    $menu .= '<button data-toggle="action" data-refresh="self" class="btn btn-primary btn-sm" type="button">Start</button>';
-                                    
-                                    $menu .= '<input type="hidden" name="postAction" value="save" />';
-                                    
-                                    $menu .= '<input type="hidden" name="postContent" value="" />';
-
-                                    $menu .= '<input type="hidden" name="ref" value="' . urlencode(str_replace($this->parent->request->proto,'',$this->parent->urls->current)) .'" />';
-                                    
-                                $menu .= '</div>';
-                                
-                            $menu .= '</div>';
-                            
-                        $menu .= '</div>';
-
-                    $menu .= '</form>';	
-
-                $menu .= '</div>';
+                $menu .= $this->get_create_folder_dialog($default_id);
             }
 
             return $menu;
@@ -385,6 +345,57 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                 ),
             ),
         );
+    }
+    
+    /**
+     * Dialog to create a vault, opened by the buttons targeting #quickStartStorage
+     */
+     
+    public function get_create_folder_dialog($default_id){
+        
+        $dialog = '<div style="display:none;text-align:center;" id="quickStartStorage" title="Create Vault">';
+            
+            $dialog .= '<p style="margin:10px 10px 0;width:230px;text-align:left;font-size:13px;"><i class="fas fa-lock" aria-hidden="true"></i> Share your files behind a password</p>';
+            
+            $dialog .= '<form style="padding:10px;width:250px;" target="_self" action="' . apply_filters('rew_post_request_url',$this->parent->urls->editor . '?uri='.$default_id).'" method="post">';
+                
+                $dialog .= '<div style="padding-bottom:10px;display:block;text-align:left;">';
+
+                    $dialog .='<label>Name</label>';
+                    
+                    $dialog .= '<div class="input-group">';
+                        
+                        $dialog .= $this->parent->admin->display_field( array(
+                
+                            'type'				=> 'text',
+                            'id'				=> 'postTitle',
+                            'required' 			=> true,
+                            'description'		=> '',
+                            'style'				=> '',
+                            
+                        ),false,false);
+                        
+                        $dialog .= '<div class="input-group-btn">';
+                            
+                            $dialog .= '<button data-toggle="action" data-refresh="self" class="btn btn-primary btn-sm" type="button">Start</button>';
+                            
+                            $dialog .= '<input type="hidden" name="postAction" value="save" />';
+                            
+                            $dialog .= '<input type="hidden" name="postContent" value="" />';
+
+                            $dialog .= '<input type="hidden" name="ref" value="' . urlencode(str_replace($this->parent->request->proto,'',$this->parent->urls->current)) .'" />';
+                            
+                        $dialog .= '</div>';
+                        
+                    $dialog .= '</div>';
+                    
+                $dialog .= '</div>';
+
+            $dialog .= '</form>';	
+
+        $dialog .= '</div>';
+        
+        return $dialog;
     }
     
     public function get_folder_status($folder_id){
