@@ -158,6 +158,61 @@
 	padding: 6px 12px;
 }
 
+/* buttons of an item, always displayed without their name on touch screens */
+
+.dashboard-panel .media{
+	position: relative;
+}
+
+.dashboard-panel .widget-actions{
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 6px 0 20px;
+	background: linear-gradient(to right, rgba(255,255,255,0), #fff 18px);
+}
+
+.dashboard-panel .widget-actions a{
+	padding: 4px 8px;
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	background: #fff;
+	color: #555;
+	font-size: 11px;
+	line-height: 1.4;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.dashboard-panel .widget-actions a:hover, .dashboard-panel .widget-actions a:focus{
+	border-color: #aaa;
+	color: #222;
+}
+
+@media (hover: none){
+	
+	.dashboard-panel .widget-actions span{
+		display: none;
+	}
+}
+
+@media (hover: hover){
+	
+	.dashboard-panel .widget-actions{
+		opacity: 0;
+		pointer-events: none;
+	}
+	
+	.dashboard-panel .media:hover .widget-actions, .dashboard-panel .widget-actions:focus-within{
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
 .dashboard-panel .widget-name{
 	display: inline-block;
 	max-width: calc(100% - 100px);

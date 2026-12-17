@@ -137,6 +137,8 @@ class LTPLE_Client_Dashboard {
 				);
 			}
 			
+			// default order: bandwidth, saved projects, vaults, new resources, conversations (40, inbox plugin), articles
+			
 			// boxes with a callback are loaded after the page, then page by page on scroll
 			// the callback gets an offset and returns the html with the next offset, see get_widget_data()
 			// with search and filters it also gets the searched text and the id of the filter, empty by default
@@ -144,7 +146,7 @@ class LTPLE_Client_Dashboard {
 			$boxes['last_articles'] = array(
 			
 				'title' 	=> 'Articles & Docs',
-				'position'	=> 10,
+				'position'	=> 50,
 				'empty' 	=> 'No articles yet',
 				'search' 	=> true,
 				'filters' 	=> array(
@@ -183,7 +185,7 @@ class LTPLE_Client_Dashboard {
 			$boxes['saved_projects'] = array(
 			
 				'title' 	=> 'Saved Projects',
-				'position'	=> !empty($metrics) ? 2 : 30,
+				'position'	=> 2,
 				'empty' 	=> 'No projects saved yet',
 				'search' 	=> true,
 				'filters' 	=> function(){
@@ -203,7 +205,7 @@ class LTPLE_Client_Dashboard {
 				$boxes['vaults'] = array(
 				
 					'title' 	=> 'Vaults',
-					'position'	=> 50,
+					'position'	=> 10,
 					'empty' 	=> 'No vaults yet',
 					'search' 	=> true,
 					'link' 		=> array(
@@ -1366,6 +1368,17 @@ class LTPLE_Client_Dashboard {
 						
 					$saved_projects .= '</div>';
 					
+					// settings page, then the editor
+					
+					$actions = array( array( 'Settings', 'fa-cog', $edit_url ) );
+					
+					if( LTPLE_Editor::instance()->is_editable($post->ID) ){
+						
+						$actions[] = array( 'Edit', 'fa-pen', $this->parent->urls->edit . '?uri=' . $post->ID );
+					}
+					
+					$saved_projects .= $this->get_item_actions($post->post_title,$actions);
+					
 				$saved_projects .= '</div>';
 			}
 		}
@@ -1373,6 +1386,24 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $saved_projects, 'next' => $feed['next'] );
 	}
 		
+	/**
+	 * Buttons displayed on the right of a widget item on mouse over
+	 */
+	 
+	private function get_item_actions( $title, $actions ){
+		
+		$buttons = '<div class="widget-actions">';
+		
+			foreach( $actions as list($name,$icon,$url) ){
+				
+				$buttons .= '<a href="' . esc_url($url) . '" title="' . $name . '" aria-label="' . esc_attr($name . ' ' . $title) . '"><i class="fas ' . $icon . '" aria-hidden="true"></i> <span>' . $name . '</span></a>';
+			}
+		
+		$buttons .= '</div>';
+		
+		return $buttons;
+	}
+	
 	public function get_vaults( $number = 10, $offset = 0, $search = '' ){
 		
 		$vaults = '';
@@ -1445,6 +1476,12 @@ class LTPLE_Client_Dashboard {
 					$vaults .= '</a>';
 				
 				$vaults .= '</div>';
+				
+				$vaults .= $this->get_item_actions($post->post_title,array(
+				
+					array( 'Settings', 'fa-cog', $this->parent->urls->get_edit_url($post->ID) ),
+					array( 'Browse', 'fa-folder-open', $media->get_folder_url($post,$default_id) ),
+				));
 				
 			$vaults .= '</div>';
 		}
