@@ -832,7 +832,9 @@ class LTPLE_Client_Dashboard {
 				
 				$handle = !empty($id) ? '<i class="fas fa-grip-vertical" title="Drag to move" aria-hidden="true"></i>' : '';
 				
-				if( !empty($handle) && empty($title) ){
+				// the boxes with a callout are dragged by it, see dashboard.js
+				
+				if( !empty($handle) && empty($title) && strpos($content,'bs-callout-primary') === false ){
 					
 					$widget_box .= '<span class="dashboard-handle dashboard-handle-corner">' . $handle . '</span>';
 				}

@@ -120,7 +120,7 @@
 			load();
 		});
 		
-		// drag the boxes of a panel by their title, the new order is saved for the current user
+		// drag the boxes of a panel by their title or callout, the new order is saved for the current user
 		
 		$('.dashboard-panel').each(function(){
 			
@@ -129,7 +129,7 @@
 			$panel.sortable({
 			
 				items		: '> .dashboard-box',
-				handle		: '.dashboard-handle',
+				handle		: '.dashboard-handle,.bs-callout-primary',
 				cancel		: 'a,button,input',
 				placeholder	: 'dashboard-placeholder',
 				tolerance	: 'pointer',

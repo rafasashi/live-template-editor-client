@@ -53,7 +53,7 @@
 	line-height:22px;
 }
 
-.dashboard-panel .dashboard-handle{
+.dashboard-panel .dashboard-handle, .dashboard-panel .dashboard-box .bs-callout-primary{
 	cursor: move;
 	touch-action: none;
 	user-select: none;
