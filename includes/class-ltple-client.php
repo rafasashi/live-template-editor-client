@@ -488,8 +488,14 @@ class LTPLE_Client {
 		
         add_action('ltple_show_theme_footer', function($show){
            
-           if( $this->inWidget || $this->urls->current_url_in('editor') || $this->urls->current_url_in('media') || $this->urls->current_url_in('dashboard') ){
+           if( $this->inWidget || $this->urls->current_url_in('editor') || $this->urls->current_url_in('media') || $this->urls->current_url_in('dashboard') || $this->urls->current_url_in('account') ){
                
+                $show = false;
+           }
+           elseif( $this->urls->current_url_in('profile') && empty($this->profile->id) ){
+               
+                // settings of the profile, not the public ones
+                
                 $show = false;
            }
            
