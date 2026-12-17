@@ -239,6 +239,19 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
             
         },10,1);
 
+        // dark theme with the colors of the navbar and the sidebar
+        
+        add_filter('lfm_style_dark_color',function($color){
+            
+            if( !empty($this->parent->settings->navbarColor) ){
+                
+                $color = $this->parent->settings->navbarColor;
+            }
+            
+            return $color;
+            
+        },10,1);
+
         add_filter('lfm_style_primary_color',function($color){
             
             if( !empty($this->parent->settings->mainColor) ){
