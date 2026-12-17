@@ -369,7 +369,7 @@
     }
 }
 
-/* compact sidebar of the dashboard, the same layout as the one of the inbox. The main color comes
+/* compact sidebar of the dashboard, the same layout as the one of the inbox. The colors come
    from LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
 
 #ltple-wrapper .wrapper:has(> .nav-compact) {
@@ -388,8 +388,8 @@
 	overflow-y: auto;
 	scrollbar-width: thin;
 	transition: margin .3s !important;
-	background: #f9f9f9 !important;
-	color: #333;
+	background: var(--nav-main) !important;
+	color: var(--nav-color);
 }
 
 @media (min-width: 769px) {
@@ -444,15 +444,15 @@
 	height: 32px;
 	margin: 4px 0 12px;
 	padding: 0 10px;
-	border: 1px solid #ccc;
+	border: 1px solid var(--nav-line);
 	border-radius: 6px;
-	background: #fff;
+	background: var(--nav-hover);
 	font-weight: 400;
 	cursor: text;
 }
 
 #sidebar.nav-compact .nav-find label:focus-within {
-	border-color: var(--nav-main);
+	border-color: currentColor;
 }
 
 #sidebar.nav-compact .nav-find input {
@@ -505,7 +505,7 @@
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:hover {
-	background: rgba(0,0,0,.07) !important;
+	background: var(--nav-hover) !important;
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:focus-visible {
@@ -514,8 +514,8 @@
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li.active > a {
-	background: var(--nav-main) !important;
-	color: #fff !important;
+	background: #fff !important;
+	color: var(--nav-active) !important;
 }
 
 #ltple-wrapper #sidebar.nav-compact .nav-find i,
@@ -524,18 +524,10 @@
 	flex: 0 0 auto;
 	width: 20px;
 	margin: 0;
-	color: #777;
+	color: inherit;
 	font-size: 14px;
 	line-height: 20px;
 	text-align: center;
-}
-
-#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:hover > :is(.glyphicon,.fa,.fab,.fas,.far) {
-	color: var(--nav-main);
-}
-
-#ltple-wrapper #sidebar.nav-compact .tabs-left > li.active > a > :is(.glyphicon,.fa,.fab,.fas,.far) {
-	color: inherit;
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li > a > .badge {

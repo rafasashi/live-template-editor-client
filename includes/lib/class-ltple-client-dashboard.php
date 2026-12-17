@@ -1577,7 +1577,7 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Compact sidebar with the main color as accent, see .nav-compact in client-ui.css
+	 * Compact sidebar over the main color, see .nav-compact in client-ui.css
 	 */
 	public function get_sidebar_attributes(){
 		
@@ -1585,10 +1585,27 @@ class LTPLE_Client_Dashboard {
 		
 		if( !preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i',$main) ){
 			
-			$main = '#333';
+			$main = '#2c3e50';
 		}
 		
-		return ' class="nav-compact" style="--nav-main:' . esc_attr($main) . ';"';
+		// light text, unless the main color is too light for it
+		
+		$hex = ltrim($main,'#');
+		
+		if( strlen($hex) == 3 ){
+			
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		
+		$is_dark = ( hexdec(substr($hex,0,2)) * 299 + hexdec(substr($hex,2,2)) * 587 + hexdec(substr($hex,4,2)) * 114 ) / 1000 < 170;
+		
+		$style = '--nav-main:' . $main . ';';
+		$style .= '--nav-color:' . ( $is_dark ? '#fff' : '#333' ) . ';';
+		$style .= '--nav-active:' . ( $is_dark ? $main : '#333' ) . ';';
+		$style .= '--nav-hover:' . ( $is_dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.07)' ) . ';';
+		$style .= '--nav-line:' . ( $is_dark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.25)' ) . ';';
+		
+		return ' class="nav-compact" style="' . esc_attr($style) . '"';
 	}
 	
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){
