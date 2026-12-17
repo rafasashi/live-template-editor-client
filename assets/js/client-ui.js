@@ -309,6 +309,13 @@ if( typeof window.editorCallbacks == typeof undefined )
 				
 				var height = window.innerHeight - Math.max(0,Math.floor($wrapper[0].getBoundingClientRect().top));
 				
+				if( $sidebar.css('position') === 'absolute' ){
+					
+					// small screen: under the bar of the widget
+					
+					height -= parseInt($sidebar.css('top')) || 0;
+				}
+				
 				$sidebar.css('height',Math.max(250,height));
 			}
 			
@@ -403,6 +410,13 @@ if( typeof window.editorCallbacks == typeof undefined )
 					
 					add($('<li></li>').toggleClass('is-best',i === 0).append($link));
 				});
+				
+				if( !is_final ){
+					
+					// removed with the results by the next call
+					
+					add($('<li class="nav-loading" role="status" aria-label="Searching"></li>'));
+				}
 			}
 			
 			function open_best(){

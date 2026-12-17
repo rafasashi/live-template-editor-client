@@ -1443,7 +1443,7 @@ class LTPLE_Client {
 	
 	public function get_collapse_button(){
 		
-		$class = $this->inWidget ? 'hidden-sm hidden-lg' : '';
+		$class = $this->inWidget ? 'hidden-lg' : '';
 		
 		$button = '<button class="'.$class.'" type="button" id="sidebarCollapse">';
 				

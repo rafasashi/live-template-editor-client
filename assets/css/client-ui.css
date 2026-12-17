@@ -437,7 +437,7 @@
 	outline-offset: 1px;
 }
 
-/* compact sidebar of the dashboard, profile, domains and account, the same look as the one of the inbox. The colors come from
+/* compact sidebar of the dashboard, profile, domains, account and media, the same look as the one of the inbox. The colors come from
    LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
 
 #ltple-wrapper .wrapper:has(> .nav-compact) {
@@ -619,6 +619,27 @@
 	font-size: 11px;
 	font-weight: 400;
 	opacity: .75;
+}
+
+#sidebar.nav-compact .tabs-left > .nav-loading {
+	padding: 14px 0;
+}
+
+#sidebar.nav-compact .nav-loading::before {
+	content: "";
+	display: block;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	margin: 0 auto;
+	border: 3px solid var(--nav-line);
+	border-top-color: var(--nav-main);
+	border-radius: 50%;
+	animation: nav-loading .7s linear infinite;
+}
+
+@keyframes nav-loading {
+	to { transform: rotate(360deg); }
 }
 
 /* title linked to the previous panel */

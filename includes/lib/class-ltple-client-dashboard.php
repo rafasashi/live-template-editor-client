@@ -1599,9 +1599,9 @@ class LTPLE_Client_Dashboard {
 	/**
 	 * Compact sidebar of the panels (dashboard, profile, domains, account), the same look as the one of the inbox
 	 */
-	public function get_sidebar_attributes(){
+	public function get_sidebar_attributes($class=''){
 		
-		return ' class="nav-compact" style="' . esc_attr($this->get_nav_style()) . '"';
+		return ' class="' . esc_attr(trim('nav-compact ' . $class)) . '" style="' . esc_attr($this->get_nav_style()) . '"';
 	}
 	
 	/**

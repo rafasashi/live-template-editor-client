@@ -58,11 +58,11 @@ elseif( $this->type == 'user-payment-urls' ){
 
 echo'<div id="media_library" class="wrapper">';
 
-	echo '<div id="sidebar" class="'.$sidebar.'">';
-		
-		echo'<div class="gallery_type_title gallery_head">Bookmarks</div>';
+	echo '<div id="sidebar"' . $ltple->dashboard->get_sidebar_attributes($sidebar) . '>';
 		
 		echo'<ul id="gallery_sidebar" class="nav nav-tabs tabs-left">';
+			
+			echo'<li class="gallery_type_title gallery_head">Media Library</li>';
 
 			if( empty($section) || $section == 'images' ){
 				
@@ -70,7 +70,7 @@ echo'<div id="media_library" class="wrapper">';
 				
 				if( empty($section) || $section == 'images' || $section == 'user-images' )
 					
-					echo'<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="far fa-file-image"></i> Uploaded Images</a></li>';
+					echo'<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="fas fa-upload"></i> Uploaded Images</a></li>';
 				
 				foreach( $apps as $app ){
 					
@@ -78,7 +78,7 @@ echo'<div id="media_library" class="wrapper">';
 					
 						if( empty($section) || $section == 'images' || $section == 'external-images' ){
 				
-							echo'<li'.( $this->type == 'external-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'external-images/'.$query_args.'"><i class="far fa-file-image"></i> External Images</a></li>';
+							echo'<li'.( $this->type == 'external-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'external-images/'.$query_args.'"><i class="fas fa-link"></i> External Images</a></li>';
 						}
 						
 						break;
@@ -91,7 +91,7 @@ echo'<div id="media_library" class="wrapper">';
 				
 					if( empty($section) || $section == 'images' || $section == 'image-library' )
 				
-						echo'<li'.( $this->type == 'image-library' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'image-library/'.$query_args.'"><i class="far fa-file-image"></i> Default Images</a></li>';
+						echo'<li'.( $this->type == 'image-library' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'image-library/'.$query_args.'"><i class="far fa-images"></i> Default Images</a></li>';
 				}
 			}
 			
