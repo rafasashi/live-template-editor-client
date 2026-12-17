@@ -452,7 +452,7 @@
 }
 
 #sidebar.nav-compact .nav-find label:focus-within {
-	border-color: currentColor;
+	border-color: var(--nav-main);
 }
 
 #sidebar.nav-compact .nav-find input {
@@ -495,7 +495,7 @@
 	border-radius: 6px !important;
 	background: none !important;
 	box-shadow: none !important;
-	color: var(--nav-main) !important;
+	color: inherit !important;
 	font-size: 15px;
 	font-weight: 400;
 	line-height: 30px;
@@ -524,10 +524,18 @@
 	flex: 0 0 auto;
 	width: 20px;
 	margin: 0;
-	color: inherit;
+	color: #777;
 	font-size: 14px;
 	line-height: 20px;
 	text-align: center;
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li > a:hover > :is(.glyphicon,.fa,.fab,.fas,.far) {
+	color: var(--nav-main);
+}
+
+#ltple-wrapper #sidebar.nav-compact .tabs-left > li.active > a > :is(.glyphicon,.fa,.fab,.fas,.far) {
+	color: inherit;
 }
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li > a > .badge {

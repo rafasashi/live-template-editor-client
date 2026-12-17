@@ -1577,7 +1577,7 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Compact sidebar with the links in the main color, see .nav-compact in client-ui.css
+	 * Compact sidebar with the main color as accent, see .nav-compact in client-ui.css
 	 */
 	public function get_sidebar_attributes(){
 		
