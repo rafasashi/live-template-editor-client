@@ -351,22 +351,18 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
         
     }
 
-    public function get_user_folder_rows($request) {
-		
-		$folder_rows = [];
+    /**
+     * Query of the folders of the current user stored with the media library
+     */
+     
+    public function get_user_folder_args($default_id){
         
-        $default_id = $this->get_media_library_id($this->parent->user);
-        
-        $post_type = get_post_type_object('folder');
-
-		if( $folders = get_posts(array(
+        return array(
 
             'post_type'         => 'folder',
             'post_status'       => array('publish'),
             'author'            => $this->parent->user->ID,
-            //'post__not_in'      => array($default_id),
             'parent'            => 0,
-            'posts_per_page'    => -1,
             'meta_query' => array(
                 'relation' => 'AND',
                 array(
@@ -388,25 +384,44 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                     'compare' => '!='
                 ),
             ),
+        );
+    }
+    
+    public function get_folder_status($folder_id){
+        
+        $access = get_post_meta($folder_id,'lfm_access',true);
+        
+        if( $access == 'anyone' ){
 
-        )) ) {
+            return 'Public';
+        }
+        elseif( $access == 'password' ){
+
+            return 'Protected';
+        }
+        
+        return 'Private';
+    }
+    
+    public function get_user_folder_rows($request) {
+		
+		$folder_rows = [];
+        
+        $default_id = $this->get_media_library_id($this->parent->user);
+        
+        $post_type = get_post_type_object('folder');
+
+		if( $folders = get_posts( array_merge($this->get_user_folder_args($default_id),array(
+            
+            'posts_per_page' => -1,
+            
+        )))){
 
 			foreach( $folders as $folder ){
 				
 				$alt_url = $this->parent->assets_url . 'images/default_item.png';
 
-                $access = $folder->ID == $default_id ? 'owner' : get_post_meta($folder->ID,'lfm_access',true);
-				
-                $status = 'Private';
-
-                if( $access == 'anyone' ){
-
-                    $status = 'Public';
-                }
-                elseif( $access == 'password' ){
-
-                    $status = 'Protected';
-                }
+                $status = $folder->ID == $default_id ? 'Private' : $this->get_folder_status($folder->ID);
 
                 $type = $folder->ID == $default_id ? 'Editor Contents' : 'File Sharing';
                 

@@ -196,6 +196,28 @@ class LTPLE_Client_Dashboard {
 				},
 			);
 			
+			// same condition as the link in the sidebar
+			
+			if( class_exists('LFM') ){
+				
+				$boxes['vaults'] = array(
+				
+					'title' 	=> 'Vaults',
+					'position'	=> 50,
+					'empty' 	=> 'No vaults yet',
+					'search' 	=> true,
+					'link' 		=> array(
+					
+						'url' 	=> $this->parent->urls->dashboard . '?list=folder',
+						'title' => 'View all',
+					),
+					'callback' 	=> function( $offset = 0, $search = '' ){
+						
+						return $this->get_vaults(10,$offset,$search);
+					},
+				);
+			}
+			
 			$boxes = apply_filters('ltple_dashboard_boxes',$boxes);
 		
 			uasort($boxes,function($a,$b){
@@ -1351,6 +1373,85 @@ class LTPLE_Client_Dashboard {
 		return array( 'html' => $saved_projects, 'next' => $feed['next'] );
 	}
 		
+	public function get_vaults( $number = 10, $offset = 0, $search = '' ){
+		
+		$vaults = '';
+		
+		$media = $this->parent->media;
+		
+		$default_id = $media->get_media_library_id($this->parent->user);
+		
+		if( empty($default_id) ){
+			
+			return $vaults;
+		}
+		
+		$feed = $this->get_feed_posts( array_merge($media->get_user_folder_args($default_id),array(
+		
+			'post__not_in' 	=> array($default_id), // the media library has its own link
+			'numberposts' 	=> $number,
+			'offset' 		=> $offset,
+			's' 			=> $search,
+			'search_columns' => array('post_title'),
+			'orderby' 		=> array( 'modified' => 'DESC', 'ID' => 'DESC' ),
+		)));
+		
+		$icons = array(
+		
+			'Private' 	=> 'fa-lock',
+			'Public' 	=> 'fa-globe',
+			'Protected' => 'fa-key',
+		);
+		
+		$color = $this->parent->settings->mainColor;
+		
+		foreach( $feed['posts'] as $post ){
+			
+			$url = esc_url( $media->get_folder_url($post,$default_id) );
+			
+			$status = $media->get_folder_status($post->ID);
+			
+			$vaults .= '<div class="media">';
+			
+				$vaults .= '<div class="media-left">';
+					
+					$vaults .= '<div class="media-object storage" style="width:50px;background:none;box-shadow:none;--storage-color:' . esc_attr($color) . ';">';
+						
+						// folder of the vaults page
+						
+						$vaults .= '<a href="' . $url . '" tabindex="-1" aria-hidden="true" style="display:block;padding:5px;">';
+						
+							$vaults .= '<svg viewBox="4 8 40 32" class="storage-icon">';
+							
+								$vaults .= '<path class="storage-icon-bg" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v8h40v-4c0-2.2-1.8-4-4-4z"/>';
+								$vaults .= '<path class="storage-icon-fg" d="M40 12H8c-2.2 0-4 1.8-4 4v20c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/>';
+							
+							$vaults .= '</svg>';
+						
+						$vaults .= '</a>';
+						
+					$vaults .= '</div>';
+					
+				$vaults .= '</div>';
+				
+				$vaults .= '<div class="media-body">';
+				
+					$vaults .= '<a href="' . $url . '">';
+						
+						$vaults .= esc_html( wp_trim_words(ucfirst($post->post_title),5,'...') );
+						
+						$vaults .= '<br><span class="label" style="color:' . $color . ';border:1px solid ' . $color . ';font-size:10px;"><i class="fas ' . $icons[$status] . '" aria-hidden="true"></i> ' . $status . '</span>';
+					
+					$vaults .= '</a>';
+				
+				$vaults .= '</div>';
+				
+			$vaults .= '</div>';
+		}
+		
+		return array( 'html' => $vaults, 'next' => $feed['next'] );
+	}
+	
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){
 			
 		$storage_count = $this->parent->layer->count_layers_by_storage();
