@@ -548,8 +548,8 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                 update_post_meta($identity_id, 'lfm_folder', $folder->ID);
 
                 update_post_meta($identity_id, 'lfm_password', $password);
-                
-                return true;
+
+                return $identity_id;
             }
         }
 
