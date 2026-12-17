@@ -170,9 +170,11 @@ echo'<div id="media_library" class="wrapper">';
 						
 						echo '<li role="presentation">';
 							
-                            if( $ltple->inWidget ){
-                            
-                                echo '<a href="'.$ltple->media->get_browser_url($ltple->user->ID).'" class="btn btn-success btn-sm" target="_blank">+ Upload</a>';
+                            if( $uploader = $this->get_uploader_settings() ){
+                                
+                                // same uploader as the file manager, see get_upload_script()
+                                
+                                echo '<button type="button" data-uploader="' . esc_attr(wp_json_encode($uploader)) . '" class="btn btn-success btn-sm">+ Upload</button>';
                             }
                             else{
                                     

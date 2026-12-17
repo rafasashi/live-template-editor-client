@@ -883,6 +883,18 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.05) inset, 0px 0px 7px rgba(82, 168, 236, 0.6)!important;
 			}
 			
+			/* dialog of the uploader */
+			
+			.uppy-Root .uppy-Dashboard-browse {
+				
+				color: ' . ( !empty($this->parent->settings->mainColor) ? $this->parent->settings->mainColor : '#1269cf' ) . ';
+			}
+			
+			.uppy-Dashboard--modal {
+				
+				z-index: 1056;
+			}
+			
 			#previewWrapper {
 				
 				margin: 10px;
@@ -1073,6 +1085,172 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 		return $script;
 	}
 	
+	/**
+	 * Dialog to upload images, with Uppy from the file manager. It is loaded on the first click
+	 */
+	public function get_upload_script(){
+		
+		return <<<'JS'
+;(function($){
+	
+	var uppy = null;
+	
+	function load_uploader(assets){
+		
+		var style = $('<link rel="stylesheet">').attr('href',assets + 'css/uppy.css').appendTo('head');
+		
+		return new Promise(function(resolve,reject){
+			
+			var script = document.createElement('script');
+			
+			script.src = assets + 'js/uppy.min.js';
+			
+			script.onload = resolve;
+			
+			script.onerror = function(){
+				
+				style.remove();
+				
+				reject();
+			};
+			
+			document.head.appendChild(script);
+		});
+	}
+	
+	function is_success(response){
+		
+		try{ return !!JSON.parse(response).success; } catch(e){ return false; }
+	}
+	
+	function get_uploader(settings){
+		
+		var uploader = new Uppy.Uppy({
+			
+			autoProceed : true,
+			restrictions : {
+				
+				maxFileSize : settings.max_size || null,
+				allowedFileTypes : settings.types.map(function(type){ return '.' + type; })
+			}
+			
+		}).use(Uppy.Dashboard,{
+			
+			closeModalOnClickOutside : true,
+			animateOpenClose : false,
+			proudlyDisplayPoweredByUppy : false,
+			showProgressDetails : true,
+			locale : {
+				
+				strings : {
+					
+					dropPasteFiles : 'Drop images here or %{browseFiles}',
+					browseFiles : 'select them'
+				}
+			}
+		});
+		
+		if( settings.protocol === 's3-multipart' ){
+			
+			uploader.use(Uppy.AwsS3Multipart,{ companionUrl : settings.endpoint });
+		}
+		else{
+			
+			uploader.use(Uppy.XHRUpload,{
+				
+				endpoint : settings.endpoint,
+				validateStatus : function(status,response){ return is_success(response); },
+				getResponseError : function(response){
+					
+					try{ return new Error(JSON.parse(response).error); } catch(e){ return new Error('Upload failed'); }
+				}
+			});
+		}
+		
+		uploader.on('complete',function(result){
+			
+			if( !result.successful.length ) return;
+			
+			$('.table').bootstrapTable('refresh');
+			
+			// the errors stay in the dialog
+			
+			if( !result.failed.length ){
+				
+				var dashboard = uploader.getPlugin('Dashboard');
+				
+				if( dashboard.isModalOpen() ) dashboard.closeModal();
+				
+				uploader.cancelAll();
+			}
+		
+		}).on('dashboard:modal-closed',function(){
+			
+			// an upload in progress goes on
+			
+			var in_progress = uploader.getFiles().some(function(file){
+				
+				return file.progress && file.progress.uploadStarted && !file.progress.uploadComplete && !file.error;
+			});
+			
+			if( !in_progress ) uploader.cancelAll();
+		});
+		
+		return uploader;
+	}
+	
+	function open_uploader(settings){
+		
+		uppy = uppy || get_uploader(settings);
+		
+		// in the folder of the filter
+		
+		var folder = decodeURIComponent($('#media-folder').val() || '');
+		
+		uppy.setMeta({ dir : folder });
+		
+		var note = settings.types.join(', ').toUpperCase();
+		
+		if( settings.max_size ) note += ' up to ' + Math.round(settings.max_size / 100000) / 10 + ' MB';
+		
+		if( folder ) note += ', in the folder ' + folder;
+		
+		uppy.getPlugin('Dashboard').setOptions({ note : note });
+		
+		uppy.getPlugin('Dashboard').openModal();
+	}
+	
+	$(document).on('click','[data-uploader]',function(){
+		
+		var $button = $(this), settings = $button.data('uploader');
+		
+		if( window.Uppy ){
+			
+			open_uploader(settings);
+			
+			return;
+		}
+		
+		$button.prop('disabled',true);
+		
+		load_uploader(settings.assets).then(function(){
+			
+			open_uploader(settings);
+		
+		}).catch(function(){
+			
+			alert('The uploader could not be loaded, please try again.');
+		
+		}).then(function(){
+			
+			$button.prop('disabled',false);
+		});
+	});
+
+})(jQuery);
+JS;
+	}
+	
 	public function enqueue_styles () {
 		
 		if( strpos($this->parent->urls->current, $this->parent->urls->media ) === 0 ){
@@ -1092,6 +1270,8 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 			wp_enqueue_script( $this->parent->_token . '-media' );
 		
 			wp_add_inline_script( $this->parent->_token . '-media', $this->get_script());
+			
+			wp_add_inline_script( $this->parent->_token . '-media', $this->get_upload_script());
 		}
 	}
 	
@@ -1440,6 +1620,61 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 	}
 
 	/**
+	 * Images listed in the media library
+	 */
+	public function get_library_types(){
+		
+		return array('jpg','jpeg','png','gif','webp','bmp');
+	}
+	
+	/**
+	 * Settings of the uploader of the file manager for the media library of the current user,
+	 * the same as the ones of Local_File_Manager::init_conf(). Returns false without file manager
+	 */
+	public function get_uploader_settings(){
+		
+		$user = $this->parent->user;
+		
+		if( empty($user->ID) || !class_exists('LFM') || !function_exists('local_file_manager') ){
+			
+			return false;
+		}
+		
+		$folder = get_post( (int) $this->get_media_library_id($user->ID) );
+		
+		if( empty($folder->ID) || $folder->post_type != 'folder' || intval($folder->post_author) != $user->ID ){
+			
+			return false;
+		}
+		
+		$user = get_user_by('id',$user->ID);
+		
+		// only the images displayed in the list
+		
+		$types = array_intersect(apply_filters('lfm_upload_allowed_file_types',array('jpeg','jpg','png','gif','bmp','svg'),$user,$folder),$this->get_library_types());
+		
+		$protocol = apply_filters('lfm_upload_protocol','http');
+		
+		$sizes = array( apply_filters('lfm_upload_max_filesize',8,$user) * 1000000 );
+		
+		if( $protocol == 'http' ){
+			
+			$sizes[] = wp_max_upload_size();
+		}
+		
+		$sizes = array_filter($sizes);
+		
+		return array(
+		
+			'assets' 	=> parse_url(local_file_manager()->assets_url,PHP_URL_PATH),
+			'endpoint' 	=> '/' . rest_get_url_prefix() . '/local-file-manager/v1/' . $folder->ID . '/upload',
+			'protocol' 	=> $protocol,
+			'types' 	=> array_values($types),
+			'max_size' 	=> !empty($sizes) ? (int) min($sizes) : 0,
+		);
+	}
+	
+	/**
 	 * Folders at the root of the media library of a user
 	 */
 	public function get_library_folders($user_id){
@@ -1528,7 +1763,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                     }
                 }
 
-                $types = array('jpg','jpeg','png','gif','webp','bmp');
+                $types = $this->get_library_types();
                 
                 $images = array_filter($files, function($file) use ($types) {
                     
