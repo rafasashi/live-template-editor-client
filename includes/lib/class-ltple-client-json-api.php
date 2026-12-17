@@ -511,6 +511,7 @@ class LTPLE_Client_Json_API {
 			$script .=  "
 
 			var tableLoading 	= false;
+			var tableXhr 		= null;
 			var tableMargin		= 300;
 			var tableUrl 		= '" . $url['scheme'] . "://" . $url['host'] . $url['path'] . "';
 			var tableData		= " . $json . ";
@@ -519,7 +520,7 @@ class LTPLE_Client_Json_API {
 				
 				tableLoading = true;
 				
-				$.ajax({
+				tableXhr = $.ajax({
 					
 					type 		: 'GET',
 					url  		: tableUrl,
@@ -600,6 +601,10 @@ class LTPLE_Client_Json_API {
 				});
 				
 				$('#".$tableId."').on('refresh.bs.table',function(e){
+					
+					// items of the previous search or filter
+					
+					if( tableXhr ) tableXhr.abort();
 					
 					$('#".$tableId." tbody').empty();
 					

@@ -929,6 +929,8 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				if( typeof $previewItem == typeof undefined ){
 					
 					$previewItem = $(".table .panel:first");
+					
+					if( !$previewItem.length ) return;
 				}
 				
 				if( typeof $previewItem != typeof undefined ){
@@ -1060,13 +1062,9 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				
 				$(".table").on("refresh.bs.table", function(e) {
 					
-					set_table_media();
-					set_image_preview();
+					// added again with the new items, if any
 					
-					$(".table .panel").on("click",function(){
-						
-						set_image_preview($(this));
-					});
+					$("#previewContainer").remove();
 				});
 			});	
 		
@@ -1441,6 +1439,59 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 		return $default_images;
 	}
 
+	/**
+	 * Folders at the root of the media library of a user
+	 */
+	public function get_library_folders($user_id){
+		
+		$folders = [];
+		
+		$folder_id = class_exists('LFM') ? (int) get_user_meta($user_id,'lfm_default_id',true) : 0;
+		
+		if( $folder_id > 0 ){
+			
+			$folder = $this->get_folder_info($folder_id);
+			
+			if( !empty($folder['path']) ){
+				
+				foreach( (array) LFM::glob(trailingslashit($folder['root'] . $folder['path']) . '*',true) as $dir ){
+					
+					$name = LFM::basename($dir);
+					
+					// reserved by the file manager
+					
+					if( $name !== '' && strpos($name,'_files') !== 0 ){
+						
+						$folders[] = $name;
+					}
+				}
+				
+				natcasesort($folders);
+			}
+		}
+		
+		return array_values($folders);
+	}
+	
+	/**
+	 * Folder selected in the filter of the uploaded images, encoded in the form
+	 */
+	public function get_filtered_folder(){
+		
+		if( empty($_GET['filter']) || !is_string($_GET['filter']) ){
+			
+			return '';
+		}
+		
+		parse_str(wp_unslash($_GET['filter']),$filter);
+		
+		$folder = !empty($filter['media-folder']) && is_string($filter['media-folder']) ? rawurldecode($filter['media-folder']) : '';
+		
+		// name of a folder, never a path out of the library
+		
+		return preg_match('#[/\\\\\x00*?]|^\.+$#',$folder) ? '' : $folder;
+	}
+	
 	public function get_uploaded_images($rest = NULL){
             
         // Get user images
@@ -1463,7 +1514,19 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                 
                 $path = trailingslashit($folder['root'] . $folder['path']); 
 
-                $files = LFM::glob($path.'*',false,'date_desc');
+                $subfolder = $this->get_filtered_folder();
+                
+                $files = (array) LFM::glob($path . ( $subfolder !== '' ? $subfolder . '/' : '' ) . '*',false,'date_desc');
+                
+                if( $subfolder === '' && !LFM::has_proto($path) ){
+                    
+                    // local files are not listed recursively
+                    
+                    foreach( $this->get_library_folders($user_id) as $name ){
+                        
+                        $files = array_merge($files,(array) LFM::glob($path . $name . '/*',false,'date_desc'));
+                    }
+                }
 
                 $types = array('jpg','jpeg','png','gif','webp','bmp');
                 
