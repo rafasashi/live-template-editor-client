@@ -13,15 +13,23 @@ echo'<div id="media_library" class="wrapper">';
 		echo'<ul class="nav nav-tabs tabs-left">';
 
 			echo'<li class="gallery_type_title gallery_head">Account Settings</li>';
-		
+			
+			echo'<li class="gallery_type_title">Billing</li>';
+			
 			echo'<li'.( $currentTab == 'billing-info' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=billing-info"><span class="fas fa-credit-card"></span> Billing Info</a></li>';
 			
 			echo'<li'.( $currentTab == 'plan-details' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=plan-details"><span class="fas fa-list-alt"></span> Plan Details</a></li>';
 			
 			if( !empty( $notifications ) ){
 			
+				echo'<li class="gallery_type_title">Preferences</li>';
+				
 				echo'<li'.( $currentTab == 'email-notifications' ? ' class="active"' : '' ).'><a href="'.$ltple->urls->account . '?tab=email-notifications"><span class="fas fa-bell"></span> Email Notifications</a></li>';
 			}
+			
+			// permissions, api tokens...
+			
+			echo'<li class="gallery_type_title">Access &amp; Security</li>';
 			
 			do_action('ltple_account_settings_sidebar',$currentTab);
 
