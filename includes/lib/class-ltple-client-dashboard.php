@@ -44,6 +44,13 @@ class LTPLE_Client_Dashboard {
 					'permission_callback' => '__return_true',
 				));
 				
+				register_rest_route( 'ltple-dashboard/v1', '/widget/(?P<id>[a-z0-9_-]+)/', array(
+					
+					'methods' 	=> 'GET',
+					'callback' 	=> array($this,'get_widget_data'),
+					'permission_callback' => '__return_true',
+				));
+				
 				if( $this->parent->settings->is_enabled('analytics') ){
 					
 					register_rest_route( 'ltple-dashboard/v1', '/analytics/', array(
@@ -112,44 +119,47 @@ class LTPLE_Client_Dashboard {
 				);
 			}
 			
-			if( $articles = $this->get_recent_posts( array(
-
-				'post_type' 	=> array('post','docs'),
-				'numberposts' 	=> 10,
-						
-			))){
-				
-				$boxes['last_articles'] = array(
-				
-					'title' 	=> 'Articles & Docs',
-					'position'	=> 10,
-					'content' 	=> $articles,
-				);
-			}
+			// boxes with a callback are loaded after the page, see get_widget_data()
 			
-			if( $templates = $this->get_new_templates(10) ){
-				
-				$boxes['new_templates'] = array(
-				
-					'title' 	=> 'New Resources',
-					'position'	=> 20,
-					'content' 	=> $templates,
-				);
-			}
+			$boxes['last_articles'] = array(
 			
-			if( $projects = $this->get_saved_projects(20) ){
-				
-				$boxes['saved_projects'] = array(
-				
-					'title' 	=> 'Saved Projects',
-					'position'	=> !empty($metrics) ? 2 : 30,
-					'content' 	=> $projects,
-				);
-			}			
+				'title' 	=> 'Articles & Docs',
+				'position'	=> 10,
+				'empty' 	=> 'No articles yet',
+				'callback' 	=> function(){
+					
+					return $this->get_recent_posts( array(
+					
+						'post_type' 	=> array('post','docs'),
+						'numberposts' 	=> 10,
+					));
+				},
+			);
+			
+			$boxes['new_templates'] = array(
+			
+				'title' 	=> 'New Resources',
+				'position'	=> 20,
+				'empty' 	=> 'No resources yet',
+				'callback' 	=> function(){
+					
+					return $this->get_new_templates(10);
+				},
+			);
+			
+			$boxes['saved_projects'] = array(
+			
+				'title' 	=> 'Saved Projects',
+				'position'	=> !empty($metrics) ? 2 : 30,
+				'callback' 	=> function(){
+					
+					return $this->get_saved_projects(20);
+				},
+			);
 			
 			$boxes = apply_filters('ltple_dashboard_boxes',$boxes);
 		
-			usort($boxes,function($a,$b){
+			uasort($boxes,function($a,$b){
 				
 				return $a['position'] - $b['position'];
 			});
@@ -158,6 +168,49 @@ class LTPLE_Client_Dashboard {
 		}
 		
 		return $this->all_boxes;
+	}
+	
+	/**
+	 * Content of a single dashboard box
+	 */
+	 
+	public function get_widget_data( $rest ){
+		
+		if( empty($this->parent->user->ID) ){
+			
+			return new WP_Error('user_not_found','User not found',array('status'=>401));
+		}
+		
+		$boxes = $this->get_all_boxes();
+		
+		$id = $rest['id'];
+		
+		if( empty($boxes[$id]['callback']) ){
+			
+			return new WP_Error('widget_not_found','Widget not found',array('status'=>404));
+		}
+		
+		$content = call_user_func($boxes[$id]['callback']);
+		
+		if( empty($content) ){
+			
+			$content = '<i style="color:#bbb;">' . ( !empty($boxes[$id]['empty']) ? $boxes[$id]['empty'] : 'Nothing to display yet' ) . '</i>';
+		}
+		
+		return array( 'html' => $content );
+	}
+	
+	public function enqueue_widgets_script(){
+		
+		wp_register_script( $this->parent->_token . '-dashboard', esc_url( $this->parent->assets_url ) . 'js/dashboard.js', array('jquery'), $this->parent->_version, true );
+		
+		wp_localize_script( $this->parent->_token . '-dashboard', 'ltpleDashboard', array(
+		
+			'url' 	=> $this->parent->urls->api . 'ltple-dashboard/v1/widget/',
+			'nonce' => wp_create_nonce('wp_rest'),
+		));
+		
+		wp_enqueue_script( $this->parent->_token . '-dashboard' );
 	}
 	
 	public function get_active_metrics(){
@@ -658,10 +711,11 @@ class LTPLE_Client_Dashboard {
 		return ob_get_clean();
 	}
 	
-	public function get_widget_box($box){
+	public function get_widget_box( $box, $id = '' ){
 		
 		$title 		= !empty($box['title']) ? $box['title'] : false;
-		$content 	= $box['content'];
+		$content 	= !empty($box['content']) ? $box['content'] : '';
+		$is_async 	= !empty($id) && !empty($box['callback']);
 		$class		= !empty($box['class']) ? $box['class'] : 'col-xs-12 col-sm-12 col-md-4';
 		
 		$widget_box = '';
@@ -675,9 +729,13 @@ class LTPLE_Client_Dashboard {
 					$widget_box .= '<h4 style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">'.$title.'</h4>';				
 				}
 				
-				$widget_box .= '<div class="panel-body" style="padding:0 !important;height:'.( !empty($title) ? 250 : 288 ).'px !important;overflow-x:hidden !important;overflow-y:auto !important;">';
+				$widget_box .= '<div class="panel-body"' . ( $is_async ? ' data-widget="' . esc_attr($id) . '" aria-busy="true"' : '' ) . ' style="padding:0 !important;height:'.( !empty($title) ? 250 : 288 ).'px !important;overflow-x:hidden !important;overflow-y:auto !important;">';
 					
-					if(!empty($content)){
+					if( $is_async ){
+						
+						$widget_box .= '<div style="height:100%;background:url(' . $this->parent->assets_url . '/loader.gif) center center no-repeat;"></div>';
+					}
+					elseif(!empty($content)){
 					
 						$widget_box .= $content;
 					}

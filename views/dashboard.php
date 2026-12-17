@@ -26,11 +26,13 @@ echo'<div id="media_library" class="wrapper">';
 			
 			$boxes = $this->get_all_boxes();
 			
+			$this->enqueue_widgets_script();
+			
 			echo'<div id="dashboard" class="tab-content gutter-20" style="padding:10px 5px;display:inline-block;width:100%;">';
 				
-				foreach( $boxes as $box ){
+				foreach( $boxes as $id => $box ){
 					
-					echo $this->get_widget_box($box);
+					echo $this->get_widget_box($box,$id);
 				}
 
 			echo'</div>';
