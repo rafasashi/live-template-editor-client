@@ -445,7 +445,7 @@ class LTPLE_Client_Dashboard {
 	 * The type is the one of the default layer, same as the label in get_saved_projects()
 	 */
 	 
-	private function get_project_types(){
+	public function get_project_types(){
 		
 		global $wpdb;
 		
@@ -480,7 +480,7 @@ class LTPLE_Client_Dashboard {
 				
 				if( !isset($types[$id]) ){
 					
-					$types[$id] = array( 'name' => $type->name, 'ids' => array() );
+					$types[$id] = array( 'name' => $type->name, 'output' => !empty($type->output) ? $type->output : '', 'ids' => array() );
 				}
 				
 				$types[$id]['ids'][] = intval($row->ID);
