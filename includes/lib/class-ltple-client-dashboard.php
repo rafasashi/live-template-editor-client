@@ -998,12 +998,9 @@ class LTPLE_Client_Dashboard {
 					
 					$widget_box .= '<h4' . ( !empty($handle) ? ' class="dashboard-handle"' : '' ) . ' style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
 						
-						$widget_box .= $handle . $title;
+						// replaced by the name of the selected filter, see dashboard.js
 						
-						if( $has_filters ){
-							
-							$widget_box .= '<span class="widget-filter-name"></span>';
-						}
+						$widget_box .= $handle . ( $has_filters ? '<span class="widget-name">' . $title . '</span>' : $title );
 						
 						if( $is_async ){
 							

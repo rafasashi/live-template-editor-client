@@ -158,16 +158,13 @@
 	padding: 6px 12px;
 }
 
-.dashboard-panel .widget-filter-name{
+.dashboard-panel .widget-name{
 	display: inline-block;
-	max-width: 110px;
-	margin-left: 8px;
+	max-width: calc(100% - 100px);
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	vertical-align: bottom;
-	color: #333;
-	text-transform: none;
 }
 
 .dashboard-panel .widget-filter-open.active{

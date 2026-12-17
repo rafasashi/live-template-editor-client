@@ -220,6 +220,8 @@
 			
 			var $filter = $header.find('.widget-filter-open'), $menu = $header.find('.widget-filters'), filters = null;
 			
+			var $name = $header.find('.widget-name'), name = $name.text();
+			
 			function closeMenu(){
 				
 				$menu.hide();
@@ -248,7 +250,9 @@
 						
 						$filter.toggleClass('active',filter !== '');
 						
-						$header.find('.widget-filter-name').text(filter !== '' ? item.name : '').attr('title',item.name);
+						// the filter takes the place of the widget name
+						
+						$name.text(filter !== '' ? item.name : name).attr('title',filter !== '' ? name + ': ' + item.name : null);
 						
 						reload();
 						
