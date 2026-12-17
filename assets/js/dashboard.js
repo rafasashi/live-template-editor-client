@@ -399,6 +399,40 @@
 			});
 		});
 		
+		// links opening a page in a modal, the same as LTPLE_Client_Object::get_modal()
+		
+		$('#dashboard').on('click','[data-modal-url]',function(e){
+			
+			// new tab
+			
+			if( e.ctrlKey || e.metaKey || e.shiftKey ){
+				
+				return;
+			}
+			
+			e.preventDefault();
+			
+			var $link = $(this);
+			
+			var $modal = $('<div class="modal fade" tabindex="-1" role="dialog"><div class="modal-dialog modal-full" role="document"><div class="modal-content"><div class="modal-header"><h4 class="modal-title text-left"></h4><button type="button" class="close m-0 p-0" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div><iframe style="width:100%;position:relative;bottom:0;border:0;height:calc( 100vh - 50px);overflow:hidden;"></iframe></div></div></div>');
+			
+			$modal.find('.modal-title').text( $link.data('modal-title') || '' );
+			
+			$modal.find('iframe').attr({ 'data-src' : $link.data('modal-url'), title : $link.data('modal-title') || '' });
+			
+			$modal.appendTo('body');
+			
+			$(document).trigger('ltple:modals');
+			
+			// loaded again the next time, with the new messages
+			
+			$modal.on('hidden.bs.modal',function(){
+				
+				$modal.remove();
+				
+			}).modal('show');
+		});
+		
 		// items opening a dialog of the page, they stay links without it
 		
 		$('#dashboard').on('click','[data-dialog]',function(e){

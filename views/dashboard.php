@@ -37,7 +37,7 @@ echo'<div id="media_library" class="wrapper">';
 
 			echo'</div>';
 			
-			// dialog of the last item of the vaults widget, see dashboard.js
+			// dialog of the first item of the vaults widget, see dashboard.js
 			
 			$media_library_id = isset($boxes['vaults']) ? intval(get_user_meta($ltple->user->ID,'lfm_default_id',true)) : 0;
 			

@@ -1505,6 +1505,31 @@ class LTPLE_Client_Dashboard {
 		
 		$svg .= '</svg>';
 		
+		if( $offset == 0 && $search === '' ){
+			
+			// the link is replaced by the dialog when it is in the page, see dashboard.js
+			
+			$vaults .= '<a class="media widget-new" href="' . esc_url($this->parent->urls->dashboard . '?list=folder') . '" data-dialog="#quickStartStorage">';
+			
+				$vaults .= '<div class="media-left">';
+				
+					$vaults .= '<div class="media-object storage storage-new" style="width:50px;padding:5px;background:none;box-shadow:none;--storage-color:' . esc_attr($color) . ';">';
+					
+						$vaults .= $svg . '<i class="fas fa-plus storage-key" aria-hidden="true" style="font-size:16px;"></i>';
+					
+					$vaults .= '</div>';
+				
+				$vaults .= '</div>';
+				
+				$vaults .= '<div class="media-body">';
+				
+					$vaults .= 'New vault<br><small>Share your files behind a password</small>';
+				
+				$vaults .= '</div>';
+			
+			$vaults .= '</a>';
+		}
+		
 		foreach( $feed['posts'] as $post ){
 			
 			$url = esc_url( $media->get_folder_url($post,$default_id) );
@@ -1546,31 +1571,6 @@ class LTPLE_Client_Dashboard {
 				));
 				
 			$vaults .= '</div>';
-		}
-		
-		if( empty($feed['next']) && $search === '' ){
-			
-			// the link is replaced by the dialog when it is in the page, see dashboard.js
-			
-			$vaults .= '<a class="media widget-new" href="' . esc_url($this->parent->urls->dashboard . '?list=folder') . '" data-dialog="#quickStartStorage">';
-			
-				$vaults .= '<div class="media-left">';
-				
-					$vaults .= '<div class="media-object storage storage-new" style="width:50px;padding:5px;background:none;box-shadow:none;--storage-color:' . esc_attr($color) . ';">';
-					
-						$vaults .= $svg . '<i class="fas fa-plus storage-key" aria-hidden="true" style="font-size:16px;"></i>';
-					
-					$vaults .= '</div>';
-				
-				$vaults .= '</div>';
-				
-				$vaults .= '<div class="media-body">';
-				
-					$vaults .= 'New vault<br><small>Share your files behind a password</small>';
-				
-				$vaults .= '</div>';
-			
-			$vaults .= '</a>';
 		}
 		
 		return array( 'html' => $vaults, 'next' => $feed['next'] );
