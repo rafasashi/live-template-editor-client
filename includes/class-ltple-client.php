@@ -488,7 +488,7 @@ class LTPLE_Client {
 		
         add_action('ltple_show_theme_footer', function($show){
            
-           if( $this->inWidget || $this->urls->current_url_in('editor') || $this->urls->current_url_in('media') ){
+           if( $this->inWidget || $this->urls->current_url_in('editor') || $this->urls->current_url_in('media') || $this->urls->current_url_in('dashboard') ){
                
                 $show = false;
            }

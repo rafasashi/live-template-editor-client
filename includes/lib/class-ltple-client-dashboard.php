@@ -1577,33 +1577,44 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Compact sidebar over the main color, see .nav-compact in client-ui.css
+	 * Compact sidebar with the colors of the theme, the same look as the one of the inbox
 	 */
 	public function get_sidebar_attributes(){
 		
-		$main = !empty($this->parent->settings->mainColor) ? trim($this->parent->settings->mainColor) : '';
+		$settings = $this->parent->settings;
 		
-		if( !preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i',$main) ){
+		$is_color = '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i';
+		
+		$background = !empty($settings->navbarColor) ? trim($settings->navbarColor) : '';
+		
+		if( !preg_match($is_color,$background) ){
 			
-			$main = '#2c3e50';
+			$background = '#2c3e50';
 		}
 		
-		// light text, unless the main color is too light for it
+		$main = !empty($settings->mainColor) ? trim($settings->mainColor) : '';
 		
-		$hex = ltrim($main,'#');
+		if( !preg_match($is_color,$main) ){
+			
+			$main = '#333';
+		}
+		
+		// text readable over the background
+		
+		$hex = ltrim($background,'#');
 		
 		if( strlen($hex) == 3 ){
 			
 			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
 		}
 		
-		$is_dark = ( hexdec(substr($hex,0,2)) * 299 + hexdec(substr($hex,2,2)) * 587 + hexdec(substr($hex,4,2)) * 114 ) / 1000 < 170;
+		$is_dark = ( hexdec(substr($hex,0,2)) * 299 + hexdec(substr($hex,2,2)) * 587 + hexdec(substr($hex,4,2)) * 114 ) / 1000 < 150;
 		
-		$style = '--nav-main:' . $main . ';';
-		$style .= '--nav-color:' . ( $is_dark ? '#fff' : '#333' ) . ';';
-		$style .= '--nav-active:' . ( $is_dark ? $main : '#333' ) . ';';
-		$style .= '--nav-hover:' . ( $is_dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.07)' ) . ';';
-		$style .= '--nav-line:' . ( $is_dark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.25)' ) . ';';
+		$style = '--nav-background:' . $background . ';';
+		$style .= '--nav-main:' . $main . ';';
+		$style .= '--nav-color:' . ( $is_dark ? '#e9edf0' : '#333' ) . ';';
+		$style .= '--nav-hover:' . ( $is_dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.07)' ) . ';';
+		$style .= '--nav-line:' . ( $is_dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)' ) . ';';
 		
 		return ' class="nav-compact" style="' . esc_attr($style) . '"';
 	}

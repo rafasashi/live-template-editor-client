@@ -369,8 +369,8 @@
     }
 }
 
-/* compact sidebar of the dashboard, the same layout as the one of the inbox. The colors come
-   from LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
+/* compact sidebar of the dashboard, the same look as the one of the inbox. The colors come from
+   LTPLE_Client_Dashboard::get_sidebar_attributes(). !important: over the styles of LTPLE_Client */
 
 #ltple-wrapper .wrapper:has(> .nav-compact) {
 	overflow: visible !important;
@@ -388,7 +388,7 @@
 	overflow-y: auto;
 	scrollbar-width: thin;
 	transition: margin .3s !important;
-	background: var(--nav-main) !important;
+	background: var(--nav-background) !important;
 	color: var(--nav-color);
 }
 
@@ -515,7 +515,7 @@
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > li.active > a {
 	background: #fff !important;
-	color: var(--nav-active) !important;
+	color: var(--nav-main) !important;
 }
 
 #ltple-wrapper #sidebar.nav-compact .nav-find i,
