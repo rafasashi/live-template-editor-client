@@ -53,18 +53,22 @@
 	line-height:22px;
 }
 
-.dashboard-panel .dashboard-handle, .dashboard-panel .dashboard-box .bs-callout-primary{
+.dashboard-panel .dashboard-grip{
+	display: inline-block;
+	margin: -6px 4px -6px -6px;
+	padding: 6px;
 	cursor: move;
 	touch-action: none;
 	user-select: none;
+	-webkit-user-select: none;
 }
 
-.dashboard-panel .dashboard-handle .fa-grip-vertical{
-	margin-right: 8px;
+.dashboard-panel .dashboard-grip .fa-grip-vertical{
+	margin: 0;
 	color: #ccc;
 }
 
-.dashboard-panel .dashboard-handle:hover .fa-grip-vertical{
+.dashboard-panel .dashboard-grip:hover .fa-grip-vertical{
 	color: #888;
 }
 
@@ -252,7 +256,7 @@
 	z-index: 1;
 }
 
-.dashboard-panel .dashboard-handle-corner .fa-grip-vertical{
+.dashboard-panel .dashboard-handle-corner .dashboard-grip{
 	margin: 0;
 }
 

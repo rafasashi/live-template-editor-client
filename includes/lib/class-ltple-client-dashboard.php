@@ -1065,11 +1065,11 @@ class LTPLE_Client_Dashboard {
 			
 			$widget_box .= '<div class="panel panel-default" style="padding:8px;margin-bottom:8px;position:relative;">';
 				
-				$handle = !empty($id) ? '<i class="fas fa-grip-vertical" title="Drag to move" aria-hidden="true"></i>' : '';
+				// dragged by this icon only: the rest of the box scrolls the page on a phone, see dashboard.js
 				
-				// the boxes with a callout are dragged by it, see dashboard.js
+				$handle = !empty($id) ? '<span class="dashboard-grip" title="Drag to move" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>' : '';
 				
-				if( !empty($handle) && empty($title) && strpos($content,'bs-callout-primary') === false ){
+				if( !empty($handle) && empty($title) ){
 					
 					$widget_box .= '<span class="dashboard-handle dashboard-handle-corner">' . $handle . '</span>';
 				}
@@ -1083,7 +1083,7 @@ class LTPLE_Client_Dashboard {
 					
 					$widget_box .= '<div class="widget-header">';
 					
-					$widget_box .= '<h4' . ( !empty($handle) ? ' class="dashboard-handle"' : '' ) . ' style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
+					$widget_box .= '<h4 style="border-bottom:1px solid #eee;padding:5px 0 10px 0;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;">';
 						
 						// replaced by the name of the selected filter, see dashboard.js
 						
