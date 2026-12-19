@@ -1922,6 +1922,13 @@ class LTPLE_Client_Profile {
 	
 		$sidebar .= '<li class="gallery_type_title gallery_head"><a href="'.$this->parent->urls->dashboard . '"><span class="fas fa-angle-double-left"></span> Web Settings</a></li>';
 		
+		// the same search of a page as in the dashboard
+		
+		if( method_exists($this->parent->dashboard,'get_find_page') ){
+			
+			$sidebar .= $this->parent->dashboard->get_find_page();
+		}
+		
 		$sidebar .= '<li class="gallery_type_title">Profile</li>';
 
 		$sidebar .= '<li'.( $currentTab == 'general-info' ? ' class="active"' : '' ).'><a href="'.$this->parent->urls->profile . '"><span class="fa fa-user-circle"></span> General Info</a></li>';

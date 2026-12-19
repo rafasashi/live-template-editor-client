@@ -1986,6 +1986,19 @@ class LTPLE_Client_Dashboard {
 		return $best;
 	}
 	
+	/**
+	 * Search of a page at the top of a compact sidebar: the dashboard and the web settings, see set_compact_sidebar() in client-ui.js
+	 */
+	
+	public function get_find_page(){
+		
+		$html = '<li class="nav-find"><label><i class="fas fa-search" aria-hidden="true"></i><input type="search" maxlength="100" autocomplete="off" placeholder="Find a page..." aria-label="Find a page" data-url="' . esc_url($this->parent->urls->api . 'ltple-dashboard/v1/search/') . '" data-nonce="' . wp_create_nonce('wp_rest') . '"></label></li>';
+		
+		$html .= '<li class="nav-not-found" role="status" hidden>No results found</li>';
+		
+		return $html;
+	}
+	
 	public function get_sidebar( $sidebar, $currentTab = 'home', $output = '' ){
 			
 		$storage_count = $this->parent->layer->count_layers_by_storage();
@@ -1996,8 +2009,6 @@ class LTPLE_Client_Dashboard {
 		
 		$manage_section .= '<li'.( $currentTab == 'home' ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '"><span class="glyphicon glyphicon-dashboard"></span> Overview</a></li>';
 		
-		$manage_section .= '<li><a href="' . $this->parent->urls->profile . $this->parent->user->profile .'"><span class="fa fa-user-cog"></span> Profile Settings</a></li>';
-
         if( class_exists('LFM') ){
 
             $manage_section .= '<li><a href="' . $this->parent->urls->media .'user-images/"><span class="fas fa-icons"></span> Media Library</a></li>';
@@ -2016,11 +2027,7 @@ class LTPLE_Client_Dashboard {
 			
 			$sidebar .= '<li class="gallery_type_title gallery_head">Dashboard</li>';
 			
-			// see set_compact_sidebar() in client-ui.js
-			
-			$sidebar .= '<li class="nav-find"><label><i class="fas fa-search" aria-hidden="true"></i><input type="search" maxlength="100" autocomplete="off" placeholder="Find a page..." aria-label="Find a page" data-url="' . esc_url($this->parent->urls->api . 'ltple-dashboard/v1/search/') . '" data-nonce="' . wp_create_nonce('wp_rest') . '"></label></li>';
-			
-			$sidebar .= '<li class="nav-not-found" role="status" hidden>No results found</li>';
+			$sidebar .= $this->get_find_page();
 			
 			$sidebar .= $manage_section;
 		}
