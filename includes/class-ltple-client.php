@@ -1445,9 +1445,19 @@ class LTPLE_Client {
 		
 		$class = $this->inWidget ? 'hidden-lg' : '';
 		
-		$button = '<button class="'.$class.'" type="button" id="sidebarCollapse">';
+		// the same as the one of the file manager: the menu, then a back arrow while the sidebar is open, see set_sidebar() in client-ui.js
+		
+		$color = !empty($this->settings->mainColor) && preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i',trim($this->settings->mainColor)) ? trim($this->settings->mainColor) : '#2c3e50';
+		
+		$button = '<button class="'.$class.'" type="button" id="sidebarCollapse" title="Menu" aria-label="Show or hide the menu" aria-expanded="true" style="--toggle-color:' . esc_attr($color) . ';">';
 				
-			$button .='<i class="glyphicon glyphicon-align-left"></i>';
+			$button .= '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">';
+			
+				$button .= '<path class="toggle-menu" d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/>';
+				
+				$button .= '<path class="toggle-back" d="M5,13L9,17L7.6,18.42L1.18,12L7.6,5.58L9,7L5,11H21V13H5M21,6V8H11V6H21M21,16V18H11V16H21Z"/>';
+			
+			$button .= '</svg>';
 			
 		$button .='</button>';
 		

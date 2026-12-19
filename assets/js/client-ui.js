@@ -280,10 +280,23 @@ if( typeof window.editorCallbacks == typeof undefined )
                     
                     $('#sidebar').addClass('collapsed');
                 }
+                
+                // the menu icon while the sidebar is closed, the back arrow while it is open
+                
+                var sync = function(){
+                    
+                    var open = !$('#sidebar').hasClass('collapsed');
+                    
+                    $('#sidebarCollapse').toggleClass('is-collapsed',!open).attr('aria-expanded',open ? 'true' : 'false');
+                };
+                
+                sync();
                             
                 $('#sidebarCollapse').on('click', function () {
                     
                     $('#sidebar').toggleClass('collapsed');
+                    
+                    sync();
                     
                     navigationResize();
                 });

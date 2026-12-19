@@ -314,6 +314,37 @@
     background: transparent;
 }
 
+/* the toggle of the sidebar, the same as the one of the file manager: main color, white icon, back arrow while the sidebar is open */
+
+#ltple-wrapper #sidebarCollapse {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 0 6px 6px 0;
+	background: var(--toggle-color,#2c3e50) !important;
+	color: #fff !important;
+	line-height: 1;
+}
+
+#ltple-wrapper #sidebarCollapse svg {
+	display: block;
+	fill: currentColor;
+}
+
+#ltple-wrapper #sidebarCollapse .toggle-menu,
+#ltple-wrapper #sidebarCollapse.is-collapsed .toggle-back {
+	display: none;
+}
+
+#ltple-wrapper #sidebarCollapse.is-collapsed .toggle-menu {
+	display: inline;
+}
+
+#ltple-wrapper #sidebarCollapse:hover {
+	filter: brightness(1.12);
+}
+
 .ltple-ui #ltple-wrapper #sidebarCollapse, .ltple-ui #ltple-wrapper .menuIconBtn{
 	
     padding: 3px 5px;
@@ -381,15 +412,16 @@
 	border-bottom: 1px solid var(--nav-hover);
 }
 
+/* against the left edge of the navbar, as in the file manager */
+
 #ltple-wrapper #navbar_2 #sidebarCollapse {
-	width: 32px;
-	margin: 0 12px 0 0;
-	padding: 3px 0;
+	width: 36px;
+	height: 28px;
+	margin: 0 12px 0 -8px;
+	padding: 0;
 	border: 0;
-	border-radius: 6px;
-	color: inherit;
-	text-align: center;
-	transition: background .15s;
+	border-radius: 0 6px 6px 0;
+	transition: filter .15s;
 }
 
 #navbar_2 .btn {
@@ -415,7 +447,7 @@
 	font-weight: 400;
 }
 
-#ltple-wrapper #navbar_2 #sidebarCollapse:hover, #navbar_2 .nav-link-btn:hover, #navbar_2 .current-menu-item > .nav-link-btn {
+#navbar_2 .nav-link-btn:hover, #navbar_2 .current-menu-item > .nav-link-btn {
 	background: var(--nav-hover) !important;
 }
 
