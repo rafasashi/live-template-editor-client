@@ -404,6 +404,35 @@ class LTPLE_Client_Json_API {
 					min-width:0;
 				}
 
+				/* untitled first column (preview) as a square thumbnail */
+
+				.table-list.table-card-view .card-view:first-child .title:empty + .value {
+
+					flex:0 0 80px;
+					width:80px;
+					height:80px;
+					overflow:hidden;
+					border-radius:4px;
+				}
+
+				.table-list.table-card-view .card-view:first-child .title:empty + .value div[style*="background"] {
+
+					width:80px !important;
+					height:80px !important;
+					min-height:0 !important;
+					background-size:cover !important;
+					background-position:center center !important;
+					display:block !important;
+				}
+
+				.table-list.table-card-view .card-view:first-child .title:empty + .value img {
+
+					width:80px;
+					height:80px;
+					max-width:none;
+					object-fit:cover;
+				}
+
 				.table-list.table-card-view .card-view .value img {
 
 					max-width:100%;
