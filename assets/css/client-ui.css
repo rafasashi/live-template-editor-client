@@ -459,6 +459,66 @@
 	font-weight: 600;
 }
 
+/* on a phone: the dashboard and a dropdown of the other links, see navbar.php */
+
+#navbar_2 .nav-mobile {
+	display: none;
+}
+
+@media (max-width: 767px) {
+	
+	#navbar_2 .nav-mobile {
+		display: inline-flex;
+		align-items: center;
+		float: left;
+	}
+}
+
+#navbar_2 .nav-mobile .is-current {
+	background: var(--nav-hover) !important;
+}
+
+#navbar_2 .nav-more {
+	position: relative;
+}
+
+#navbar_2 .nav-more-toggle .fa-caret-down {
+	margin-left: 4px;
+	font-size: 11px;
+}
+
+#navbar_2 .nav-more-menu {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	z-index: 1000;
+	min-width: 180px;
+	margin: 6px 0 0;
+	padding: 6px 0;
+	list-style: none;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 4px 16px rgba(0,0,0,.2);
+}
+
+#navbar_2 .nav-more-menu[hidden] {
+	display: none;
+}
+
+#navbar_2 .nav-more-menu a {
+	display: block;
+	padding: 8px 16px;
+	color: #1d1c1d !important;
+	font-size: 14px;
+	line-height: 1.4;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+#navbar_2 .nav-more-menu a:hover, #navbar_2 .nav-more-menu a:focus-visible {
+	background: #f0f0f0;
+}
+
 #navbar_2 .nav-action:hover {
 	filter: brightness(1.12);
 }

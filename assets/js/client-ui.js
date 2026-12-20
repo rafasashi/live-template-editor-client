@@ -270,6 +270,45 @@ if( typeof window.editorCallbacks == typeof undefined )
 			}
 		}
 		
+        // dropdown of the links of the navbar on a phone, see navbar.php
+        
+        function set_nav_more(){
+            
+            var $toggle = $('#navbar_2 .nav-more-toggle');
+            
+            if( !$toggle.length ) return;
+            
+            var $menu = $toggle.next('.nav-more-menu');
+            
+            function open(state){
+                
+                $menu.prop('hidden',!state);
+                
+                $toggle.attr('aria-expanded',state ? 'true' : 'false');
+            }
+            
+            $toggle.on('click',function(e){
+                
+                e.stopPropagation();
+                
+                open($menu.prop('hidden'));
+            });
+            
+            $(document).on('click',function(e){
+                
+                if( !$(e.target).closest('.nav-more').length ) open(false);
+            
+            }).on('keydown',function(e){
+                
+                if( e.key === 'Escape' && !$menu.prop('hidden') ){
+                    
+                    open(false);
+                    
+                    $toggle.trigger('focus');
+                }
+            });
+        }
+        
         function set_sidebar(){
             
             // responsive sidebar
@@ -1099,6 +1138,8 @@ if( typeof window.editorCallbacks == typeof undefined )
 		}
 
         set_sidebar();
+        
+        set_nav_more();
         
 		set_compact_sidebar();
         

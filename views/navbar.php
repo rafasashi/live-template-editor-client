@@ -14,7 +14,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
             
             $user_storage_types = !empty($ltple->user->ID) ? $ltple->layer->get_user_storage_types($ltple->user->ID) : null;
         
-            echo'<div class="col-xs-6 col-sm-9" style="z-index:10;padding:0 8px;">';			
+            echo'<div class="col-xs-7 col-sm-9" style="z-index:10;padding:0 8px;">';			
                 
                 echo'<div class="pull-left" style="margin-right:-6px;">';
                 
@@ -23,6 +23,48 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                 echo'</div>';
                 
                 if( has_nav_menu('ltple_navbar') ) {
+                    
+                    // on a phone the links are hidden: the dashboard, then the others in a dropdown, see set_nav_more() in client-ui.js
+                    
+                    $locations = get_nav_menu_locations();
+                    
+                    $menu_items = !empty($locations['ltple_navbar']) ? (array) wp_get_nav_menu_items($locations['ltple_navbar']) : array();
+                    
+                    $dashboard_url = untrailingslashit($ltple->urls->dashboard);
+                    
+                    $more = array();
+                    
+                    foreach( $menu_items as $menu_item ){
+                        
+                        if( empty($menu_item->menu_item_parent) && !empty($menu_item->url) && untrailingslashit(strtok(apply_filters('rew_server_url',$menu_item->url),'?#')) !== $dashboard_url ){
+                            
+                            $more[] = $menu_item;
+                        }
+                    }
+                    
+                    echo'<div class="nav-mobile">';
+                        
+                        echo'<a class="btn btn-sm nav-link-btn' . ( $ltple->urls->current_url_in('dashboard') ? ' is-current' : '' ) . '" href="' . esc_url($ltple->urls->dashboard) . '">Dashboard</a>';
+                        
+                        if( !empty($more) ){
+                            
+                            echo'<div class="nav-more">';
+                                
+                                echo'<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" aria-haspopup="true" aria-expanded="false">More <i class="fas fa-caret-down" aria-hidden="true"></i></button>';
+                                
+                                echo'<ul class="nav-more-menu" hidden>';
+                                    
+                                    foreach( $more as $menu_item ){
+                                        
+                                        echo'<li><a href="' . esc_url(apply_filters('rew_server_url',$menu_item->url)) . '"' . ( !empty($menu_item->target) ? ' target="' . esc_attr($menu_item->target) . '"' : '' ) . '>' . esc_html($menu_item->title) . '</a></li>';
+                                    }
+                                
+                                echo'</ul>';
+                            
+                            echo'</div>';
+                        }
+                    
+                    echo'</div>';
                     
                     wp_nav_menu(array(
                     
@@ -45,7 +87,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
 
             echo'</div>';
             
-            echo'<div class="col-xs-6 col-sm-3 text-right" style="padding:0 5px;">';
+            echo'<div class="col-xs-5 col-sm-3 text-right" style="padding:0 5px;">';
                 
                 if( $ltple->user->loggedin === true ){
                     
