@@ -14,7 +14,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
             
             $user_storage_types = !empty($ltple->user->ID) ? $ltple->layer->get_user_storage_types($ltple->user->ID) : null;
         
-            echo'<div class="col-xs-7 col-sm-9" style="z-index:10;padding:0 8px;">';			
+            echo'<div class="col-xs-6 col-sm-9" style="z-index:10;padding:0 8px;">';			
                 
                 echo'<div class="pull-left" style="margin-right:-6px;">';
                 
@@ -44,13 +44,13 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                     
                     echo'<div class="nav-mobile">';
                         
-                        echo'<a class="btn btn-sm nav-link-btn' . ( $ltple->urls->current_url_in('dashboard') ? ' is-current' : '' ) . '" href="' . esc_url($ltple->urls->dashboard) . '">Dashboard</a>';
+                        echo'<a class="btn btn-sm nav-link-btn' . ( $ltple->urls->current_url_in('dashboard') ? ' is-current' : '' ) . '" href="' . esc_url($ltple->urls->dashboard) . '" title="Dashboard" aria-label="Dashboard"><span class="glyphicon glyphicon-dashboard" aria-hidden="true"></span></a>';
                         
                         if( !empty($more) ){
                             
                             echo'<div class="nav-more">';
                                 
-                                echo'<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" aria-haspopup="true" aria-expanded="false">More <i class="fas fa-caret-down" aria-hidden="true"></i></button>';
+                                echo'<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" title="More" aria-label="More links" aria-haspopup="true" aria-expanded="false"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>';
                                 
                                 echo'<ul class="nav-more-menu" hidden>';
                                     
@@ -87,7 +87,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
 
             echo'</div>';
             
-            echo'<div class="col-xs-5 col-sm-3 text-right" style="padding:0 5px;">';
+            echo'<div class="col-xs-6 col-sm-3 text-right" style="padding:0 5px;">';
                 
                 if( $ltple->user->loggedin === true ){
                     

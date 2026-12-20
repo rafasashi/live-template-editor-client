@@ -482,9 +482,19 @@
 	position: relative;
 }
 
-#navbar_2 .nav-more-toggle .fa-caret-down {
-	margin-left: 4px;
-	font-size: 11px;
+/* icons only, to fit next to the toggle of the sidebar */
+
+#navbar_2 .nav-mobile .nav-link-btn {
+	width: 32px;
+	margin: 0 1px;
+	padding: 0 !important;
+	text-align: center;
+}
+
+#navbar_2 .nav-mobile .glyphicon, #navbar_2 .nav-mobile .fa-ellipsis-v {
+	font-size: 14px;
+	line-height: 28px;
+	top: 0;
 }
 
 #navbar_2 .nav-more-menu {
