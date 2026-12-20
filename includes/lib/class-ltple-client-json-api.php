@@ -334,8 +334,86 @@ class LTPLE_Client_Json_API {
 				}
 			
 				tr th:first-child, tr td:first-child {
-					
+
 					width:120px;
+				}
+
+				/* mobile card view of list tables */
+
+				.table-list.table-card-view tbody tr {
+
+					display:block;
+					width:100%;
+					table-layout:auto;
+					margin:0 0 10px 0;
+					background-color:#fff !important;
+					border:1px solid #e5e5e5;
+					border-radius:4px;
+					overflow:hidden;
+				}
+
+				.table-list.table-card-view tbody tr td,
+				.table-list.table-card-view tbody tr td:first-child {
+
+					display:block;
+					width:100% !important;
+					padding:0 !important;
+					border:none !important;
+				}
+
+				.table-list.table-card-view .card-views {
+
+					display:block;
+				}
+
+				.table-list.table-card-view .card-view {
+
+					display:flex;
+					flex-wrap:wrap;
+					align-items:flex-start;
+					gap:4px 10px;
+					padding:8px 12px;
+					border-bottom:1px solid #f0f0f0;
+					overflow-wrap:anywhere;
+					word-break:break-word;
+					text-align:left;
+				}
+
+				.table-list.table-card-view .card-view:last-child {
+
+					border-bottom:none;
+				}
+
+				.table-list.table-card-view .card-view .title {
+
+					flex:0 0 35%;
+					max-width:35%;
+					min-width:0;
+					font-size:12px;
+					color:#888;
+				}
+
+				.table-list.table-card-view .card-view .title:empty {
+
+					display:none;
+				}
+
+				.table-list.table-card-view .card-view .value {
+
+					flex:1 1 0;
+					min-width:0;
+				}
+
+				.table-list.table-card-view .card-view .value img {
+
+					max-width:100%;
+					height:auto;
+				}
+
+				.table-list.table-card-view .card-view .value .btn {
+
+					margin:2px;
+					white-space:normal;
 				}';
 				
 				if( $header === false && $fixedHeight === true ){
@@ -429,7 +507,14 @@ class LTPLE_Client_Json_API {
 			$table .=  'data-buttons-class="primary" ';
 			$table .=  'data-card-view="'.( $card ? 'true' : 'false' ).'" ';
 			$table .=  'data-mobile-responsive="'.( $responsive ? 'true' : 'false' ).'" ';
-			
+
+			if( $responsive ){
+
+				// switch list tables to card view on phones and portrait tablets
+
+				$table .=  'data-min-width="767" ';
+			}
+
 			//$table .=  'data-sort-order="desc" ';   
 			//$table .=  'data-sort-name="description" ';
 			$table .=  ( $show_toolbar ? 'data-toolbar="#'.$toolbar.'" ' : '' );
@@ -684,6 +769,19 @@ class LTPLE_Client_Json_API {
 		else{
 			
 			$script .= "$(document).ready(function(){
+
+				// card view class for the mobile list layout
+
+				function tableCardView(){
+
+					var bt = $('#".$tableId."').data('bootstrap.table');
+
+					$('#".$tableId."').toggleClass('table-card-view', !!( bt && bt.options.cardView ) );
+				}
+
+				$('#".$tableId."').on('post-body.bs.table toggle.bs.table', tableCardView);
+
+				tableCardView();
 
 				// table filters
 
