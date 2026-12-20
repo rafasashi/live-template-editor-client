@@ -56,7 +56,9 @@ class LTPLE_Client_Editor {
 				
 		add_filter('ltple_editor_elements', array( $this, 'filter_elements' ),1,2);	
 				
-		add_filter('ltple_right_editor_navbar', array( $this, 'filter_right_navbar' ),1);			
+		add_filter('ltple_right_editor_navbar', array( $this, 'filter_right_navbar' ),1);
+
+		add_filter('ltple_editor_nav_style', array( $this, 'filter_nav_style' ),1);			
 		
 		add_filter('ltple_editor_export_buttons', array( $this, 'filter_export_buttons' ),9999,2);
 		
@@ -817,6 +819,22 @@ class LTPLE_Client_Editor {
 		return $elemLibraries;
 	}
 	
+	/**
+	 * Colours of the dashboard navbar for the navbar of the editor, none (grey bar) without a navbar colour
+	 */
+
+	public function filter_nav_style($style){
+
+		$color = !empty($this->parent->settings->navbarColor) ? trim($this->parent->settings->navbarColor) : '';
+
+		if( preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i',$color) && !empty($this->parent->dashboard) ){
+
+			$style = $this->parent->dashboard->get_nav_style();
+		}
+
+		return $style;
+	}
+
 	public function filter_right_navbar($layer){
 
 		// insert button
