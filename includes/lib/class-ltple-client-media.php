@@ -909,7 +909,24 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
 				display:none;
 				text-align:left;
-				padding:5px 10px;
+				padding:15px;
+				background:#fff;
+				color:#333;
+				font-size:14px;
+				line-height:1.5;
+				border-radius:4px;
+				box-shadow:0 1px 3px rgba(0,0,0,0.3);
+			}
+
+			#previewInfo h1, #previewInfo h2, #previewInfo h3, #previewInfo h4, #previewInfo b {
+
+				color:#222;
+			}
+
+			#previewInfo td {
+
+				padding:4px 8px 4px 0;
+				color:#333;
 			}
 
 			#previewToolbar{
