@@ -49,7 +49,7 @@ class LTPLE_Client_Json_API {
 		
 		$show_toolbar = ( ( $search || $export || $toggle || $columns ) ? true : false );
 		
-		$responsive = ( $card || $pagination == 'scroll' ? false : true );
+		$responsive = ( $card || $pagination === 'scroll' ? false : true );
 		
 		//$pagination = false;
 		
