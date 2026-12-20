@@ -176,7 +176,7 @@
 	color: #888;
 }
 
-/* buttons of an item, always displayed without their name on touch screens */
+/* buttons of an item: on mouse over, or on touch screens without their name once the item is tapped, see dashboard.js */
 
 .dashboard-panel .media, .has-actions{
 	position: relative;
@@ -215,6 +215,23 @@
 	
 	.widget-actions span{
 		display: none;
+	}
+	
+	.widget-actions{
+		display: none;
+	}
+	
+	.widget-selected > .widget-actions{
+		display: flex;
+	}
+	
+	.widget-selected, .widget-selected > .widget-actions{
+		--actions-background: #f2f6fa;
+		background-color: #f2f6fa;
+	}
+	
+	.widget-selected > .widget-actions{
+		background: linear-gradient(to right, transparent, #f2f6fa 18px);
 	}
 }
 

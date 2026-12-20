@@ -483,4 +483,40 @@
 		});
 	});
 	
+	// on a touch screen, the actions of an item once it is tapped, as in the inbox: the first tap selects the item, the next one opens it
+	
+	if( window.matchMedia && window.matchMedia('(hover: none)').matches ){
+		
+		var item = function($target){
+			
+			var $item = $target.closest('.has-actions');
+			
+			if( !$item.length ) $item = $target.closest('.dashboard-panel .media');
+			
+			return $item.children('.widget-actions').length ? $item : $();
+		};
+		
+		// captured, so it runs before the handlers of the item
+		
+		document.addEventListener('click',function(e){
+			
+			var $target = $(e.target);
+			
+			if( $target.closest('.widget-actions').length ) return;
+			
+			var $item = item($target);
+			
+			$('.widget-selected').not($item).removeClass('widget-selected');
+			
+			if( $item.length && !$item.hasClass('widget-selected') ){
+				
+				$item.addClass('widget-selected');
+				
+				e.preventDefault();
+				
+				e.stopPropagation(); // nor the handlers opening the item, e.g. the conversations of the inbox
+			}
+		},true);
+	}
+	
 })(jQuery);
