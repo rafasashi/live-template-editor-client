@@ -556,7 +556,7 @@ class LTPLE_Client_Dashboard {
 			
 			$html .= '<div class="nav-more" hidden>';
 				
-				$html .= '<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" title="See more" aria-label="See more shortcuts" aria-haspopup="true" aria-expanded="false"><i class="fas fa-caret-down" aria-hidden="true"></i></button>';
+				$html .= '<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" title="See more" aria-label="See more shortcuts" aria-haspopup="true" aria-expanded="false"><i class="fas fa-caret-down" aria-hidden="true"></i><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>';
 				
 				$html .= '<ul class="nav-more-menu nav-menu" hidden></ul>';
 			

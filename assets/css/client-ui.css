@@ -516,6 +516,12 @@
 	line-height: 28px;
 }
 
+/* a caret on a desktop, three dots on a phone */
+
+#navbar_2 .nav-more-toggle .fa-ellipsis-v {
+	display: none;
+}
+
 #navbar_2 .nav-edit-toggle {
 	opacity: .75;
 }
@@ -541,8 +547,12 @@
 		top: 0;
 	}
 	
-	#navbar_2 .nav-shortcut .nav-label {
+	#navbar_2 .nav-shortcut .nav-label, #navbar_2 .nav-more-toggle .fa-caret-down {
 		display: none;
+	}
+	
+	#navbar_2 .nav-more-toggle .fa-ellipsis-v {
+		display: inline-block;
 	}
 }
 

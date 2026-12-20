@@ -14,7 +14,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
             
             $user_storage_types = !empty($ltple->user->ID) ? $ltple->layer->get_user_storage_types($ltple->user->ID) : null;
         
-            echo'<div class="col-xs-6 col-sm-9 nav-left" style="z-index:10;padding:0 8px;">';			
+            echo'<div class="col-xs-8 col-sm-9 nav-left" style="z-index:10;padding:0 8px;">';			
                 
                 echo'<div class="pull-left" style="margin-right:-6px;">';
                 
@@ -36,7 +36,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
 
             echo'</div>';
             
-            echo'<div class="col-xs-6 col-sm-3 text-right" style="padding:0 5px;">';
+            echo'<div class="col-xs-4 col-sm-3 text-right" style="padding:0 5px;">';
                 
                 if( $ltple->user->loggedin === true ){
                     
