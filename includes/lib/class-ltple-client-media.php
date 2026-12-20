@@ -900,6 +900,18 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				margin: 10px;
 			}
 			
+			.media-preview {
+
+				display:none!important;
+			}
+
+			#previewInfo {
+
+				display:none;
+				text-align:left;
+				padding:5px 10px;
+			}
+
 			#previewToolbar{
 				
 				position: absolute;
@@ -946,37 +958,56 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				}
 				
 				if( typeof $previewItem != typeof undefined ){
-				
+
+					// items that are not images (e.g. repositories) carry the content of their preview in a hidden .media-preview
+
+					var previewHtml = $previewItem.find(".media-preview").first().html();
+
 					var previewSrc = $previewItem.contents().find("img").attr("data-image");
-					
+
 					$(".selectedItem").removeClass("selectedItem");
-					
+
 					$previewItem.addClass("selectedItem");
-					
-					if( $("#previewImg").length == 0 ){
+
+					if( $("#previewContainer").length == 0 ){
 
 						var html = "<div id=\"previewContainer\">";
-						
+
 							html += "<div id=\"previewWrapper\">";
-							
+
 								html += "<img id=\"previewImg\" />";
-							
+
+								html += "<div id=\"previewInfo\"></div>";
+
 							html += "</div>";
-							
+
 						html += "</div>";
-						
+
 						$(html).insertAfter(".table");
 					}
-					
-					$("#previewImg").attr("src","").attr("src",previewSrc).attr("data-selector",$previewItem.closest(".hentry").attr("id"));
+
+					$("#previewContainer").attr("data-selector",$previewItem.parent().closest("[id]").attr("id"));
+
+					if( typeof previewHtml != typeof undefined ){
+
+						$("#previewImg").attr("src","").hide();
+
+						$("#previewInfo").html(previewHtml).show();
+					}
+					else{
+
+						$("#previewInfo").empty().hide();
+
+						$("#previewImg").attr("src","").attr("src",previewSrc).show();
+					}
 				}
-				else if( $("#previewImg").length > 0 ){
-					
-					var previewSelector = $("#previewImg").attr("data-selector");
-				
+				else if( $("#previewContainer").length > 0 ){
+
+					var previewSelector = $("#previewContainer").attr("data-selector");
+
 					$(".selectedItem").removeClass("selectedItem");
-					
-					$("#" + previewSelector + " .panel").addClass("selectedItem");						
+
+					$("#" + previewSelector + " .panel").first().addClass("selectedItem");
 				}
 			}
 			
