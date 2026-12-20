@@ -459,74 +459,153 @@
 	font-weight: 600;
 }
 
-/* on a phone: the dashboard and a dropdown of the other links, see navbar.php */
+/* pinned services: icon and title, icons only on a phone; what does not fit goes under the caret, see set_nav_shortcuts() in client-ui.js */
 
-#navbar_2 .nav-mobile {
-	display: none;
+#navbar_2 .nav-left {
+	display: flex;
+	align-items: center;
 }
 
-@media (max-width: 767px) {
-	
-	#navbar_2 .nav-mobile {
-		display: inline-flex;
-		align-items: center;
-		float: left;
-	}
+#navbar_2 .nav-shortcuts {
+	display: flex;
+	align-items: center;
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
-#navbar_2 .nav-mobile .is-current {
+#navbar_2 .nav-shortcut-list {
+	display: flex;
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+}
+
+#navbar_2 .nav-shortcut {
+	flex: 0 0 auto;
+}
+
+#navbar_2 .nav-shortcut[hidden], #navbar_2 .nav-shortcut.is-overflow, #navbar_2 .nav-more[hidden], #navbar_2 .nav-menu[hidden] {
+	display: none !important;
+}
+
+#navbar_2 .nav-shortcut i {
+	margin-right: 6px;
+	font-size: 13px;
+	top: 1px;
+}
+
+#navbar_2 .nav-shortcut.is-current {
 	background: var(--nav-hover) !important;
+	font-weight: 600;
 }
 
-#navbar_2 .nav-more {
+#navbar_2 .nav-more, #navbar_2 .nav-edit {
 	position: relative;
+	flex: 0 0 auto;
 }
 
-/* icons only, to fit next to the toggle of the sidebar */
-
-#navbar_2 .nav-mobile .nav-link-btn {
-	width: 32px;
+#navbar_2 .nav-more-toggle, #navbar_2 .nav-edit-toggle {
+	width: 28px;
 	margin: 0 1px;
 	padding: 0 !important;
 	text-align: center;
 }
 
-#navbar_2 .nav-mobile .glyphicon, #navbar_2 .nav-mobile .fa-ellipsis-v {
-	font-size: 14px;
+#navbar_2 .nav-more-toggle i, #navbar_2 .nav-edit-toggle i {
+	font-size: 13px;
 	line-height: 28px;
-	top: 0;
 }
 
-#navbar_2 .nav-more-menu {
+#navbar_2 .nav-edit-toggle {
+	opacity: .75;
+}
+
+#navbar_2 .nav-edit-toggle:hover, #navbar_2 .nav-edit-toggle[aria-expanded="true"], #navbar_2 .nav-more-toggle[aria-expanded="true"] {
+	opacity: 1;
+	background: var(--nav-hover) !important;
+}
+
+@media (max-width: 767px) {
+	
+	#navbar_2 .nav-shortcut {
+		width: 32px;
+		margin: 0 1px;
+		padding: 0 !important;
+		text-align: center;
+	}
+	
+	#navbar_2 .nav-shortcut i {
+		margin: 0;
+		font-size: 14px;
+		line-height: 28px;
+		top: 0;
+	}
+	
+	#navbar_2 .nav-shortcut .nav-label {
+		display: none;
+	}
+}
+
+#navbar_2 .nav-menu {
 	position: absolute;
 	top: 100%;
 	left: 0;
 	z-index: 1000;
-	min-width: 180px;
+	min-width: 190px;
 	margin: 6px 0 0;
 	padding: 6px 0;
 	list-style: none;
 	border-radius: 8px;
 	background: #fff;
 	box-shadow: 0 4px 16px rgba(0,0,0,.2);
+	color: #1d1c1d;
+	text-align: left;
 }
 
-#navbar_2 .nav-more-menu[hidden] {
-	display: none;
-}
-
-#navbar_2 .nav-more-menu a {
-	display: block;
+#navbar_2 .nav-menu a, #navbar_2 .nav-menu label {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
 	padding: 8px 16px;
 	color: #1d1c1d !important;
 	font-size: 14px;
+	font-weight: 400;
 	line-height: 1.4;
 	text-decoration: none;
 	white-space: nowrap;
+	cursor: pointer;
 }
 
-#navbar_2 .nav-more-menu a:hover, #navbar_2 .nav-more-menu a:focus-visible {
+#navbar_2 .nav-menu i {
+	width: 16px;
+	color: #666;
+	text-align: center;
+	top: 0;
+}
+
+#navbar_2 .nav-menu a:hover, #navbar_2 .nav-menu a:focus-visible, #navbar_2 .nav-menu label:hover {
 	background: #f0f0f0;
+}
+
+#navbar_2 .nav-menu .is-current {
+	font-weight: 600;
+}
+
+#navbar_2 .nav-menu input[type="checkbox"] {
+	margin: 0;
+	accent-color: var(--nav-main);
+}
+
+#navbar_2 .nav-menu-head {
+	padding: 4px 16px 8px;
+	border-bottom: 1px solid #eee;
+	margin-bottom: 4px;
+	color: #666;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: .04em;
+	text-transform: uppercase;
 }
 
 #navbar_2 .nav-action:hover {

@@ -272,41 +272,199 @@ if( typeof window.editorCallbacks == typeof undefined )
 		
         // dropdown of the links of the navbar on a phone, see navbar.php
         
-        function set_nav_more(){
+        function set_nav_shortcuts(){
             
-            var $toggle = $('#navbar_2 .nav-more-toggle');
+            // pinned services of the navbar, see LTPLE_Client_Dashboard::get_navbar_shortcuts()
             
-            if( !$toggle.length ) return;
+            var $bar = $('#navbar_2 .nav-shortcuts');
             
-            var $menu = $toggle.next('.nav-more-menu');
+            if( !$bar.length ) return;
             
-            function open(state){
+            var $list   = $bar.find('.nav-shortcut-list'),
+                $more   = $bar.find('.nav-more'),
+                $menu   = $more.find('.nav-more-menu'),
+                $edit   = $bar.find('.nav-edit'),
+                frame   = null,
+                saving  = null;
+            
+            // the shortcuts that do not fit go under the caret
+            
+            function fit(){
                 
-                $menu.prop('hidden',!state);
+                frame = null;
                 
-                $toggle.attr('aria-expanded',state ? 'true' : 'false');
+                var $items = $list.children('.nav-shortcut').not('[hidden]');
+                
+                $items.removeClass('is-overflow');
+                
+                $more.prop('hidden',true);
+                
+                if( !overflows($items) ){
+                    
+                    fill($());
+                    
+                    return;
+                }
+                
+                // room for the caret first, then hide from the end
+                
+                $more.prop('hidden',false);
+                
+                var hidden = [];
+                
+                for( var i = $items.length - 1; i >= 0 && overflows($items); i-- ){
+                    
+                    $items.eq(i).addClass('is-overflow');
+                    
+                    hidden.unshift($items[i]);
+                }
+                
+                fill($(hidden));
             }
             
-            $toggle.on('click',function(e){
+            function overflows($items){
+                
+                var right = $list[0].getBoundingClientRect().right + 1,
+                    over  = false;
+                
+                $items.not('.is-overflow').each(function(){
+                    
+                    if( this.getBoundingClientRect().right > right ){
+                        
+                        over = true;
+                        
+                        return false;
+                    }
+                });
+                
+                return over;
+            }
+            
+            function fill($hidden){
+                
+                $menu.empty();
+                
+                $hidden.each(function(){
+                    
+                    var $a = $(this);
+                    
+                    $('<li>').append(
+                        
+                        $('<a>').attr('href',$a.attr('href')).toggleClass('is-current',$a.hasClass('is-current')).append(
+                            
+                            $a.children('i').clone(),
+                            
+                            $('<span>').text($a.attr('title'))
+                        )
+                        
+                    ).appendTo($menu);
+                });
+                
+                if( !$hidden.length ) open($more,false);
+            }
+            
+            function fit_later(){
+                
+                if( frame === null ) frame = window.requestAnimationFrame(fit);
+            }
+            
+            // dropdowns
+            
+            function open($box,state){
+                
+                var $panel  = $box.find('.nav-menu'),
+                    $toggle = $box.children('button');
+                
+                $panel.prop('hidden',!state).css('left','');
+                
+                $toggle.attr('aria-expanded',state ? 'true' : 'false');
+                
+                if( state ){
+                    
+                    // in the window, on a phone the bar is narrow
+                    
+                    var rect = $panel[0].getBoundingClientRect(),
+                        max  = document.documentElement.clientWidth - 8,
+                        left = 0;
+                    
+                    if( rect.right > max ) left = max - rect.right;
+                    
+                    if( rect.left + left < 8 ) left = 8 - rect.left;
+                    
+                    if( left ) $panel.css('left',left + 'px');
+                }
+            }
+            
+            $bar.on('click','.nav-more-toggle, .nav-edit-toggle',function(e){
                 
                 e.stopPropagation();
                 
-                open($menu.prop('hidden'));
+                var $box   = $(this).parent(),
+                    $other = $box.is($more) ? $edit : $more;
+                
+                open($other,false);
+                
+                open($box,$box.find('.nav-menu').prop('hidden'));
             });
             
             $(document).on('click',function(e){
                 
-                if( !$(e.target).closest('.nav-more').length ) open(false);
-            
+                if( !$(e.target).closest('.nav-more, .nav-edit').length ){
+                    
+                    open($more,false);
+                    
+                    open($edit,false);
+                }
+                
             }).on('keydown',function(e){
                 
-                if( e.key === 'Escape' && !$menu.prop('hidden') ){
+                if( e.key !== 'Escape' ) return;
+                
+                $.each([$more,$edit],function(i,$box){
                     
-                    open(false);
-                    
-                    $toggle.trigger('focus');
-                }
+                    if( !$box.find('.nav-menu').prop('hidden') ){
+                        
+                        open($box,false);
+                        
+                        $box.children('button').trigger('focus');
+                    }
+                });
             });
+            
+            // pin or unpin, saved for the user
+            
+            $edit.on('change','input[type="checkbox"]',function(){
+                
+                $list.children('[data-shortcut="' + this.value + '"]').prop('hidden',!this.checked);
+                
+                fit();
+                
+                window.clearTimeout(saving);
+                
+                saving = window.setTimeout(function(){
+                    
+                    var ids = $edit.find('input:checked').map(function(){ return this.value; }).get();
+                    
+                    $.ajax({
+                        
+                        url     : $bar.data('save'),
+                        type    : 'POST',
+                        data    : { shortcuts : ids.length ? ids : '' },
+                        headers : { 'X-WP-Nonce' : $bar.data('nonce') }
+                    });
+                    
+                },400);
+            });
+            
+            $(window).on('resize orientationchange load',fit_later);
+            
+            if( document.fonts && document.fonts.ready ) document.fonts.ready.then(fit_later);
+            
+            // the sidebar toggle and the right column change the room left
+            
+            if( window.ResizeObserver ) new ResizeObserver(fit_later).observe($list.parent()[0]);
+            
+            fit();
         }
         
         function set_sidebar(){
@@ -1139,7 +1297,7 @@ if( typeof window.editorCallbacks == typeof undefined )
 
         set_sidebar();
         
-        set_nav_more();
+        set_nav_shortcuts();
         
 		set_compact_sidebar();
         

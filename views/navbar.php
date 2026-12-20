@@ -14,7 +14,7 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
             
             $user_storage_types = !empty($ltple->user->ID) ? $ltple->layer->get_user_storage_types($ltple->user->ID) : null;
         
-            echo'<div class="col-xs-6 col-sm-9" style="z-index:10;padding:0 8px;">';			
+            echo'<div class="col-xs-6 col-sm-9 nav-left" style="z-index:10;padding:0 8px;">';			
                 
                 echo'<div class="pull-left" style="margin-right:-6px;">';
                 
@@ -22,64 +22,13 @@ if( !$ltple->layer->in_editor('gutenberg') && (empty($ltple->profile->id) || $lt
                     
                 echo'</div>';
                 
-                if( has_nav_menu('ltple_navbar') ) {
+                if( $ltple->user->loggedin === true ){
                     
-                    // on a phone the links are hidden: the dashboard, then the others in a dropdown, see set_nav_more() in client-ui.js
+                    // pinned services, see LTPLE_Client_Dashboard::get_navbar_shortcuts()
                     
-                    $locations = get_nav_menu_locations();
-                    
-                    $menu_items = !empty($locations['ltple_navbar']) ? (array) wp_get_nav_menu_items($locations['ltple_navbar']) : array();
-                    
-                    $dashboard_url = untrailingslashit($ltple->urls->dashboard);
-                    
-                    $more = array();
-                    
-                    foreach( $menu_items as $menu_item ){
-                        
-                        if( empty($menu_item->menu_item_parent) && !empty($menu_item->url) && untrailingslashit(strtok(apply_filters('rew_server_url',$menu_item->url),'?#')) !== $dashboard_url ){
-                            
-                            $more[] = $menu_item;
-                        }
-                    }
-                    
-                    echo'<div class="nav-mobile">';
-                        
-                        echo'<a class="btn btn-sm nav-link-btn' . ( $ltple->urls->current_url_in('dashboard') ? ' is-current' : '' ) . '" href="' . esc_url($ltple->urls->dashboard) . '" title="Dashboard" aria-label="Dashboard"><span class="glyphicon glyphicon-dashboard" aria-hidden="true"></span></a>';
-                        
-                        if( !empty($more) ){
-                            
-                            echo'<div class="nav-more">';
-                                
-                                echo'<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" title="More" aria-label="More links" aria-haspopup="true" aria-expanded="false"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>';
-                                
-                                echo'<ul class="nav-more-menu" hidden>';
-                                    
-                                    foreach( $more as $menu_item ){
-                                        
-                                        echo'<li><a href="' . esc_url(apply_filters('rew_server_url',$menu_item->url)) . '"' . ( !empty($menu_item->target) ? ' target="' . esc_attr($menu_item->target) . '"' : '' ) . '>' . esc_html($menu_item->title) . '</a></li>';
-                                    }
-                                
-                                echo'</ul>';
-                            
-                            echo'</div>';
-                        }
-                    
-                    echo'</div>';
-                    
-                    wp_nav_menu(array(
-                    
-                        'theme_location'  	=> 'ltple_navbar',
-                        'container'       	=> 'div',
-                        'container_id'    	=> 'ltple_navbar',
-                        'container_class' 	=> '',
-                        'menu_id'         	=> false,
-                        'menu_class'     	=> '',
-                        'depth'           	=> 1,
-                        'fallback_cb'		=> false,
-                        'walker'			=> new LTPLE_Client_Menu_Navbar()
-                    ));
+                    echo $ltple->dashboard->get_navbar_shortcuts();
                 }
-
+                
                 if( $ltple->user->loggedin === true ){
                                         
                     do_action('ltple_left_navbar');

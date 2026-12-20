@@ -5,6 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 class LTPLE_Client_Dashboard {
 	
 	var $all_boxes;
+
+	private $shortcuts = null;
 	
 	private $analytics_access = null;
 	
@@ -72,6 +74,13 @@ class LTPLE_Client_Dashboard {
 					
 					'methods' 	=> 'POST',
 					'callback' 	=> array($this,'save_layout'),
+					'permission_callback' => 'is_user_logged_in', // needs a valid nonce
+				));
+				
+				register_rest_route( 'ltple-dashboard/v1', '/shortcuts/', array(
+					
+					'methods' 	=> 'POST',
+					'callback' 	=> array($this,'save_shortcuts'),
 					'permission_callback' => 'is_user_logged_in', // needs a valid nonce
 				));
 				
@@ -313,6 +322,266 @@ class LTPLE_Client_Dashboard {
 		update_user_meta( get_current_user_id(), $this->parent->_base . $panel . '_order', $order );
 		
 		return array( 'order' => $order );
+	}
+	
+	/**
+	 * Services that can be pinned to the navbar, in the order they are shown
+	 *
+	 * id => title, url, icon, default (pinned until the user picks their own).
+	 * Add-ons can register theirs with the ltple_navbar_shortcuts filter.
+	 */
+	 
+	public function get_shortcuts(){
+		
+		if( !is_null($this->shortcuts) ) return $this->shortcuts;
+		
+		$urls = $this->parent->urls;
+		
+		$shortcuts = array(
+			
+			'dashboard' => array(
+			
+				'title' 	=> 'Dashboard',
+				'url' 		=> $urls->dashboard,
+				'icon' 		=> 'glyphicon glyphicon-dashboard',
+				'default' 	=> true,
+			),
+		);
+		
+		if( !empty($urls->inbox) ){
+			
+			$shortcuts['inbox'] = array(
+			
+				'title' 	=> 'Inbox',
+				'url' 		=> $urls->inbox,
+				'icon' 		=> 'fa fa-comments',
+				'default' 	=> true,
+			);
+		}
+		
+		if( class_exists('LFM') ){
+			
+			$shortcuts['vaults'] = array(
+			
+				'title' 	=> 'Vaults',
+				'url' 		=> $urls->dashboard . '?list=folder',
+				'icon' 		=> 'fa fa-lock',
+				'default' 	=> true,
+			);
+			
+			$shortcuts['media'] = array(
+			
+				'title' 	=> 'Media',
+				'url' 		=> $urls->media . 'user-images/',
+				'icon' 		=> 'fas fa-icons',
+				'default' 	=> true,
+			);
+		}
+		
+		if( $this->parent->settings->is_enabled('analytics') ){
+			
+			$shortcuts['analytics'] = array(
+			
+				'title' 	=> 'Analytics',
+				'url' 		=> $urls->dashboard . '?tab=analytics',
+				'icon' 		=> 'fas fa-chart-line',
+				'default' 	=> false,
+			);
+		}
+		
+		if( !empty($urls->domains) ){
+			
+			$shortcuts['domain'] = array(
+			
+				'title' 	=> 'My Domain',
+				'url' 		=> $urls->domains,
+				'icon' 		=> 'fa fa-globe',
+				'default' 	=> false,
+			);
+		}
+		
+		if( class_exists('LTPLE_Manager') ){
+			
+			$shortcuts['organization'] = array(
+			
+				'title' 	=> 'Organization',
+				'url' 		=> $urls->dashboard . '?tab=manage-users',
+				'icon' 		=> 'fas fa-sitemap',
+				'default' 	=> false,
+			);
+		}
+		
+		if( !empty($urls->profile) ){
+			
+			$shortcuts['profile'] = array(
+			
+				'title' 	=> 'Profile',
+				'url' 		=> $urls->profile,
+				'icon' 		=> 'fa fa-user-circle',
+				'default' 	=> false,
+			);
+		}
+		
+		$this->shortcuts = array();
+		
+		foreach( (array) apply_filters('ltple_navbar_shortcuts',$shortcuts) as $id => $shortcut ){
+			
+			if( is_string($id) && preg_match('/^[a-z0-9_-]+$/',$id) && !empty($shortcut['title']) && !empty($shortcut['url']) ){
+				
+				$this->shortcuts[$id] = array_merge(array('icon'=>'fa fa-link','default'=>false),$shortcut);
+			}
+		}
+		
+		return $this->shortcuts;
+	}
+	
+	/**
+	 * Ids of the shortcuts the user pinned, the defaults until they save their own
+	 */
+	 
+	public function get_user_shortcuts( $user_id ){
+		
+		$shortcuts = $this->get_shortcuts();
+		
+		$key = $this->parent->_base . 'navbar_shortcuts';
+		
+		if( metadata_exists('user',$user_id,$key) ){
+			
+			$ids = get_user_meta($user_id,$key,true);
+			
+			return is_array($ids) ? array_values(array_intersect(array_keys($shortcuts),$ids)) : array();
+		}
+		
+		return array_keys(array_filter($shortcuts,function($shortcut){
+			
+			return !empty($shortcut['default']);
+		}));
+	}
+	
+	public function save_shortcuts( $rest ){
+		
+		$ids = $rest['shortcuts'];
+		
+		if( is_null($ids) || $ids === '' ){
+			
+			$ids = array(); // jQuery sends no key for an empty array
+		}
+		
+		if( !is_array($ids) ){
+			
+			return new WP_Error('invalid_shortcuts','Invalid shortcuts',array('status'=>400));
+		}
+		
+		$ids = array_values(array_intersect(array_keys($this->get_shortcuts()),array_filter($ids,'is_string')));
+		
+		update_user_meta( get_current_user_id(), $this->parent->_base . 'navbar_shortcuts', $ids );
+		
+		return array( 'shortcuts' => $ids );
+	}
+	
+	/**
+	 * Id of the shortcut of the current page: the longest url it starts with, the one with the most matching query args first
+	 */
+	 
+	public function get_current_shortcut(){
+		
+		$current = wp_parse_url(isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/');
+		
+		$current_path = trailingslashit(isset($current['path']) ? $current['path'] : '/');
+		
+		$current_args = array();
+		
+		if( !empty($current['query']) ) parse_str($current['query'],$current_args);
+		
+		$found = null;
+		
+		$best = -1;
+		
+		foreach( $this->get_shortcuts() as $id => $shortcut ){
+			
+			$url = wp_parse_url($shortcut['url']);
+			
+			$path = trailingslashit(isset($url['path']) ? $url['path'] : '/');
+			
+			if( $path === '/' || strpos($current_path,$path) !== 0 ) continue;
+			
+			$args = array();
+			
+			if( !empty($url['query']) ) parse_str($url['query'],$args);
+			
+			foreach( $args as $name => $value ){
+				
+				if( !isset($current_args[$name]) || $current_args[$name] !== $value ) continue 2;
+			}
+			
+			$score = count($args) * 10000 + strlen($path);
+			
+			if( $score > $best ){
+				
+				$best = $score;
+				
+				$found = $id;
+			}
+		}
+		
+		return $found;
+	}
+	
+	public function get_navbar_shortcuts(){
+		
+		$shortcuts = $this->get_shortcuts();
+		
+		$pinned = $this->get_user_shortcuts($this->parent->user->ID);
+		
+		$current = $this->get_current_shortcut();
+		
+		// all of them are in the bar, the ones not pinned hidden, so the checkboxes show them at once; set_nav_shortcuts() in client-ui.js tucks the overflow under the caret
+		
+		$html = '<div class="nav-shortcuts" data-save="' . esc_url($this->parent->urls->api . 'ltple-dashboard/v1/shortcuts/') . '" data-nonce="' . esc_attr(wp_create_nonce('wp_rest')) . '">';
+			
+			$html .= '<div class="nav-shortcut-list">';
+			
+				foreach( $shortcuts as $id => $shortcut ){
+					
+					$html .= '<a class="btn btn-sm nav-link-btn nav-shortcut' . ( $id === $current ? ' is-current' : '' ) . '" data-shortcut="' . esc_attr($id) . '" href="' . esc_url($shortcut['url']) . '" title="' . esc_attr($shortcut['title']) . '"' . ( $id === $current ? ' aria-current="page"' : '' ) . ( !in_array($id,$pinned,true) ? ' hidden' : '' ) . '>';
+						
+						$html .= '<i class="' . esc_attr($shortcut['icon']) . '" aria-hidden="true"></i>';
+						
+						$html .= '<span class="nav-label">' . esc_html($shortcut['title']) . '</span>';
+					
+					$html .= '</a>';
+				}
+			
+			$html .= '</div>';
+			
+			$html .= '<div class="nav-more" hidden>';
+				
+				$html .= '<button type="button" class="btn btn-sm nav-link-btn nav-more-toggle" title="See more" aria-label="See more shortcuts" aria-haspopup="true" aria-expanded="false"><i class="fas fa-caret-down" aria-hidden="true"></i></button>';
+				
+				$html .= '<ul class="nav-more-menu nav-menu" hidden></ul>';
+			
+			$html .= '</div>';
+			
+			$html .= '<div class="nav-edit">';
+				
+				$html .= '<button type="button" class="btn btn-sm nav-link-btn nav-edit-toggle" title="Edit shortcuts" aria-label="Edit shortcuts" aria-haspopup="true" aria-expanded="false"><i class="fas fa-plus" aria-hidden="true"></i></button>';
+				
+				$html .= '<div class="nav-edit-menu nav-menu" hidden>';
+					
+					$html .= '<div class="nav-menu-head">Shortcuts</div>';
+					
+					foreach( $shortcuts as $id => $shortcut ){
+						
+						$html .= '<label><input type="checkbox" value="' . esc_attr($id) . '"' . ( in_array($id,$pinned,true) ? ' checked' : '' ) . '><i class="' . esc_attr($shortcut['icon']) . '" aria-hidden="true"></i> ' . esc_html($shortcut['title']) . '</label>';
+					}
+				
+				$html .= '</div>';
+			
+			$html .= '</div>';
+		
+		$html .= '</div>';
+		
+		return $html;
 	}
 	
 	/**
