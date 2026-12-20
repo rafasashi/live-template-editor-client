@@ -286,24 +286,31 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Save the positions of the boxes picked by the current user, for the dashboard or the analytics panel
+	 * Save the positions of the boxes picked by the current user, for the dashboard or another panel
 	 */
 	 
 	public function save_layout( $rest ){
 		
 		$panel = $rest['panel'];
 		$order = $rest['order'];
-		
+
+		// the box ids of the other panels, add-ons register theirs with the ltple_dashboard_panels filter
+
+		$panels = (array) apply_filters('ltple_dashboard_panels',array(
+
+			'analytics' => $this->analytics_boxes,
+		));
+
 		if( $panel == 'dashboard' ){
-			
+
 			$ids = array_keys($this->get_all_boxes());
 		}
-		elseif( $panel == 'analytics' ){
-			
-			$ids = $this->analytics_boxes;
+		elseif( is_string($panel) && !empty($panels[$panel]) && is_array($panels[$panel]) ){
+
+			$ids = $panels[$panel];
 		}
 		else{
-			
+
 			return new WP_Error('invalid_panel','Invalid panel',array('status'=>400));
 		}
 		
