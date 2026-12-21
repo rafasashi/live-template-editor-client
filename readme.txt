@@ -3,7 +3,7 @@ Contributors: rafasashi
 Tags: editor, style, profiler
 Requires at least: 4.6
 Tested up to: 4.7
-Stable tag: 1.9.45
+Stable tag: 1.9.46
 
 LTPLE template editor  
 
