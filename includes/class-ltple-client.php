@@ -2721,45 +2721,10 @@ class LTPLE_Client {
 				$style .='}';
 			}
 				
-			// wedocs
-			
-			$style .='.wedocs-sidebar .widget-title {';
-			
-				$style .='color:#fff !important;';
-				$style .='background-color: ' . $this->settings->navbarColor . 'b8 !important;';
-				$style .='font-size: 15px !important;';
-				$style .='text-transform:uppercase;';
-				$style .='box-shadow: 0 1px 3px 0 rgba(0,0,0,.2), 0 1px 1px 0 rgba(0,0,0,.14), 0 2px 1px -1px rgba(0,0,0,.12);';
-				$style .='border: none !important;';
-			
-			$style .='}';
-			
-			$style .='.wedocs-single-search-input{';
-				
-				$style .='margin-left:11px;';
-				
-			$style .='}';
-			
-			$style .='.wedocs-single-wrap .wedocs-sidebar h3.widget-title {';
-				
-				$style .='padding:15px;';
-				
-			$style .='}';
+			// docs: sidebar with the colors of the compact sidebar of the dashboard, its style in client-ui.css
 
-			$style .='.wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li.current_page_parent > a, .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li.current_page_item > a, .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li.current_page_ancestor > a {';
-				
-				$style .='background: #dbe1e6;';
-				$style .='color: #506988;';
-				$style .='border-radius: 0px 5px 5px 0px;';
-			
-			$style .='}';
-			
-			$style .='.wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li.wd-state-open > a > .wedocs-caret, .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li.wd-state-closed > a > .wedocs-caret, .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li a, .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children a {';
+			$style .='.wedocs-single-wrap .wedocs-sidebar{' . $this->dashboard->get_nav_style() . '}';
 
-				$style .='color: #506988;';
-				
-			$style .='}';
-			
 			$style .='.wedocs-shortcode-wrap{';
 				
 				$style .='min-height:64vh;';

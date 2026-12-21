@@ -868,6 +868,314 @@
 	margin: 0 0 0 auto !important;
 }
 
+/* sidebar of the docs (rew-docs or weDocs), the same look as the compact sidebar above. The colors come from
+   LTPLE_Client_Dashboard::get_nav_style(), set on .wedocs-sidebar by LTPLE_Client::get_client_style() */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar {
+	flex: 0 0 220px;
+	align-self: flex-start;
+	box-sizing: border-box;
+	width: 220px;
+	height: 100vh;
+	padding: 0 0 12px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	background: var(--nav-background, #2c3e50);
+	color: var(--nav-color, #e9edf0);
+	font-size: 15px;
+}
+
+@media (min-width: 769px) {
+
+	#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar {
+		position: sticky;
+		top: 0;
+	}
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-single-content {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+	border-left: 0;
+}
+
+/* title of the doc, as the title of the panel */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar h3.widget-title {
+	margin: 0;
+	padding: 10px 16px 4px;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 30px;
+	text-transform: none;
+}
+
+/* search, as the one of the dashboard */
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	position: relative;
+	box-sizing: border-box;
+	height: 32px;
+	margin: 4px 8px 12px;
+	padding: 0 10px;
+	border: 1px solid var(--nav-line, rgba(255,255,255,.35));
+	border-radius: 6px;
+	background: var(--nav-hover, rgba(255,255,255,.12));
+	cursor: text;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input:focus-within {
+	border-color: currentColor;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input .search-submit {
+	order: -1;
+	position: static;
+	flex: 0 0 auto;
+	width: 20px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	line-height: 0;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input .search-submit svg,
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input .search-submit path {
+	fill: currentColor;
+	width: 14px;
+	height: 14px;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input .search-field {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	outline: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-size: 14px;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input .search-field::placeholder {
+	color: inherit;
+	opacity: .8;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-single-search-input .short-key {
+	position: static;
+	flex: 0 0 auto;
+	margin: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	font-size: 11px;
+	font-weight: 400;
+	opacity: .6;
+}
+
+/* links of the docs and results of the search, as the links of the dashboard */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li {
+	margin: 0;
+	padding: 0 8px;
+	border: 0;
+	background: none;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li a,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children a {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	min-height: 30px;
+	margin: 0;
+	padding: 5px 8px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 20px;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children a {
+	font-size: 14px;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li a:hover,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children a:hover {
+	background: var(--nav-hover, rgba(255,255,255,.12));
+	color: inherit;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
+
+/* folder of a section, as the icons of the dashboard */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li > a:before {
+	flex: 0 0 auto;
+	width: 20px;
+	margin: 0;
+	font-size: 14px;
+	text-align: center;
+}
+
+/* articles under their section */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children {
+	margin: 2px 0 6px 18px;
+	padding: 0 0 0 4px;
+	border: 0;
+	border-left: 1px solid var(--nav-line, rgba(255,255,255,.35));
+	list-style: none;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children li {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children ul.children {
+	margin: 2px 0 2px 10px;
+}
+
+/* page of the doc, as the active link of the dashboard, and its sections in bold */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li.current_page_ancestor > a,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li.current_page_parent > a {
+	background: none;
+	color: inherit;
+	font-weight: 700;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li.current_page_item > a,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li.current_page_item li.current_page_item > a,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li.current_page_parent li.current_page_item > a,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list > li.current_page_ancestor li.current_page_item > a {
+	border: 0;
+	background: #fff;
+	color: var(--nav-main, #333);
+	font-weight: 400;
+}
+
+/* open and close a section */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li > a > .wedocs-caret,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children li > a > .wedocs-caret {
+	float: none;
+	flex: 0 0 auto;
+	width: 20px;
+	height: 20px;
+	margin: 0 0 0 auto;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: inherit;
+	font-size: 12px;
+	line-height: 20px;
+	text-align: center;
+	opacity: .8;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li > a > .wedocs-caret:hover,
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.doc-nav-list li ul.children li > a > .wedocs-caret:hover {
+	border: 0;
+	background: var(--nav-hover, rgba(255,255,255,.12));
+	color: inherit;
+	opacity: 1;
+}
+
+/* results of the search (rew-docs), Enter opens the first one. The path under the title: longer than the sections of the dashboard */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.wedocs-find-results > li.wedocs-find-group {
+	margin: 0;
+	padding: 14px 16px 4px;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 20px;
+	letter-spacing: 0;
+	text-transform: uppercase;
+	opacity: .8;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.wedocs-find-results > li.wedocs-find-group:first-child {
+	padding-top: 0;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.wedocs-find-results li.wedocs-find-result > a {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+	padding: 5px 8px;
+	white-space: nowrap;
+	overflow-wrap: normal;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.wedocs-find-results li.wedocs-find-result.is-best > a {
+	padding: 9px 8px;
+	background: var(--nav-hover, rgba(255,255,255,.12));
+	font-weight: 700;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-find-results .wedocs-find-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-find-results .wedocs-find-path {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: inherit;
+	font-size: 11px;
+	font-weight: 400;
+	opacity: .75;
+}
+
+#ltple-wrapper .wedocs-sidebar .wedocs-find-status {
+	margin: 0;
+	padding: 4px 16px;
+	opacity: .8;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar ul.wedocs-find-results > li.wedocs-find-loading::before {
+	border-color: var(--nav-line, rgba(255,255,255,.35));
+	border-top-color: var(--nav-main, #333);
+}
+
 /* ---------------------------------------------------
     CONTENT STYLE
 ----------------------------------------------------- */
