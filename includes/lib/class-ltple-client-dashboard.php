@@ -270,29 +270,68 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Apply the positions picked by the current user, the boxes added since then come last
+	 * Layout of a panel picked by a user: the order of the boxes and the ones hidden
+	 *
+	 * Saved as array( 'order' => ids, 'hidden' => ids ), a plain list of ids is the order saved before the hidden boxes.
 	 */
-	 
-	public function sort_boxes( $panel, $boxes ){
-		
-		$order = get_user_meta($this->parent->user->ID,$this->parent->_base . $panel . '_order',true);
-		
-		if( !empty($order) && is_array($order) ){
-			
-			$boxes = array_merge( array_intersect_key( array_flip($order), $boxes ), $boxes );
+
+	public function get_layout( $panel, $user_id = 0 ){
+
+		$layout = get_user_meta( !empty($user_id) ? $user_id : $this->parent->user->ID, $this->parent->_base . $panel . '_order', true );
+
+		if( !is_array($layout) ){
+
+			$layout = array();
 		}
-		
+		elseif( !isset($layout['order']) && !isset($layout['hidden']) ){
+
+			$layout = array( 'order' => $layout );
+		}
+
+		return array(
+
+			'order' 	=> !empty($layout['order']) && is_array($layout['order']) ? array_values(array_filter($layout['order'],'is_string')) : array(),
+			'hidden' 	=> !empty($layout['hidden']) && is_array($layout['hidden']) ? array_values(array_filter($layout['hidden'],'is_string')) : array(),
+		);
+	}
+
+	/**
+	 * Apply the positions picked by the current user, the boxes added since then come last
+	 *
+	 * The boxes the user hid get 'hidden' => true, get_widget_box() renders them hidden.
+	 */
+
+	public function sort_boxes( $panel, $boxes ){
+
+		$layout = $this->get_layout($panel);
+
+		if( !empty($layout['order']) ){
+
+			$boxes = array_merge( array_intersect_key( array_flip($layout['order']), $boxes ), $boxes );
+		}
+
+		foreach( $layout['hidden'] as $id ){
+
+			if( isset($boxes[$id]) && is_array($boxes[$id]) ){
+
+				$boxes[$id]['hidden'] = true;
+			}
+		}
+
 		return $boxes;
 	}
 	
 	/**
 	 * Save the positions of the boxes picked by the current user, for the dashboard or another panel
+	 *
+	 * Either the order or the hidden boxes or both, the one not sent is kept. An empty string as hidden shows them all.
 	 */
-	 
+
 	public function save_layout( $rest ){
-		
-		$panel = $rest['panel'];
-		$order = $rest['order'];
+
+		$panel 	= $rest['panel'];
+		$order 	= $rest['order'];
+		$hidden = $rest['hidden'];
 
 		// the box ids of the other panels, add-ons register theirs with the ltple_dashboard_panels filter
 
@@ -314,21 +353,49 @@ class LTPLE_Client_Dashboard {
 			return new WP_Error('invalid_panel','Invalid panel',array('status'=>400));
 		}
 		
-		if( !is_array($order) ){
-			
-			return new WP_Error('invalid_order','Invalid order',array('status'=>400));
+		if( is_null($order) && is_null($hidden) ){
+
+			return new WP_Error('invalid_layout','Invalid layout',array('status'=>400));
 		}
-		
-		$order = array_values( array_intersect( array_unique( array_filter($order,'is_string') ), $ids ) );
-		
-		if( empty($order) ){
-			
-			return new WP_Error('invalid_order','Invalid order',array('status'=>400));
+
+		$layout = $this->get_layout( $panel, get_current_user_id() );
+
+		if( !is_null($order) ){
+
+			if( !is_array($order) ){
+
+				return new WP_Error('invalid_order','Invalid order',array('status'=>400));
+			}
+
+			$order = array_values( array_intersect( array_unique( array_filter($order,'is_string') ), $ids ) );
+
+			if( empty($order) ){
+
+				return new WP_Error('invalid_order','Invalid order',array('status'=>400));
+			}
+
+			$layout['order'] = $order;
 		}
-		
-		update_user_meta( get_current_user_id(), $this->parent->_base . $panel . '_order', $order );
-		
-		return array( 'order' => $order );
+
+		if( !is_null($hidden) ){
+
+			// jQuery leaves an empty array out, an empty string is sent instead
+
+			if( $hidden === '' ){
+
+				$hidden = array();
+			}
+			elseif( !is_array($hidden) ){
+
+				return new WP_Error('invalid_hidden','Invalid hidden boxes',array('status'=>400));
+			}
+
+			$layout['hidden'] = array_values( array_intersect( array_unique( array_filter($hidden,'is_string') ), $ids ) );
+		}
+
+		update_user_meta( get_current_user_id(), $this->parent->_base . $panel . '_order', $layout );
+
+		return $layout;
 	}
 	
 	/**
@@ -1337,7 +1404,9 @@ class LTPLE_Client_Dashboard {
 		
 		$widget_box = '';
 		
-		$widget_box .= '<div class="' . $class . ( !empty($id) ? ' dashboard-box" data-box="' . esc_attr($id) : '' ) . '" style="padding: 4px 8px !important;">';
+		// hidden by the user, see sort_boxes()
+
+		$widget_box .= '<div class="' . $class . ( !empty($id) ? ' dashboard-box" data-box="' . esc_attr($id) : '' ) . '"' . ( !empty($box['hidden']) ? ' hidden' : '' ) . ' style="padding: 4px 8px !important;">';
 			
 			$widget_box .= '<div class="panel panel-default" style="padding:8px;margin-bottom:8px;position:relative;">';
 				
