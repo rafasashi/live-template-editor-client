@@ -188,6 +188,15 @@ class LTPLE_Client_Settings {
 		
 		return $this->enabled[$service];
 	}
+
+	/**
+	 * The user media library comes from the file manager plugin: disk space, max file size and file types only apply with it
+	 */
+
+	public function has_media_library(){
+
+		return class_exists('LFM');
+	}
 	
 	public function get_default_logo_url() {
 		

@@ -1182,100 +1182,30 @@ class LTPLE_Client_Plan {
 	}
 	
     public function render_plans_table($atts){
-        
+
         $shortcode ='<div class="tab-content" style="margin-top:20px;">';
-			
+
 			$shortcode .='<div role="tabpanel" class="tab-pane active" id="plans">';
-				
+
 				// get table fields
-				
+
 				$shortcode .='<div class="row" style="margin:-20px 0px -15px 0px;">';
-					
-                    $fields = array(
-						
-						array(
 
-							'field' 	=> 'preview',
-							'sortable' 	=> 'false',
-							'content' 	=> '',
-						),
-						array(
+                    $fields = $this->get_plans_table_fields($this->get_plans_list(null));
 
-							'field' 		=> 'name',
-							'sortable' 		=> 'true',
-							'content' 		=> 'Name',
-							'filter-control'=> 'input',
-						),
-                        array(
-
-							'field' 		=> 'price',
-							'sortable' 		=> 'true',
-                            'sorter'        => 'numericSorter',
-							'content' 		=> 'Price',
-							'filter-control'=> 'input',
-						),
-                        array(
-
-							'field' 		=> 'file-types',
-							'sortable' 		=> 'true',
-							'content' 		=> 'File Types',
-							'filter-control'=> 'input',
-						),
-						array(
-
-							'field' 		=> 'bandwidth',
-							'sortable' 		=> 'true',
-                            'sorter'        => 'numericSorter',
-							'content' 		=> 'Bandwidth',
-							'filter-control'=> 'input',
-						),
-                        array(
-
-							'field' 		=> 'disk-space',
-							'sortable' 		=> 'true',
-                            'sorter'        => 'numericSorter',
-							'content' 		=> 'Disk Space',
-							'filter-control'=> 'input',
-						),
-                        array(
-
-							'field' 		=> 'max-file-size',
-							'sortable' 		=> 'true',
-                            'sorter'        => 'numericSorter',
-							'content' 		=> 'Max File Size',
-							'filter-control'=> 'input',
-						),	
-                        array(
-
-							'field' 		=> 'subdomains',
-							'sortable' 		=> 'true',
-                            'sorter'        => 'numericSorter',
-							'content' 		=> 'Subdomains',
-							'filter-control'=> 'input',
-						),
-                        array(
-
-							'field' 		=> 'shared-licenses',
-							'sortable' 		=> 'true',
-                            'sorter'        => 'numericSorter',
-							'content' 		=> 'Shared Licenses',
-							'filter-control'=> 'input',
-						),							
-					);
-				
 					// get table of results
-					
+
 					$api_url = $this->parent->urls->api . 'ltple-plans/v1/list/';
-					
+
 					if( !empty($_REQUEST) ){
-						
+
 						$api_url .= '?' . http_build_query($_REQUEST, '', '&amp;');
 					}
-					
+
 					$shortcode .= $this->parent->api->get_table(
-					
-						$api_url, 
-						$fields, 
+
+						$api_url,
+						$fields,
 						$trash		= false,
 						$export		= false,
 						$search		= false,
@@ -1292,63 +1222,191 @@ class LTPLE_Client_Plan {
 					);
 
 				$shortcode .='</div>';
-				
+
 			$shortcode .='</div>';
-					
-		$shortcode .='</div>';	
+
+		$shortcode .='</div>';
 
         return $shortcode;
     }
 
+	/**
+	 * Columns of the plans table: the add-ons add their own with the ltple_plans_table_fields filter,
+	 * placed by position, and a column that no plan has a value for is left out
+	 */
+
+    public function get_plans_table_fields( $items=array() ){
+
+        $fields = array(
+
+            array(
+
+                'field' 	=> 'preview',
+                'sortable' 	=> 'false',
+                'content' 	=> '',
+                'position'  => 0,
+            ),
+            array(
+
+                'field' 		=> 'name',
+                'sortable' 		=> 'true',
+                'content' 		=> 'Name',
+                'filter-control'=> 'input',
+                'position'      => 10,
+            ),
+            array(
+
+                'field' 		=> 'price',
+                'sortable' 		=> 'true',
+                'sorter'        => 'numericSorter',
+                'content' 		=> 'Price',
+                'filter-control'=> 'input',
+                'position'      => 20,
+            ),
+        );
+
+        if( $this->parent->settings->is_enabled('bandwidth') ){
+
+            $fields[] = array(
+
+                'field' 		=> 'bandwidth',
+                'sortable' 		=> 'true',
+                'sorter'        => 'numericSorter',
+                'content' 		=> 'Bandwidth',
+                'filter-control'=> 'input',
+                'position'      => 60,
+            );
+        }
+
+        if( $this->parent->settings->has_media_library() ){
+
+            $fields[] = array(
+
+                'field' 		=> 'file-types',
+                'sortable' 		=> 'true',
+                'content' 		=> 'File Types',
+                'filter-control'=> 'input',
+                'position'      => 70,
+            );
+
+            $fields[] = array(
+
+                'field' 		=> 'disk-space',
+                'sortable' 		=> 'true',
+                'sorter'        => 'numericSorter',
+                'content' 		=> 'Disk Space',
+                'filter-control'=> 'input',
+                'position'      => 80,
+            );
+
+            $fields[] = array(
+
+                'field' 		=> 'max-file-size',
+                'sortable' 		=> 'true',
+                'sorter'        => 'numericSorter',
+                'content' 		=> 'Max File Size',
+                'filter-control'=> 'input',
+                'position'      => 90,
+            );
+        }
+
+        $fields = apply_filters('ltple_plans_table_fields',$fields);
+
+        // order by position, the ones without position at the end in the order they were added
+
+        foreach( $fields as $i => $field ){
+
+            $fields[$i]['order'] = array( isset($field['position']) ? intval($field['position']) : PHP_INT_MAX, $i );
+        }
+
+        usort($fields,function($a,$b){
+
+            return $a['order'] <=> $b['order'];
+        });
+
+        // leave out the columns that no plan has a value for
+
+        $columns = array();
+
+        foreach( $fields as $field ){
+
+            unset($field['order'],$field['position']);
+
+            if( $field['field'] != 'preview' && !empty($items) ){
+
+                $has_value = false;
+
+                foreach( $items as $item ){
+
+                    if( isset($item[$field['field']]) && $item[$field['field']] !== '' ){
+
+                        $has_value = true;
+
+                        break;
+                    }
+                }
+
+                if( !$has_value ) continue;
+            }
+
+            $columns[] = $field;
+        }
+
+        return $columns;
+    }
+
+	/**
+	 * Rows of the plans table: the add-ons fill in their own columns with the ltple_plans_table_item filter,
+	 * a cell is left empty when the plan has none of it
+	 */
+
     public function get_plans_list($rest){
-        
+
         $items = [];
 
         if( $plans = $this->get_subscription_plans() ){
-            
+
             foreach( $plans as $plan ){
-                
-                if( empty($plan['info']['total_bandwidth']) ){
-                    
-                    continue;
-                }
 
                 $url = $plan['info_url'];
 
                 $name = '<a href="'.$url.'" target="_blank">' . $plan['title'] . '</a>';
-                
+
                 $thumb_url = $this->parent->plan->get_thumb_url($plan['id']);
-                
-                $preview        = '<a href="'.$url.'" target="_blank"><div style="background:url(' . $thumb_url . ');background-size:contain;background-repeat:no-repeat;background-position:top center;width:100px;height:65px;display:inline-block;"></div></a>';
-                $price          = $plan['price_tag'];
-                $bandwidth      = $plan['info']['total_bandwidth'] . ' GB';
-                $disk_space     = $plan['info']['total_disk_space'] . ' GB';
-                $max_file_size  = $plan['info']['max_file_size'] . ' MB';
-                $subdomains     = $plan['info']['total_subdomain_amount'] . ' subdomain' . ( $plan['info']['total_subdomain_amount'] != 1 ? 's' : '' );
-                $licenses       = $plan['info']['total_license_amount'] . ' license' . ( $plan['info']['total_license_amount'] != 1 ? 's' : '' );
-                
-                $file_types = array();
-                
-                foreach( $plan['info']['file_types'] as $file_type ){
-                    
-                    if( $file_type['has_access'] === true ){
-                        
-                        $file_types[] = $file_type['name'];
-                    }
-                }
-                
-                $items[] = array(
-                    
-                    'preview'           => $preview,
-                    'name'              => $name,
-                    'price'             => $price,  
-                    'file-types'        => implode(', ',$file_types),  
-                    'bandwidth'         => $bandwidth,
-                    'disk-space'        => $disk_space,
-                    'max-file-size'     => $max_file_size,
-                    'subdomains'        => $subdomains,
-                    'shared-licenses'   => $licenses,
+
+                $item = array(
+
+                    'preview'   => '<a href="'.$url.'" target="_blank"><div style="background:url(' . $thumb_url . ');background-size:contain;background-repeat:no-repeat;background-position:top center;width:100px;height:65px;display:inline-block;"></div></a>',
+                    'name'      => $name,
+                    'price'     => $plan['price_tag'],
                 );
+
+                if( $this->parent->settings->is_enabled('bandwidth') ){
+
+                    $item['bandwidth'] = !empty($plan['info']['total_bandwidth']) ? $plan['info']['total_bandwidth'] . ' GB' : '';
+                }
+
+                if( $this->parent->settings->has_media_library() ){
+
+                    $file_types = array();
+
+                    if( !empty($plan['info']['file_types']) ){
+
+                        foreach( $plan['info']['file_types'] as $file_type ){
+
+                            if( $file_type['has_access'] === true ){
+
+                                $file_types[] = $file_type['name'];
+                            }
+                        }
+                    }
+
+                    $item['file-types']     = implode(', ',$file_types);
+                    $item['disk-space']     = !empty($plan['info']['total_disk_space']) ? $plan['info']['total_disk_space'] . ' GB' : '';
+                    $item['max-file-size']  = !empty($plan['info']['max_file_size']) ? $plan['info']['max_file_size'] . ' MB' : '';
+                }
+
+                $items[] = apply_filters('ltple_plans_table_item',$item,$plan);
             }
         }
 
@@ -2452,6 +2510,10 @@ class LTPLE_Client_Plan {
                 if( $this->parent->settings->is_enabled('bandwidth') ){
 
                     $plan['info']['total_bandwidth']    = 0;
+                }
+
+                if( $this->parent->settings->has_media_library() ){
+
                     $plan['info']['total_disk_space']   = 0;
                     $plan['info']['max_file_size']      = 0;
                     $plan['info']['file_types']         = array(
@@ -2486,7 +2548,10 @@ class LTPLE_Client_Plan {
 								if( $this->parent->settings->is_enabled('bandwidth') ){
 									
 									$plan['info']['total_bandwidth'] = $this->sum_total_bandwidth( $plan['info']['total_bandwidth'], $term->options);
-                                    
+                                }
+
+                                if( $this->parent->settings->has_media_library() ){
+
                                     $plan['info']['total_disk_space'] = $this->sum_total_disk_space( $plan['info']['total_disk_space'], $term->options);
                                     
                                     $plan['info']['max_file_size'] = $this->get_max_file_size( $plan['info']['max_file_size'], $term->options);
@@ -2962,7 +3027,10 @@ class LTPLE_Client_Plan {
 							if( $this->parent->settings->is_enabled('bandwidth') ){
 								
 								$this->user_plans[$user_id]['info']['total_bandwidth'] = $this->sum_total_bandwidth( $this->user_plans[$user_id]['info']['total_bandwidth'], $options);
-							
+							}
+
+							if( $this->parent->settings->has_media_library() ){
+
                                 $this->user_plans[$user_id]['info']['total_disk_space'] = $this->sum_total_disk_space( $this->user_plans[$user_id]['info']['total_disk_space'], $options);
                                 
                                 $this->user_plans[$user_id]['info']['max_file_size'] = $this->get_max_file_size( $this->user_plans[$user_id]['info']['max_file_size'], $options);

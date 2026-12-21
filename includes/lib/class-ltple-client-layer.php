@@ -4503,6 +4503,9 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			if( $this->parent->settings->is_enabled('bandwidth') ){
 				
 				$options['bandwidth_amount'] = $this->get_plan_amount($term_id,'bandwidth');
+			}
+
+			if( $this->parent->settings->has_media_library() ){
 
                 $options['disk_space'] = $this->get_plan_amount($term_id,'disk-space');
 
@@ -4971,8 +4974,11 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 								
 								echo'<p class="description">Additional monthly bandwidth usage limit in GB </p>';
 
-							echo'</div>';	
-                            
+							echo'</div>';
+						}
+
+						if( $this->parent->settings->has_media_library() ){
+
                             $disk_space = 0;
 						
 							if( !empty($term->term_id) ){
@@ -5331,6 +5337,9 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 
                         $content .= '<b>bandwidth:</b> +' . $bandwidth_amount . ' GB' . '</br>';
                     }
+				}
+
+				if( $this->parent->settings->has_media_library() ){
 
                     if(!$disk_space = $this->parent->layer->get_plan_amount($term->term_id,'disk-space')){
 						
