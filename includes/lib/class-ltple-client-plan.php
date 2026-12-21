@@ -1366,6 +1366,13 @@ class LTPLE_Client_Plan {
 
         if( $plans = $this->get_subscription_plans() ){
 
+            // cheapest first: the monthly price, then the one-time fee
+
+            uasort($plans,function($a,$b){
+
+                return array( floatval($a['info']['total_price_amount']), floatval($a['info']['total_fee_amount']) ) <=> array( floatval($b['info']['total_price_amount']), floatval($b['info']['total_fee_amount']) );
+            });
+
             foreach( $plans as $plan ){
 
                 $url = $plan['info_url'];
