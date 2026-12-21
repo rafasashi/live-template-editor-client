@@ -479,6 +479,10 @@ class LTPLE_Client {
 		// add apps shortcodes
 		
 		add_shortcode('ltple-client-apps', array( $this , 'render_apps_panel' ) );		
+
+		// navbar of the dashboard above the docs of rew-docs, its menu button opens and closes their sidebar, see set_sidebar() in client-ui.js
+
+		add_action('rew_docs_before_layout', array( $this , 'render_docs_navbar' ) );
 		
 		add_action('ltple_message', array( $this, 'output_message') );	
 		
@@ -1476,6 +1480,11 @@ class LTPLE_Client {
 		}
 		
 		do_action('ltple_footer');
+	}
+	
+	public function render_docs_navbar(){
+		
+		include($this->views . '/navbar.php');
 	}
 	
 	public function render_apps_panel(){

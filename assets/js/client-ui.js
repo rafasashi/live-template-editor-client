@@ -471,18 +471,31 @@ if( typeof window.editorCallbacks == typeof undefined )
             
             // responsive sidebar
             
+            // the sidebar of the dashboard, otherwise the one of the docs (rew-docs), see LTPLE_Client::render_docs_navbar()
+            
+            var $sidebar = $('#sidebar');
+            
+            if( !$sidebar.length ){
+                
+                $sidebar = $('.wedocs-single-wrap .wedocs-sidebar').first();
+                
+                // opened over the doc on small screens, see client-ui.css
+                
+                $sidebar.parent().toggleClass('ltple-docs-nav',$sidebar.length > 0 && $('#sidebarCollapse').length > 0);
+            }
+            
             if( $('#sidebarCollapse').length > 0 ){
                 
                 if( $('body').width() < 950 ){
                     
-                    $('#sidebar').addClass('collapsed');
+                    $sidebar.addClass('collapsed');
                 }
                 
                 // the menu icon while the sidebar is closed, the back arrow while it is open
                 
                 var sync = function(){
                     
-                    var open = !$('#sidebar').hasClass('collapsed');
+                    var open = !$sidebar.hasClass('collapsed');
                     
                     $('#sidebarCollapse').toggleClass('is-collapsed',!open).attr('aria-expanded',open ? 'true' : 'false');
                 };
@@ -491,7 +504,7 @@ if( typeof window.editorCallbacks == typeof undefined )
                             
                 $('#sidebarCollapse').on('click', function () {
                     
-                    $('#sidebar').toggleClass('collapsed');
+                    $sidebar.toggleClass('collapsed');
                     
                     sync();
                     

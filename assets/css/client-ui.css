@@ -894,6 +894,42 @@
 	}
 }
 
+/* closed by the menu button of the navbar, see set_sidebar() in client-ui.js */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar {
+	transition: margin .3s;
+}
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar.collapsed {
+	margin-left: -220px;
+}
+
+/* small screens: over the doc, opened by the menu button, instead of hidden */
+
+@media (max-width: 768px) {
+
+	#ltple-wrapper .wedocs-single-wrap.ltple-docs-nav {
+		position: relative;
+		overflow-x: clip;
+	}
+
+	#ltple-wrapper .wedocs-single-wrap.ltple-docs-nav .wedocs-sidebar {
+		display: block;
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 5;
+		max-height: 100vh;
+		height: 100%;
+		box-shadow: 0 1px 3px 0 rgba(0,0,0,.2), 0 1px 1px 0 rgba(0,0,0,.14), 0 2px 1px -1px rgba(0,0,0,.12);
+	}
+
+	#ltple-wrapper .wedocs-single-wrap.ltple-docs-nav .wedocs-sidebar.collapsed {
+		margin-left: -230px;
+		box-shadow: none;
+	}
+}
+
 #ltple-wrapper .wedocs-single-wrap .wedocs-single-content {
 	flex: 1 1 auto;
 	width: auto;
