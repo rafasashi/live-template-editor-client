@@ -483,6 +483,8 @@ class LTPLE_Client {
 		// navbar of the dashboard above the docs of rew-docs, its menu button opens and closes their sidebar, see set_sidebar() in client-ui.js
 
 		add_action('rew_docs_before_layout', array( $this , 'render_docs_navbar' ) );
+
+		add_action('template_redirect', array( $this , 'enqueue_docs_compat' ) );
 		
 		add_action('ltple_message', array( $this, 'output_message') );	
 		
@@ -1480,6 +1482,24 @@ class LTPLE_Client {
 		}
 		
 		do_action('ltple_footer');
+	}
+	
+	/**
+	 * Docs pages in bootstrap 5 (doc pages, single posts of the theme): the bootstrap 3 navbar of the client
+	 * needs the compat of the api doc, its grid, the New button on the right and its dropdowns
+	 */
+	public function enqueue_docs_compat(){
+		
+		if( !function_exists('rew_docs') ) return;
+		
+		$post = get_queried_object();
+		
+		$is_docs = is_singular('docs') || ( $post instanceof WP_Post && ( has_shortcode($post->post_content,'rew_docs') || has_shortcode($post->post_content,'wedocs') ) );
+		
+		if( $is_docs && LTPLE_Editor::get_framework('css') == 'bootstrap-5' ){
+			
+			$this->editor->enqueue_bootstrap_5_compat();
+		}
 	}
 	
 	public function render_docs_navbar(){
