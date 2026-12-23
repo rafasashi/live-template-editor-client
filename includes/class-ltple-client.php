@@ -1523,6 +1523,20 @@ class LTPLE_Client {
 
 			$this->editor->enqueue_bootstrap_5_compat();
 		}
+
+		// the css of the docs sidebar of rew-docs for the forum sidebar: carets, folders, closed forums, see get_forum_sidebar()
+
+		if( $this->is_forum() ){
+
+			add_action('wp_enqueue_scripts', function(){
+
+				if( wp_style_is('rew-docs-styles','registered') ){
+
+					wp_enqueue_style('rew-docs-styles');
+				}
+
+			},10);
+		}
 	}
 
 	public function render_docs_navbar(){
@@ -1621,7 +1635,13 @@ class LTPLE_Client {
 
 				$class = 'page_item page-item-' . $forum->ID;
 
-				if( !empty($children[$forum->ID]) ) $class .= ' page_item_has_children';
+				$has_children = !empty($children[$forum->ID]);
+
+				// the tree of the current forum open, the rest closed, everything closed on the forums index
+
+				$open = $has_children && ( $forum->ID == $current || in_array($forum->ID,$ancestors) );
+
+				if( $has_children ) $class .= ' page_item_has_children ' . ( $open ? 'wd-state-open' : 'wd-state-closed' );
 
 				if( $forum->ID == $current ){
 
@@ -1634,9 +1654,9 @@ class LTPLE_Client {
 
 				$html .= '<li class="' . esc_attr($class) . '">';
 
-					$html .= '<a href="' . esc_url(get_permalink($forum)) . '">' . esc_html(get_the_title($forum)) . '</a>';
+					$html .= '<a href="' . esc_url(get_permalink($forum)) . '">' . esc_html(get_the_title($forum)) . ( $has_children ? '<span class="wedocs-caret" role="button" aria-label="' . esc_attr__('Show or hide the forums','live-template-editor-client') . '" aria-expanded="' . ( $open ? 'true' : 'false' ) . '"></span>' : '' ) . '</a>';
 
-					if( !empty($children[$forum->ID]) ){
+					if( $has_children ){
 
 						$html .= '<ul class="children">' . $list($forum->ID) . '</ul>';
 					}

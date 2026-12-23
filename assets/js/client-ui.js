@@ -480,8 +480,24 @@ if( typeof window.editorCallbacks == typeof undefined )
                 $sidebar = $('.wedocs-single-wrap .wedocs-sidebar').first();
                 
                 // opened over the doc on small screens, see client-ui.css
-                
+
                 $sidebar.parent().toggleClass('ltple-docs-nav',$sidebar.length > 0 && $('#sidebarCollapse').length > 0);
+
+                // carets of the forum sidebar, as the ones of rew-docs, see LTPLE_Client::get_forum_sidebar()
+
+                $('.ltple-forum-wrap .wedocs-sidebar').on('click', '.wedocs-caret', function(e){
+
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    var $item = $(this).closest('.page_item');
+
+                    var open = $item.hasClass('wd-state-closed');
+
+                    $item.toggleClass('wd-state-open',open).toggleClass('wd-state-closed',!open);
+
+                    $(this).attr('aria-expanded',open ? 'true' : 'false');
+                });
             }
             
             if( $('#sidebarCollapse').length > 0 ){

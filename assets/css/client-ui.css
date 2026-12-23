@@ -941,6 +941,16 @@
 	padding: 15px 20px;
 }
 
+/* sub-forums of a closed forum, the carets in the css of rew-docs */
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar ul.doc-nav-list li.wd-state-closed > ul.children {
+	display: none;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar ul.doc-nav-list .wedocs-caret {
+	cursor: pointer;
+}
+
 #ltple-wrapper .wedocs-single-wrap .wedocs-single-content {
 	flex: 1 1 auto;
 	width: auto;
