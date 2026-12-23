@@ -880,10 +880,19 @@
 	padding: 0 0 12px;
 	overflow-x: hidden;
 	overflow-y: auto;
-	scrollbar-width: thin;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
 	background: var(--nav-background, #2c3e50);
 	color: var(--nav-color, #e9edf0);
 	font-size: 15px;
+}
+
+/* scrollable without a scrollbar, no jump of the width when the list gets longer than the screen */
+
+#ltple-wrapper .wedocs-single-wrap .wedocs-sidebar::-webkit-scrollbar {
+	display: none;
+	width: 0 !important;
+	height: 0 !important;
 }
 
 @media (min-width: 769px) {
