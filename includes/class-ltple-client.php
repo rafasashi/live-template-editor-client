@@ -485,6 +485,17 @@ class LTPLE_Client {
 		add_action('rew_docs_before_layout', array( $this , 'render_docs_navbar' ) );
 
 		add_action('template_redirect', array( $this , 'enqueue_docs_compat' ) );
+
+		// navbar of the dashboard above the forum pages of bbpress, the content filter added once the loop starts:
+		// the theme compat of bbpress removes all the filters of the content in template_include
+
+		add_action('loop_start', function($query){
+
+			if( $query->is_main_query() && $this->is_forum() && !has_filter('the_content', array( $this , 'render_forum_navbar' )) ){
+
+				add_filter('the_content', array( $this , 'render_forum_navbar' ), 99999 );
+			}
+		});
 		
 		add_action('ltple_message', array( $this, 'output_message') );	
 		
@@ -1489,22 +1500,57 @@ class LTPLE_Client {
 	 * needs the compat of the api doc, its grid, the New button on the right and its dropdowns
 	 */
 	public function enqueue_docs_compat(){
-		
-		if( !function_exists('rew_docs') ) return;
-		
-		$post = get_queried_object();
-		
-		$is_docs = is_singular('docs') || ( $post instanceof WP_Post && ( has_shortcode($post->post_content,'rew_docs') || has_shortcode($post->post_content,'wedocs') ) );
-		
-		if( $is_docs && LTPLE_Editor::get_framework('css') == 'bootstrap-5' ){
-			
+
+		$is_docs = false;
+
+		if( function_exists('rew_docs') ){
+
+			$post = get_queried_object();
+
+			$is_docs = is_singular('docs') || ( $post instanceof WP_Post && ( has_shortcode($post->post_content,'rew_docs') || has_shortcode($post->post_content,'wedocs') ) );
+		}
+
+		// the forum pages of bbpress (single forums and topics in bootstrap 5), see render_forum_navbar()
+
+		if( ( $is_docs || $this->is_forum() ) && LTPLE_Editor::get_framework('css') == 'bootstrap-5' ){
+
 			$this->editor->enqueue_bootstrap_5_compat();
 		}
 	}
-	
+
 	public function render_docs_navbar(){
-		
+
 		include($this->views . '/navbar.php');
+	}
+
+	public function is_forum(){
+
+		return function_exists('is_bbpress') && is_bbpress();
+	}
+
+	/**
+	 * Navbar of the dashboard above the forum pages of bbpress, prepended once to the content of the main loop
+	 * (bbpress puts its templates in the content of the page template of the theme), without the menu button: no sidebar to open
+	 */
+	public function render_forum_navbar($content){
+
+		static $done = false;
+
+		if( !$done && !is_admin() && in_the_loop() && is_main_query() && $this->is_forum() ){
+
+			$done = true;
+
+			ob_start();
+
+			include($this->views . '/navbar.php');
+
+			if( $navbar = ob_get_clean() ){
+
+				$content = '<div class="ltple-forum-nav">' . $navbar . '</div>' . $content;
+			}
+		}
+
+		return $content;
 	}
 	
 	public function render_apps_panel(){

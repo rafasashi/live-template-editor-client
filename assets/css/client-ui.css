@@ -441,6 +441,16 @@
 	transition: filter .15s;
 }
 
+/* forum pages of bbpress: no sidebar to open, see LTPLE_Client::render_forum_navbar() */
+
+.ltple-forum-nav #navbar_2 #sidebarCollapse {
+	display: none !important;
+}
+
+.ltple-forum-nav #navbar_2 .nav-left {
+	padding-left: 12px !important;
+}
+
 #navbar_2 .btn {
 	border-radius: 6px;
 	box-shadow: none !important;
