@@ -1654,7 +1654,7 @@ class LTPLE_Client {
 
 				$html .= '<li class="' . esc_attr($class) . '">';
 
-					$html .= '<a href="' . esc_url(get_permalink($forum)) . '">' . esc_html(get_the_title($forum)) . ( $has_children ? '<span class="wedocs-caret" role="button" aria-label="' . esc_attr__('Show or hide the forums','live-template-editor-client') . '" aria-expanded="' . ( $open ? 'true' : 'false' ) . '"></span>' : '' ) . '</a>';
+					$html .= '<a href="' . esc_url(get_permalink($forum)) . '">' . ( $parent_id == 0 ? '<i class="fas fa-comments" aria-hidden="true"></i>' : '' ) . '<span class="ltple-forum-title">' . esc_html(get_the_title($forum)) . '</span>' . ( $has_children ? '<span class="wedocs-caret" role="button" aria-label="' . esc_attr__('Show or hide the forums','live-template-editor-client') . '" aria-expanded="' . ( $open ? 'true' : 'false' ) . '"></span>' : '' ) . '</a>';
 
 					if( $has_children ){
 
@@ -1669,22 +1669,21 @@ class LTPLE_Client {
 
 		$sidebar = '<div class="wedocs-sidebar">';
 
-			$sidebar .= '<h3 class="widget-title"><a href="' . esc_url(bbp_get_forums_url()) . '" style="color:inherit;text-decoration:none;">' . esc_html__('Forums','live-template-editor-client') . '</a></h3>';
+			// title and search as the ones of the compact sidebar of the dashboard, see get_find_page() of LTPLE_Client_Dashboard
 
-			if( bbp_allow_search() ){
+			$sidebar .= '<div class="ltple-forum-head"><a href="' . esc_url(bbp_get_forums_url()) . '">' . esc_html__('Forums','live-template-editor-client') . '</a></div>';
 
-				$sidebar .= '<form role="search" method="get" class="wedocs-single-search-input" action="' . esc_url(bbp_get_search_url()) . '">';
+			// the forums of the tree found while typing, Enter searches the topics with bbpress when its search is on, see set_sidebar() in client-ui.js
 
-					$sidebar .= '<input name="bbp_search" type="search" class="search-field" maxlength="100" autocomplete="off" value="' . esc_attr(bbp_get_search_terms()) . '" aria-label="' . esc_attr__('Search the forums','live-template-editor-client') . '" placeholder="' . esc_attr__('Search...','live-template-editor-client') . '" />';
+			$search = bbp_allow_search();
 
-					$sidebar .= '<button type="submit" class="search-submit" aria-label="' . esc_attr__('Search','live-template-editor-client') . '">';
+			$sidebar .= '<' . ( $search ? 'form role="search" method="get" action="' . esc_url(bbp_get_search_url()) . '"' : 'div' ) . ' class="ltple-forum-find">';
 
-						$sidebar .= '<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path fill-rule="evenodd" d="M11.856 10.847l2.883 2.883a.89.89 0 0 1 0 1.257c-.173.174-.401.261-.629.261s-.455-.087-.629-.261l-2.883-2.883c-1.144.874-2.532 1.353-3.996 1.353a6.560 6.560 0 0 1-4.671-1.935c-2.576-2.575-2.576-6.765 0-9.341C3.179.934 4.839.247 6.603.247s3.424.687 4.671 1.935a6.560 6.560 0 0 1 1.935 4.67 6.550 6.550 0 0 1-1.353 3.995zM3.189 3.439c-1.882 1.882-1.882 4.945 0 6.827.912.912 2.124 1.414 3.414 1.414s2.502-.502 3.414-1.414 1.414-2.124 1.414-3.413-.502-2.502-1.414-3.413-2.124-1.414-3.414-1.414-2.502.502-3.414 1.414z"/></svg>';
+				$sidebar .= '<label><i class="fas fa-search" aria-hidden="true"></i><input' . ( $search ? ' name="bbp_search"' : '' ) . ' type="search" maxlength="100" autocomplete="off" value="' . esc_attr( $search ? bbp_get_search_terms() : '' ) . '" placeholder="' . esc_attr__('Find a forum...','live-template-editor-client') . '" aria-label="' . esc_attr__('Find a forum','live-template-editor-client') . '"></label>';
 
-					$sidebar .= '</button>';
+			$sidebar .= '</' . ( $search ? 'form' : 'div' ) . '>';
 
-				$sidebar .= '</form>';
-			}
+			$sidebar .= '<div class="ltple-forum-not-found" role="status" hidden>' . esc_html__('No results found','live-template-editor-client') . '</div>';
 
 			if( !empty($children[0]) ){
 

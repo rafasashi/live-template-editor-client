@@ -960,6 +960,117 @@
 	cursor: pointer;
 }
 
+/* a forum icon in place of the folder of the docs */
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar ul.doc-nav-list > li > a:before {
+	content: none !important;
+	display: none !important;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar ul.doc-nav-list > li > a > i {
+	flex: 0 0 auto;
+	width: 20px;
+	margin: 0;
+	color: inherit;
+	font-size: 14px;
+	line-height: 20px;
+	text-align: center;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar ul.doc-nav-list .ltple-forum-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar li[hidden] {
+	display: none !important;
+}
+
+/* title and search, as the head and the search of the compact sidebar of the dashboard: the colors of the nav, not the main color */
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-head {
+	margin: 0;
+	padding: 10px 16px 4px;
+	color: inherit !important;
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 30px;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-head a {
+	color: inherit !important;
+	text-decoration: none !important;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-find {
+	margin: 0;
+	padding: 0 8px;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-find label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	height: 32px;
+	margin: 4px 0 12px;
+	padding: 0 10px;
+	border: 1px solid var(--nav-line, rgba(255,255,255,.35));
+	border-radius: 6px;
+	background: var(--nav-hover, rgba(255,255,255,.12));
+	color: inherit;
+	font-weight: 400;
+	cursor: text;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-find label:focus-within {
+	border-color: currentColor;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-find i {
+	flex: 0 0 auto;
+	width: 20px;
+	color: inherit;
+	font-size: 14px;
+	line-height: 20px;
+	text-align: center;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-find input {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	outline: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-size: 14px;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-find input::placeholder {
+	color: inherit;
+	opacity: .8;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-not-found {
+	padding: 4px 16px;
+	opacity: .8;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-sidebar .ltple-forum-not-found[hidden] {
+	display: none;
+}
+
 #ltple-wrapper .wedocs-single-wrap .wedocs-single-content {
 	flex: 1 1 auto;
 	width: auto;

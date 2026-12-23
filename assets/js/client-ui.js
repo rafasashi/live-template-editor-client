@@ -498,6 +498,55 @@ if( typeof window.editorCallbacks == typeof undefined )
 
                     $(this).attr('aria-expanded',open ? 'true' : 'false');
                 });
+
+                // search of the forum sidebar: the forums of the tree matching the words, their parents open,
+                // the tree as it was once empty, Enter searches the topics with bbpress (the form, when its search is on)
+
+                var $forums = $('.ltple-forum-wrap .wedocs-sidebar ul.doc-nav-list li.page_item');
+
+                $forums.filter('.page_item_has_children').each(function(){
+
+                    $(this).data('state',$(this).hasClass('wd-state-open') ? 'open' : 'closed');
+                });
+
+                $('.ltple-forum-wrap .ltple-forum-find input').on('input', function(){
+
+                    var words = $.trim($(this).val()).toLowerCase().split(/\s+/).filter(Boolean);
+
+                    if( !words.length ){
+
+                        $forums.prop('hidden',false).filter('.page_item_has_children').each(function(){
+
+                            var open = $(this).data('state') == 'open';
+
+                            $(this).toggleClass('wd-state-open',open).toggleClass('wd-state-closed',!open);
+                        });
+
+                        $('.ltple-forum-wrap .ltple-forum-not-found').prop('hidden',true);
+
+                        return;
+                    }
+
+                    $forums.prop('hidden',true);
+
+                    var found = 0;
+
+                    $forums.each(function(){
+
+                        var title = $(this).find('> a .ltple-forum-title').text().toLowerCase();
+
+                        var match = words.every(function(word){ return title.indexOf(word) > -1; });
+
+                        if( match ){
+
+                            found++;
+
+                            $(this).prop('hidden',false).parents('li.page_item').prop('hidden',false).removeClass('wd-state-closed').addClass('wd-state-open');
+                        }
+                    });
+
+                    $('.ltple-forum-wrap .ltple-forum-not-found').prop('hidden',found > 0);
+                });
             }
             
             if( $('#sidebarCollapse').length > 0 ){
