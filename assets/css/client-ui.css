@@ -441,16 +441,6 @@
 	transition: filter .15s;
 }
 
-/* forum pages of bbpress: no sidebar to open, see LTPLE_Client::render_forum_navbar() */
-
-.ltple-forum-nav #navbar_2 #sidebarCollapse {
-	display: none !important;
-}
-
-.ltple-forum-nav #navbar_2 .nav-left {
-	padding-left: 12px !important;
-}
-
 #navbar_2 .btn {
 	border-radius: 6px;
 	box-shadow: none !important;
@@ -938,6 +928,17 @@
 		margin-left: -230px;
 		box-shadow: none;
 	}
+}
+
+/* forum pages of bbpress: the docs sidebar next to the forum, without the css of rew-docs, see LTPLE_Client::get_forum_sidebar() */
+
+#ltple-wrapper .wedocs-single-wrap.ltple-forum-wrap {
+	display: flex;
+	width: 100%;
+}
+
+#ltple-wrapper .ltple-forum-wrap .wedocs-single-content {
+	padding: 15px 20px;
 }
 
 #ltple-wrapper .wedocs-single-wrap .wedocs-single-content {

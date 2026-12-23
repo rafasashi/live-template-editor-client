@@ -503,6 +503,13 @@ class LTPLE_Client {
         
 		add_action('wp_footer', array( $this, 'get_footer') );
 		
+        // forum pages of bbpress: the footerbottom of the theme without its footer widgets
+
+        add_filter('ltple_show_footer_widgets', function($show){
+
+            return $this->is_forum() ? false : $show;
+        });
+
         add_action('ltple_show_theme_footer', function($show){
            
            if( $this->inWidget || $this->urls->current_url_in('editor') || $this->urls->current_url_in('media') || $this->urls->current_url_in('dashboard') || $this->urls->current_url_in('account') ){
@@ -1529,8 +1536,9 @@ class LTPLE_Client {
 	}
 
 	/**
-	 * Navbar of the dashboard above the forum pages of bbpress, prepended once to the content of the main loop
-	 * (bbpress puts its templates in the content of the page template of the theme), without the menu button: no sidebar to open
+	 * Navbar of the dashboard above the forum pages of bbpress, then the forum sidebar next to the forum, as the docs of rew-docs:
+	 * wrapped once around the content of the main loop (bbpress puts its templates in the content of the page template of the theme).
+	 * The markup of the docs sidebar, so its style in client-ui.css and its menu button, see set_sidebar() in client-ui.js
 	 */
 	public function render_forum_navbar($content){
 
@@ -1544,13 +1552,128 @@ class LTPLE_Client {
 
 			include($this->views . '/navbar.php');
 
-			if( $navbar = ob_get_clean() ){
+			$navbar = ob_get_clean();
 
-				$content = '<div class="ltple-forum-nav">' . $navbar . '</div>' . $content;
-			}
+			$content = '<div class="ltple-forum-nav">' . $navbar . '</div>' . '<div class="wedocs-single-wrap ltple-forum-wrap">' . $this->get_forum_sidebar() . '<div class="wedocs-single-content">' . $content . '</div>' . '</div>';
 		}
 
 		return $content;
+	}
+
+	/**
+	 * Sidebar of the forum pages: the forums index, the search of the forums and the tree of the forums,
+	 * the current forum (the one of the topic or the reply) and its parents open
+	 */
+	public function get_forum_sidebar(){
+
+		if( !function_exists('bbp_get_forum_post_type') ) return '';
+
+		// current forum
+
+		$current = 0;
+
+		if( bbp_is_single_forum() ){
+
+			$current = bbp_get_forum_id();
+		}
+		elseif( bbp_is_single_topic() || bbp_is_topic_edit() ){
+
+			$current = bbp_get_topic_forum_id();
+		}
+		elseif( bbp_is_single_reply() || bbp_is_reply_edit() ){
+
+			$current = bbp_get_reply_forum_id();
+		}
+
+		$ancestors = $current ? get_post_ancestors($current) : array();
+
+		// forums the user can read
+
+		$status = array( bbp_get_public_status_id() );
+
+		if( current_user_can('read_private_forums') ) $status[] = bbp_get_private_status_id();
+
+		if( current_user_can('read_hidden_forums') ) $status[] = bbp_get_hidden_status_id();
+
+		$forums = get_posts(array(
+
+			'post_type'		=> bbp_get_forum_post_type(),
+			'post_status'	=> $status,
+			'numberposts'	=> 500,
+			'orderby'		=> array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
+			'no_found_rows'	=> true,
+		));
+
+		$children = array();
+
+		foreach( $forums as $forum ){
+
+			$children[$forum->post_parent][] = $forum;
+		}
+
+		// the classes of wp_list_pages(), as the docs sidebar
+
+		$list = function($parent_id) use(&$list,$children,$current,$ancestors){
+
+			$html = '';
+
+			foreach( $children[$parent_id] as $forum ){
+
+				$class = 'page_item page-item-' . $forum->ID;
+
+				if( !empty($children[$forum->ID]) ) $class .= ' page_item_has_children';
+
+				if( $forum->ID == $current ){
+
+					$class .= ' current_page_item';
+				}
+				elseif( in_array($forum->ID,$ancestors) ){
+
+					$class .= ' current_page_ancestor' . ( wp_get_post_parent_id($current) == $forum->ID ? ' current_page_parent' : '' );
+				}
+
+				$html .= '<li class="' . esc_attr($class) . '">';
+
+					$html .= '<a href="' . esc_url(get_permalink($forum)) . '">' . esc_html(get_the_title($forum)) . '</a>';
+
+					if( !empty($children[$forum->ID]) ){
+
+						$html .= '<ul class="children">' . $list($forum->ID) . '</ul>';
+					}
+
+				$html .= '</li>';
+			}
+
+			return $html;
+		};
+
+		$sidebar = '<div class="wedocs-sidebar">';
+
+			$sidebar .= '<h3 class="widget-title"><a href="' . esc_url(bbp_get_forums_url()) . '" style="color:inherit;text-decoration:none;">' . esc_html__('Forums','live-template-editor-client') . '</a></h3>';
+
+			if( bbp_allow_search() ){
+
+				$sidebar .= '<form role="search" method="get" class="wedocs-single-search-input" action="' . esc_url(bbp_get_search_url()) . '">';
+
+					$sidebar .= '<input name="bbp_search" type="search" class="search-field" maxlength="100" autocomplete="off" value="' . esc_attr(bbp_get_search_terms()) . '" aria-label="' . esc_attr__('Search the forums','live-template-editor-client') . '" placeholder="' . esc_attr__('Search...','live-template-editor-client') . '" />';
+
+					$sidebar .= '<button type="submit" class="search-submit" aria-label="' . esc_attr__('Search','live-template-editor-client') . '">';
+
+						$sidebar .= '<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path fill-rule="evenodd" d="M11.856 10.847l2.883 2.883a.89.89 0 0 1 0 1.257c-.173.174-.401.261-.629.261s-.455-.087-.629-.261l-2.883-2.883c-1.144.874-2.532 1.353-3.996 1.353a6.560 6.560 0 0 1-4.671-1.935c-2.576-2.575-2.576-6.765 0-9.341C3.179.934 4.839.247 6.603.247s3.424.687 4.671 1.935a6.560 6.560 0 0 1 1.935 4.67 6.550 6.550 0 0 1-1.353 3.995zM3.189 3.439c-1.882 1.882-1.882 4.945 0 6.827.912.912 2.124 1.414 3.414 1.414s2.502-.502 3.414-1.414 1.414-2.124 1.414-3.413-.502-2.502-1.414-3.413-2.124-1.414-3.414-1.414-2.502.502-3.414 1.414z"/></svg>';
+
+					$sidebar .= '</button>';
+
+				$sidebar .= '</form>';
+			}
+
+			if( !empty($children[0]) ){
+
+				$sidebar .= '<ul class="doc-nav-list">' . $list(0) . '</ul>';
+			}
+
+		$sidebar .= '</div>';
+
+		return $sidebar;
 	}
 	
 	public function render_apps_panel(){
