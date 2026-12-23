@@ -503,11 +503,11 @@ class LTPLE_Client {
         
 		add_action('wp_footer', array( $this, 'get_footer') );
 		
-        // forum pages of bbpress: the footerbottom of the theme without its footer widgets
+        // forum pages of bbpress and the ranking panel: the footerbottom of the theme without its footer widgets
 
         add_filter('ltple_show_footer_widgets', function($show){
 
-            return $this->is_forum() ? false : $show;
+            return ( $this->is_forum() || $this->urls->current_url_in('ranking') ) ? false : $show;
         });
 
         add_action('ltple_show_theme_footer', function($show){

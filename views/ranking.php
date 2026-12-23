@@ -4,23 +4,32 @@
 	
 	echo'<div id="media_library" class="wrapper">';
 
-		echo '<div id="sidebar">';
+		// compact sidebar of the dashboard, its search of a page for the logged in users, see set_compact_sidebar() in client-ui.js
+
+		echo '<div id="sidebar"' . $this->parent->dashboard->get_sidebar_attributes() . '>';
 		
 			echo'<ul class="nav nav-tabs tabs-left">';
 				
+				echo'<li class="gallery_type_title gallery_head">Ranking</li>';
+				
+				if( $this->parent->user->loggedin && method_exists($this->parent->dashboard,'get_find_page') ){
+					
+					echo $this->parent->dashboard->get_find_page();
+				}
+				
 				echo'<li class="gallery_type_title">Ranking System</li>';
 				
-				echo'<li' . ( $tab == 'world-ranking' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=world-ranking" >World Ranking</a></li>';
+				echo'<li' . ( $tab == 'world-ranking' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=world-ranking"><span class="fas fa-trophy"></span> World Ranking</a></li>';
 				
 				if($this->parent->user->loggedin){
 				
-					echo'<li' . ( $tab == 'ranking-rules' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=ranking-rules" >Rules & Points</a></li>';
+					echo'<li' . ( $tab == 'ranking-rules' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=ranking-rules"><span class="fas fa-list-ol"></span> Rules & Points</a></li>';
 
 					echo'<li class="gallery_type_title">Referral Tools</li>';
 				
-					echo'<li' . ( $tab == 'my-ref-urls' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=my-ref-urls" >My Referral urls</a></li>';
+					echo'<li' . ( $tab == 'my-ref-urls' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=my-ref-urls"><span class="fas fa-link"></span> My Referral urls</a></li>';
 					
-					echo'<li' . ( $tab == 'invite-contacts' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=invite-contacts" >Invite Contacts</a></li>';
+					echo'<li' . ( $tab == 'invite-contacts' ? ' class="active"' : '' ) . '><a href="' . $this->parent->urls->ranking . '?tab=invite-contacts"><span class="fas fa-user-plus"></span> Invite Contacts</a></li>';
 				}
 				
 			echo'</ul>';
@@ -36,133 +45,13 @@
 					
 					echo'<div class="tab-pane active" id="world-ranking">';
 					
-						//output Tab panes
+						// loaded after the page, its pages too, see LTPLE_Client_Ranking::get_world_ranking() and set_async_content() in client-ui.js
 						
-						echo'<div class="tab-content" style="margin-top:20px;">';
+						$page = ( !empty($_GET['r']) && is_numeric($_GET['r']) ) ? max(1,intval($_GET['r'])) : 1;
+						
+						echo'<div class="tab-content ltple-async-content" style="margin-top:20px;" data-url="' . esc_url( rest_url('ltple-ranking/v1/world/') ) . '" data-page="' . $page . '" data-page-arg="r" aria-live="polite">';
 
-							// pagination
-							
-							$page 	= ( !empty($_GET['r']) && is_numeric($_GET['r']) ) ? intval($_GET['r']) : 1;
-							
-							$limit 	= 100;
-							
-							$max 	= 1000; // max items
-							
-							$total 	= ceil( $max / $limit ); // total pages
-							
-							$offset = ( ( $page -1 ) * $limit );
-							
-							if( $page <= $total ){
-							
-								$q = new WP_User_Query( array( 								
-									'role' 			=> 'Subscriber',
-									'number' 		=> $limit,
-									'offset' 		=> $offset,
-									'meta_query' 	=> array(
-									
-										array(
-										
-											'key' 		=> $this->parent->_base . 'stars',
-											'value' 	=> 0,
-											'compare' 	=> '>',
-										),
-										array(
-										
-											'key' 		=> 'ltple__last_seen',
-											'value' 	=> 0,
-											'compare' 	=> '>',
-										),
-										array(
-											
-											'relation' => 'OR',
-										
-											array(
-											
-												'key' 		=> $this->parent->_base . 'policy_about-me',
-												'compare' 	=> 'NOT EXISTS',
-											),
-											array(
-											
-												'key' 		=> $this->parent->_base . 'policy_about-me',
-												'value' 	=> 'on',
-												'compare' 	=> 'LIKE',
-											),
-										)
-									),
-									'orderby' 		=> 'meta_value_num',
-									'order' 		=> 'DESC',
-								));
-								
-								if(!empty($q->results)){
-									
-									$pageLinks = paginate_links( array(
-									
-										'base' 		=> $this->parent->urls->ranking . '?' . remove_query_arg('r', $_SERVER['QUERY_STRING']) . '%_%',
-										'format' 	=> '&r=%#%', // this defines the query parameter that will be used, in this case "p"
-										'prev_text' => __('&laquo; Previous'), // text for previous page
-										'next_text' => __('Next &raquo;'), // text for next page
-										'total' 	=> $total, // the total number of pages we have
-										'current' 	=> $page, // the current page
-										'end_size' 	=> 1,
-										'mid_size' 	=> 5,
-									));
-									
-									if($page > 1 ){
-										
-										echo'<h2>#'. ( $offset + 1 ) .' - #' . $limit * $page . ' Profiles</h2>';
-									}
-									else{
-										
-										echo'<h2>TOP '.$limit.' Profiles</h2>';
-									}
-										
-									echo $pageLinks;
-									
-									echo'<table class="table table-striped table-bordered">';
-										
-										echo'<thead>';
-											echo'<tr>';
-												
-												echo'<th style="background-color:#fff;font-weight: bold;font-size: 15px;width:6%; text-align:center;">Rank</th>';
-												echo'<th style="background-color:#fff;font-weight: bold;font-size: 15px;text-align:left;">Profile</th>';
-												echo'<th style="background-color:#fff;font-weight: bold;font-size: 15px;width:5%;text-align:center;">Site</th>';
-												echo'<th style="background-color:#fff;font-weight: bold;font-size: 15px;width:10%;text-align:center;">Stars</th>';
-												
-											echo'</tr>';
-											
-										echo'</thead>';
-										
-										echo'<tbody>';								
-											
-											foreach( $q->results as $id => $user ){
-
-												$rank 	= $id + 1 + $offset;
-												$stars 	= $user->{$this->parent->_base . 'stars'};
-												
-												$picture = $this->parent->image->get_avatar_url( $user->ID );							
-
-												echo'<tr>';
-												
-													echo'<td style="font-size:16px;font-weight:bold;text-align:center;"># '.$rank.'</td>';
-													echo'<td style="font-size:15px;padding:1px;"><a href="' . $this->parent->urls->profile . $user->ID . '/">' . '<img loading="lazy" src="'.$picture.'" alt="" height="35" width="35" /> '. ucfirst( $user->nickname ) . '</a></td>';
-													echo'<td style="text-align:center;">'.( !empty($user->user_url) ? '<a target="_blank" href="'.$user->user_url . '"><span class="glyphicon glyphicon-new-window" aria-hidden="true"></span></a>' : '').'</td>';
-													echo'<td style="text-align:center;"><span class="badge" style="font-size:15px;"><span class="fa fa-star" aria-hidden="true"></span> ' . $stars . '</span></td>';
-												
-												echo'</tr>';										
-
-											}
-												
-										echo'</tbody>';
-										
-									echo'</table>';
-									
-									echo $pageLinks;
-								}
-							}
-							else{
-								
-								
-							}
+							echo'<div class="ltple-async-loading" role="status" aria-label="Loading"></div>';
 
 						echo'</div>';
 						

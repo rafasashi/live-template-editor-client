@@ -580,6 +580,87 @@ if( typeof window.editorCallbacks == typeof undefined )
 		
 		// compact sidebar: as high as the window, with a search of its links on the dashboard
 		
+		// content loaded after the page from a rest route answering { html }, its pagination in place:
+		// the page in the url (data-page-arg), back and forward load it again, see LTPLE_Client_Ranking::get_world_ranking()
+		
+		function set_async_content(){
+			
+			$('.ltple-async-content[data-url]').each(function(){
+				
+				var $box = $(this), url = $box.attr('data-url'), arg = $box.attr('data-page-arg') || 'page', request = null;
+				
+				function load(page,push){
+					
+					if( request ) request.abort();
+					
+					$box.attr('aria-busy','true').children(':not(.ltple-async-loading)').css('opacity',.5);
+					
+					if( !$box.children('.ltple-async-loading').length ){
+						
+						$box.prepend('<div class="ltple-async-loading" role="status" aria-label="Loading"></div>');
+					}
+					
+					var data = {};
+					
+					data[arg] = page;
+					
+					request = $.ajax({
+						
+						type 		: 'GET',
+						url 		: url,
+						data 		: data,
+						dataType 	: 'json'
+					
+					}).done(function(answer){
+						
+						$box.html( answer && typeof answer.html === 'string' ? answer.html : '' );
+						
+						if( push && window.history && history.pushState ){
+							
+							var current = new URL(window.location.href);
+							
+							current.searchParams.set(arg,page);
+							
+							history.pushState({ asyncPage : page },'',current.toString());
+						}
+						
+						if( push ){
+							
+							var top = $box.offset().top - 80;
+							
+							if( $(window).scrollTop() > top ) $(window).scrollTop(Math.max(0,top));
+						}
+					
+					}).fail(function(xhr,status){
+						
+						if( status === 'abort' ) return;
+						
+						$box.html('<div class="alert alert-warning">This could not be loaded, <a href="' + window.location.href.replace(/"/g,'&quot;') + '">reload the page</a>.</div>');
+					
+					}).always(function(){
+						
+						$box.removeAttr('aria-busy');
+					});
+				}
+				
+				$box.on('click','a.page-numbers',function(e){
+					
+					var page = parseInt(new URL(this.href,window.location.href).searchParams.get(arg),10) || 1;
+					
+					e.preventDefault();
+					
+					load(page,true);
+				});
+				
+				$(window).on('popstate',function(){
+					
+					load(parseInt(new URL(window.location.href).searchParams.get(arg),10) || 1,false);
+				});
+				
+				load(parseInt($box.attr('data-page'),10) || 1,false);
+			});
+		}
+		
 		function set_compact_sidebar(){
 			
 			var $sidebar = $('#sidebar.nav-compact');
@@ -1378,6 +1459,8 @@ if( typeof window.editorCallbacks == typeof undefined )
         set_nav_shortcuts();
         
 		set_compact_sidebar();
+        
+		set_async_content();
         
 		set_collapsibles();
 		

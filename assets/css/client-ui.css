@@ -854,6 +854,29 @@
 	to { transform: rotate(360deg); }
 }
 
+/* content loaded after the page (world ranking), see set_async_content() in client-ui.js */
+
+.ltple-async-loading {
+	padding: 40px 0;
+}
+
+.ltple-async-loading::before {
+	content: "";
+	display: block;
+	box-sizing: border-box;
+	width: 32px;
+	height: 32px;
+	margin: 0 auto;
+	border: 3px solid rgba(0,0,0,.1);
+	border-top-color: var(--nav-main, #2c3e50);
+	border-radius: 50%;
+	animation: nav-loading .7s linear infinite;
+}
+
+.ltple-async-content[aria-busy] > .ltple-async-loading + * {
+	pointer-events: none;
+}
+
 /* title linked to the previous panel */
 
 #ltple-wrapper #sidebar.nav-compact .tabs-left > .gallery_head > a {

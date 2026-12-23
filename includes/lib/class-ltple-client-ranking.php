@@ -36,6 +36,207 @@
 			add_shortcode('ltple-client-ranking', array( $this , 'render_ranking_page' ) );
 			
 			add_action('ltple_menu_buttons', array( $this , 'add_menu_button' ) );
+
+			// pages of the ranking found by the search of the sidebar of the dashboard
+
+			add_filter('ltple_search_pages', array( $this, 'add_search_pages' ),10,1);
+
+			// world ranking loaded after the page, see set_async_content() in client-ui.js
+
+			add_action('rest_api_init', function(){
+
+				register_rest_route( 'ltple-ranking/v1', '/world/', array(
+
+					'methods' 	=> 'GET',
+					'callback' 	=> array($this,'get_world_ranking_data'),
+					'permission_callback' => '__return_true', // public, as the page
+					'args' 		=> array(
+
+						'r' => array(
+
+							'default' 			=> 1,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				));
+			});
+		}
+
+		public function add_search_pages($pages){
+
+			if( !$this->parent->settings->is_enabled('ranking') ) return $pages;
+
+			$pages[] = array(
+
+				'title' 	=> 'World Ranking',
+				'url' 		=> $this->parent->urls->ranking . '?tab=world-ranking',
+				'icon' 		=> 'fas fa-trophy',
+				'section' 	=> 'Ranking',
+				'keywords' 	=> array('ranking', 'stars', 'top profiles', 'leaderboard', 'rank'),
+			);
+
+			$pages[] = array(
+
+				'title' 	=> 'Rules & Points',
+				'url' 		=> $this->parent->urls->ranking . '?tab=ranking-rules',
+				'icon' 		=> 'fas fa-list-ol',
+				'section' 	=> 'Ranking',
+				'keywords' 	=> array('stars', 'points', 'rules', 'earn stars', 'rewards'),
+			);
+
+			$pages[] = array(
+
+				'title' 	=> 'My Referral urls',
+				'url' 		=> $this->parent->urls->ranking . '?tab=my-ref-urls',
+				'icon' 		=> 'fas fa-link',
+				'section' 	=> 'Referral Tools',
+				'keywords' 	=> array('referral', 'ref id', 'affiliate', 'share', 'links'),
+			);
+
+			$pages[] = array(
+
+				'title' 	=> 'Invite Contacts',
+				'url' 		=> $this->parent->urls->ranking . '?tab=invite-contacts',
+				'icon' 		=> 'fas fa-user-plus',
+				'section' 	=> 'Referral Tools',
+				'keywords' 	=> array('invite', 'invitation', 'contacts', 'emails', 'friends'),
+			);
+
+			return $pages;
+		}
+
+		public function get_world_ranking_data($request){
+
+			if( !$this->parent->settings->is_enabled('ranking') ){
+
+				return new WP_Error('ranking_disabled','The ranking is disabled',array('status'=>404));
+			}
+
+			return array( 'html' => $this->get_world_ranking( max(1,intval($request['r'])) ) );
+		}
+
+		/**
+		 * Table of the world ranking, one page of 100 profiles out of the top 1000
+		 */
+		public function get_world_ranking($page=1){
+
+			$limit 	= 100;
+
+			$max 	= 1000; // max items
+
+			$total 	= ceil( $max / $limit ); // total pages
+
+			$offset = ( ( $page -1 ) * $limit );
+
+			if( $page > $total ) return '';
+
+			$q = new WP_User_Query( array(
+				'role' 			=> 'Subscriber',
+				'number' 		=> $limit,
+				'offset' 		=> $offset,
+				'count_total'	=> false,
+				'meta_query' 	=> array(
+
+					array(
+
+						'key' 		=> $this->parent->_base . 'stars',
+						'value' 	=> 0,
+						'compare' 	=> '>',
+					),
+					array(
+
+						'key' 		=> 'ltple__last_seen',
+						'value' 	=> 0,
+						'compare' 	=> '>',
+					),
+					array(
+
+						'relation' => 'OR',
+
+						array(
+
+							'key' 		=> $this->parent->_base . 'policy_about-me',
+							'compare' 	=> 'NOT EXISTS',
+						),
+						array(
+
+							'key' 		=> $this->parent->_base . 'policy_about-me',
+							'value' 	=> 'on',
+							'compare' 	=> 'LIKE',
+						),
+					)
+				),
+				'orderby' 		=> 'meta_value_num',
+				'order' 		=> 'DESC',
+			));
+
+			if( empty($q->results) ) return '<div class="alert alert-info">No profiles ranked yet.</div>';
+
+			$html = '';
+
+			$pageLinks = paginate_links( array(
+
+				'base' 		=> $this->parent->urls->ranking . '?tab=world-ranking%_%',
+				'format' 	=> '&r=%#%',
+				'prev_text' => __('&laquo; Previous'),
+				'next_text' => __('Next &raquo;'),
+				'total' 	=> $total,
+				'current' 	=> $page,
+				'end_size' 	=> 1,
+				'mid_size' 	=> 5,
+			));
+
+			if($page > 1 ){
+
+				$html .= '<h2>#'. ( $offset + 1 ) .' - #' . $limit * $page . ' Profiles</h2>';
+			}
+			else{
+
+				$html .= '<h2>TOP '.$limit.' Profiles</h2>';
+			}
+
+			$html .= $pageLinks;
+
+			$html .= '<table class="table table-striped table-bordered">';
+
+				$html .= '<thead>';
+					$html .= '<tr>';
+
+						$html .= '<th style="background-color:#fff;font-weight: bold;font-size: 15px;width:6%; text-align:center;">Rank</th>';
+						$html .= '<th style="background-color:#fff;font-weight: bold;font-size: 15px;text-align:left;">Profile</th>';
+						$html .= '<th style="background-color:#fff;font-weight: bold;font-size: 15px;width:5%;text-align:center;">Site</th>';
+						$html .= '<th style="background-color:#fff;font-weight: bold;font-size: 15px;width:10%;text-align:center;">Stars</th>';
+
+					$html .= '</tr>';
+
+				$html .= '</thead>';
+
+				$html .= '<tbody>';
+
+					foreach( $q->results as $id => $user ){
+
+						$rank 	= $id + 1 + $offset;
+						$stars 	= intval($user->{$this->parent->_base . 'stars'});
+
+						$picture = $this->parent->image->get_avatar_url( $user->ID );
+
+						$html .= '<tr>';
+
+							$html .= '<td style="font-size:16px;font-weight:bold;text-align:center;"># '.$rank.'</td>';
+							$html .= '<td style="font-size:15px;padding:1px;"><a href="' . esc_url($this->parent->urls->profile . $user->ID . '/') . '">' . '<img loading="lazy" src="' . esc_url($picture) . '" alt="" height="35" width="35" /> '. esc_html(ucfirst( $user->nickname )) . '</a></td>';
+							$html .= '<td style="text-align:center;">'.( !empty($user->user_url) ? '<a target="_blank" rel="nofollow noopener" href="' . esc_url($user->user_url) . '"><span class="glyphicon glyphicon-new-window" aria-hidden="true"></span></a>' : '').'</td>';
+							$html .= '<td style="text-align:center;"><span class="badge" style="font-size:15px;"><span class="fa fa-star" aria-hidden="true"></span> ' . $stars . '</span></td>';
+
+						$html .= '</tr>';
+					}
+
+				$html .= '</tbody>';
+
+			$html .= '</table>';
+
+			$html .= $pageLinks;
+
+			return $html;
 		}
 		
 		public function add_menu_button(){
