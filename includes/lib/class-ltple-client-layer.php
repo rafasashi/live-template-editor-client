@@ -3354,7 +3354,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 			}
 		}
 		
-		return $visibility;
+		return apply_filters('ltple_layer_visibility',$visibility,$layer);
 	}
 	
 	public function get_type_visibility($term){

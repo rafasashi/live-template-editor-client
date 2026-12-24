@@ -969,7 +969,7 @@ class LTPLE_Client {
             
             // TODO include gallery.php
         }
-        elseif( $this->urls->current_url_in('product') ){
+        elseif( $this->urls->current_url_in('product') || $this->urls->is_product_page($layer) ){
             
             add_filter('ltple_css_framework',function($framework){
                 

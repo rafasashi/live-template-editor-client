@@ -3231,6 +3231,8 @@ class LTPLE_Client_Plan {
 					
 					$user_has_layer = true;
 				}
+				
+				$user_has_layer = apply_filters('ltple_user_has_layer',$user_has_layer,$item);
 			}
 		}
 

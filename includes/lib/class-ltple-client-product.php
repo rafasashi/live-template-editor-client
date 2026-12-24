@@ -92,38 +92,53 @@ class LTPLE_Client_Product extends LTPLE_Client_Object {
 			
 			if( $post = get_page_by_path($slug,OBJECT,'cb-default-layer') ){
 				
-				// set product info
-				
-				$this->id = $post->ID;
-				
-				$GLOBALS['post'] = $post;
-				
-				foreach( $post as $key => $value){
-					
-					$this->{$key} = $value;
-				}
-				
-				$alt_url = $this->parent->layer->get_preview_image_url($post->ID,'post-thumbnail',$this->parent->assets_url . 'images/default_item.png');
-				
-				$this->image = $this->parent->layer->get_thumbnail_url($post->ID,'post-thumbnail',$alt_url);
-
-				add_filter('document_title_parts', array($this,'get_title'), 99,1);
-			
-				add_action('wp_head', array($this, 'get_meta_tags'));
-				
-				add_filter( 'jetpack_enable_open_graph', '__return_false' );
-			
-				add_filter('ltple_header_title', array($this,'get_product_title'),10,1);
-				
-				add_filter('the_seo_framework_title_from_custom_field', array($this,'get_product_title'),10);
-				
-				add_filter('ltple_header_canonical_url', array($this,'get_product_url'),10);
-				
-				add_filter('the_seo_framework_rel_canonical_output', '__return_empty_string');
-				
-				add_filter('get_canonical_url', array($this,'get_product_url'),10);	
+				$this->set_product($post);
 			}
 		}
+	}
+	
+	/**
+	 * Set the product displayed by the product page, used by the
+	 * product url and by addons featuring their own post types
+	 * (vector objects) with the product page layout
+	 */
+	 
+	public function set_product($post){
+		
+		if( empty($post->ID) || !empty($this->id) ) return false;
+		
+		// set product info
+		
+		$this->id = $post->ID;
+		
+		$GLOBALS['post'] = $post;
+		
+		foreach( $post as $key => $value){
+			
+			$this->{$key} = $value;
+		}
+		
+		$alt_url = $this->parent->layer->get_preview_image_url($post->ID,'post-thumbnail',$this->parent->assets_url . 'images/default_item.png');
+		
+		$this->image = $this->parent->layer->get_thumbnail_url($post->ID,'post-thumbnail',$alt_url);
+
+		add_filter('document_title_parts', array($this,'get_title'), 99,1);
+	
+		add_action('wp_head', array($this, 'get_meta_tags'));
+		
+		add_filter( 'jetpack_enable_open_graph', '__return_false' );
+	
+		add_filter('ltple_header_title', array($this,'get_product_title'),10,1);
+		
+		add_filter('the_seo_framework_title_from_custom_field', array($this,'get_product_title'),10);
+		
+		add_filter('ltple_header_canonical_url', array($this,'get_product_url'),10);
+		
+		add_filter('the_seo_framework_rel_canonical_output', '__return_empty_string');
+		
+		add_filter('get_canonical_url', array($this,'get_product_url'),10);
+		
+		return true;
 	}
 	
 	public function init_product(){
@@ -320,7 +335,7 @@ class LTPLE_Client_Product extends LTPLE_Client_Object {
 		
 		),$checkout_url);
 		
-		return $checkout_url;
+		return apply_filters('ltple_product_checkout_url',$checkout_url,$post);
 	}
 	
 	public function get_checkout_button($post){
