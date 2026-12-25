@@ -68,8 +68,8 @@ echo'<div id="media_library" class="wrapper">';
 				
 				echo'<li class="gallery_type_title">Images</li>';
 				
-				if( empty($section) || $section == 'images' || $section == 'user-images' )
-					
+				if( class_exists('LFM') && ( empty($section) || $section == 'images' || $section == 'user-images' ) )
+
 					echo'<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="fas fa-upload"></i> Uploaded Images</a></li>';
 				
 				foreach( $apps as $app ){
