@@ -66,33 +66,39 @@ echo'<div id="media_library" class="wrapper">';
 
 			if( empty($section) || $section == 'images' ){
 				
-				echo'<li class="gallery_type_title">Images</li>';
-				
+				$image_items = '';
+
 				if( class_exists('LFM') && ( empty($section) || $section == 'images' || $section == 'user-images' ) )
 
-					echo'<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="fas fa-upload"></i> Uploaded Images</a></li>';
-				
+					$image_items .= '<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="fas fa-upload"></i> Uploaded Images</a></li>';
+
 				foreach( $apps as $app ){
-					
+
 					if( $app->slug != 'url' && in_array('images',$app->types) ){
-					
+
 						if( empty($section) || $section == 'images' || $section == 'external-images' ){
-				
-							echo'<li'.( $this->type == 'external-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'external-images/'.$query_args.'"><i class="fas fa-link"></i> External Images</a></li>';
+
+							$image_items .= '<li'.( $this->type == 'external-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'external-images/'.$query_args.'"><i class="fas fa-link"></i> External Images</a></li>';
 						}
-						
+
 						break;
 					}
 				}
-				
+
 				$counts = $this->get_image_counts();
-				
+
 				if( !empty($counts['default-image']) ){
-				
+
 					if( empty($section) || $section == 'images' || $section == 'image-library' )
-				
-						echo'<li'.( $this->type == 'image-library' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'image-library/'.$query_args.'"><i class="far fa-images"></i> Default Images</a></li>';
+
+						$image_items .= '<li'.( $this->type == 'image-library' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'image-library/'.$query_args.'"><i class="far fa-images"></i> Default Images</a></li>';
 				}
+
+				// the Images section only when it has a link
+
+				if( !empty($image_items) )
+
+					echo '<li class="gallery_type_title">Images</li>' . $image_items;
 			}
 			
 			if( $ltple->apps->has_bookmarks() ){
