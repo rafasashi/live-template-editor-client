@@ -93,10 +93,10 @@ class LTPLE_Client_Websocket {
 				
 				$script .= $this->get_script($layer,$context) . PHP_EOL;
 
-				$script .= '$(document).ready(function(){' . PHP_EOL;
-
-					$script .= 'var uiWebSocket = startWebsocket("'.$this->get_key($room).'");' . PHP_EOL;
-
+				// start once the page is loaded and the browser idle, the socket never delays the editor
+				$script .= '$(window).on("load",function(){' . PHP_EOL;
+					$script .= 'var start = function(){ startWebsocket("'.$this->get_key($room).'"); };' . PHP_EOL;
+					$script .= 'if( window.requestIdleCallback ){ requestIdleCallback(start,{timeout:3000}); } else { setTimeout(start,1000); }' . PHP_EOL;
 				$script .= '});' . PHP_EOL;
 					
 			$script .= '})(jQuery);' . PHP_EOL;
@@ -148,9 +148,10 @@ class LTPLE_Client_Websocket {
         
         $script .= 'window.showMessage = showMessage;' . PHP_EOL;
 		
-		$script .= 'function getSocketInfo(room){' . PHP_EOL;
+		$script .= 'function getSocketInfo(room,callback){' . PHP_EOL;
 		
-			$script .= 'var info;' . PHP_EOL;
+			
+				
 
 			$script .= '$.ajax({' . PHP_EOL;
 				
@@ -162,7 +163,8 @@ class LTPLE_Client_Websocket {
 					$script .= 'room : room,' . PHP_EOL;
 				
 				$script .= '},' . PHP_EOL;
-				$script .= 'async: false,' . PHP_EOL;
+				
+					
 				$script .= 'beforeSend: function() {' . PHP_EOL;
 
 				$script .= '},' . PHP_EOL;
@@ -172,13 +174,14 @@ class LTPLE_Client_Websocket {
 				$script .= '},' . PHP_EOL;
 				$script .= 'success: function(data) {' . PHP_EOL;
 					
-					$script .= 'if( typeof data.url == typeof undefined){';
+					$script .= 'if( !data || typeof data.url == typeof undefined){';
+						$script .= 'if(callback) callback();' . PHP_EOL;
 						
 						$script .= 'showMessage("<ws-error>Error reaching server</ws-error>");' . PHP_EOL;
 
 					$script .= '} else {';
 					
-						$script .= 'info = data;' . PHP_EOL;
+						$script .= 'if(callback) callback(data);' . PHP_EOL;
 
 					$script .= '}';
 
@@ -186,12 +189,9 @@ class LTPLE_Client_Websocket {
 				$script .= 'error: function(jqXHR,textStatus) {' . PHP_EOL;
 					
 					$script .= 'showMessage("<ws-error>Error reaching server</ws-error>");' . PHP_EOL;
-				
+					$script .= 'if(callback) callback();' . PHP_EOL;
 				$script .= '}' . PHP_EOL;
-			
-			$script .= '});' . PHP_EOL;
-			
-			$script .= 'return info;' . PHP_EOL;
+				$script .= '});' . PHP_EOL;
 			
 		$script .= '}' . PHP_EOL;
         
@@ -201,11 +201,11 @@ class LTPLE_Client_Websocket {
 
 			$script .= 'if( typeof info == \'string\' ){' . PHP_EOL;
 				
-				$script .= 'info = getSocketInfo(info);' . PHP_EOL;
-				
-			$script .= '}' . PHP_EOL;
-			
-			$script .= 'if( typeof info == typeof undefined && typeof info.url == typeof undefined ){' . PHP_EOL;
+				// the info is fetched without blocking the page
+				$script .= 'getSocketInfo(info,function(data){ if(data) startWebsocket(data); });' . PHP_EOL;
+				$script .= 'return false;' . PHP_EOL;
+				$script .= '}' . PHP_EOL;
+				$script .= 'if( !info || typeof info.url == typeof undefined ){' . PHP_EOL;
 				
 				$script .= 'showMessage("<ws-closed>Wrong socket credentials</ws-closed>");' . PHP_EOL;
 				
@@ -217,7 +217,8 @@ class LTPLE_Client_Websocket {
 
 			$script .= 'uiWebSocket = new WebSocket(info.url);' . PHP_EOL;
 
-			$script .= 'uiWebSocket.onopen = function(event) {' . PHP_EOL; 
+			$script .= 'uiWebSocket.onopen = function(event) {' . PHP_EOL;
+					$script .= 'window.wsAttempts = 0;' . PHP_EOL; 
 				
 				$script .= 'showMessage("<ws-connection>Connection established</ws-connection>");' . PHP_EOL;	
 				
@@ -261,7 +262,7 @@ class LTPLE_Client_Websocket {
 				
 				$script .= 'showMessage("<ws-error>Problem due to some Error</ws-error>");' . PHP_EOL;
 			
-				$script .= 'info = reconnectWebsocket(info,10);' . PHP_EOL;
+				// onerror is always followed by onclose, which reconnects
 				
 			$script .= '};' . PHP_EOL;
 			
@@ -269,7 +270,8 @@ class LTPLE_Client_Websocket {
 				
 				$script .= 'showMessage("<ws-closed>Connection closed</ws-closed>");' . PHP_EOL;
 
-				$script .= 'info = reconnectWebsocket(info,0.5);' . PHP_EOL;
+				$script .= 'window.wsAttempts = (window.wsAttempts || 0) + 1;' . PHP_EOL;
+					$script .= 'info = reconnectWebsocket(info,Math.min(0.5 * Math.pow(2,window.wsAttempts - 1),30));' . PHP_EOL;
 			
 			$script .= '};' . PHP_EOL;
 
@@ -283,19 +285,17 @@ class LTPLE_Client_Websocket {
 		
         $script .= 'function reconnectWebsocket(info,delay){' . PHP_EOL;
 			
-			// get new info
+			// a single pending reconnect, the info is fetched without blocking the page
+				
+				$script .= 'if( window.wsReconnectTimer ) return info;' . PHP_EOL;
+				$script .= 'window.wsReconnectTimer = setTimeout(function() {' . PHP_EOL;
+					$script .= 'getSocketInfo(info.room,function(data){' . PHP_EOL;
+						$script .= 'window.wsReconnectTimer = null;' . PHP_EOL;
+						$script .= 'if(data){ startWebsocket(data); } else { window.wsAttempts = (window.wsAttempts || 0) + 1; reconnectWebsocket(info,Math.min(0.5 * Math.pow(2,window.wsAttempts - 1),30)); }' . PHP_EOL;
+					$script .= '});' . PHP_EOL;
+				$script .= '},( delay * 1000 ));' . PHP_EOL;
 			
-			$script .= 'info = getSocketInfo(info.room);' . PHP_EOL;
-
-			$script .= 'setTimeout(function() {' . PHP_EOL;
-			  
-				// reconnect socket after delay
-			  
-				$script .= 'uiWebSocket = startWebsocket(info);' . PHP_EOL;
-			
-			$script .= '},( delay * 1000 ));' . PHP_EOL;
-		
-			$script .= 'return info;' . PHP_EOL;
+				$script .= 'return info;' . PHP_EOL;
 		
 		$script .= '}' . PHP_EOL;
         
