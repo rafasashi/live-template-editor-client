@@ -285,7 +285,8 @@ if( typeof window.editorCallbacks == typeof undefined )
                 $menu   = $more.find('.nav-more-menu'),
                 $edit   = $bar.find('.nav-edit'),
                 frame   = null,
-                saving  = null;
+                saving  = null,
+                dragged = false;
             
             // the shortcuts that do not fit go under the caret
             
@@ -409,7 +410,7 @@ if( typeof window.editorCallbacks == typeof undefined )
             
             $(document).on('click',function(e){
                 
-                if( !$(e.target).closest('.nav-more, .nav-edit').length ){
+                if( !dragged && !$(e.target).closest('.nav-more, .nav-edit').length ){
                     
                     open($more,false);
                     
@@ -441,19 +442,109 @@ if( typeof window.editorCallbacks == typeof undefined )
                 
                 window.clearTimeout(saving);
                 
-                saving = window.setTimeout(function(){
+                saving = window.setTimeout(save,400);
+            });
+            
+            // the pinned ones, in their order
+            
+            function save(){
+                
+                window.clearTimeout(saving);
+                
+                var ids = $edit.find('input:checked').map(function(){ return this.value; }).get();
+                
+                $.ajax({
                     
-                    var ids = $edit.find('input:checked').map(function(){ return this.value; }).get();
+                    url     : $bar.data('save'),
+                    type    : 'POST',
+                    data    : { shortcuts : ids.length ? ids : '' },
+                    headers : { 'X-WP-Nonce' : $bar.data('nonce') }
                     
-                    $.ajax({
+                }).fail(function(){
+                    
+                    if( $.notify ){
                         
-                        url     : $bar.data('save'),
-                        type    : 'POST',
-                        data    : { shortcuts : ids.length ? ids : '' },
-                        headers : { 'X-WP-Nonce' : $bar.data('nonce') }
+                        $.notify('The shortcuts could not be saved',{ className : 'error', position : 'top center' });
+                    }
+                });
+            }
+            
+            // drag to change the position: the links of the bar with a mouse, the grips of the edit menu on any screen
+            
+            function sortable($box,options){
+                
+                $box.sortable($.extend({
+                    
+                    placeholder : 'nav-placeholder',
+                    tolerance   : 'pointer',
+                    distance    : 5,
+                    scroll      : false,
+                    start       : function(e,ui){
+                        
+                        // same room as the dragged item
+                        
+                        ui.placeholder.addClass( ui.item.attr('class').replace('ui-sortable-helper','') ).outerWidth( ui.item.outerWidth() ).outerHeight( ui.item.outerHeight() );
+                        
+                        $box.sortable('refreshPositions');
+                    },
+                    stop        : function(){
+                        
+                        // the click that follows the drop, see below
+                        
+                        dragged = true;
+                        
+                        window.setTimeout(function(){ dragged = false; },0);
+                    }
+                    
+                },options));
+            }
+            
+            // dropping a link doesn't open it, nor does a grip check its box
+            
+            document.addEventListener('click',function(e){
+                
+                if( dragged || $(e.target).closest('.nav-edit .nav-grip').length ) e.preventDefault();
+                
+            },true);
+            
+            if( !window.matchMedia || window.matchMedia('(hover: hover)').matches ){
+                
+                sortable($list,{
+                    
+                    items   : '> .nav-shortcut:not([hidden]):not(.is-overflow)',
+                    axis    : 'x',
+                    update  : function(){
+                        
+                        var $menu_items = $edit.find('.nav-edit-menu');
+                        
+                        $list.children('.nav-shortcut').each(function(){
+                            
+                            $menu_items.find('input[value="' + $(this).data('shortcut') + '"]').closest('label').appendTo($menu_items);
+                        });
+                        
+                        fit();
+                        
+                        save();
+                    }
+                });
+            }
+            
+            sortable($edit.find('.nav-edit-menu'),{
+                
+                items   : '> .nav-edit-item',
+                handle  : '.nav-grip',
+                axis    : 'y',
+                update  : function(){
+                    
+                    $edit.find('input').each(function(){
+                        
+                        $list.children('[data-shortcut="' + this.value + '"]').appendTo($list);
                     });
                     
-                },400);
+                    fit();
+                    
+                    save();
+                }
             });
             
             $(window).on('resize orientationchange load',fit_later);

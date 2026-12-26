@@ -615,6 +615,35 @@
 	background: #f0f0f0;
 }
 
+/* drag to change the position */
+
+#navbar_2 .nav-menu .nav-grip {
+	margin: -8px -16px -8px auto;
+	padding: 8px 12px;
+	cursor: grab;
+	touch-action: none;
+}
+
+#navbar_2 .nav-menu .nav-grip i {
+	color: #bbb;
+}
+
+#navbar_2 .nav-menu .nav-grip:hover i {
+	color: #666;
+}
+
+#navbar_2 .nav-shortcuts .ui-sortable-helper, #navbar_2 .nav-shortcuts .ui-sortable-helper .nav-grip {
+	cursor: grabbing;
+}
+
+#navbar_2 .nav-shortcut.ui-sortable-helper {
+	background: var(--nav-hover) !important;
+}
+
+#navbar_2 .nav-menu .ui-sortable-helper {
+	background: #f0f0f0;
+}
+
 #navbar_2 .nav-menu .is-current {
 	font-weight: 600;
 }

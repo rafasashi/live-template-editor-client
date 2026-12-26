@@ -399,7 +399,7 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Services that can be pinned to the navbar, in the order they are shown
+	 * Services that can be pinned to the navbar, in the order they are shown until the user picks their own
 	 *
 	 * id => title, url, icon, default (pinned until the user picks their own).
 	 * Add-ons can register theirs with the ltple_navbar_shortcuts filter.
@@ -512,7 +512,7 @@ class LTPLE_Client_Dashboard {
 	}
 	
 	/**
-	 * Ids of the shortcuts the user pinned, the defaults until they save their own
+	 * Ids of the shortcuts the user pinned, in the order they picked, the defaults until they save their own
 	 */
 	 
 	public function get_user_shortcuts( $user_id ){
@@ -525,7 +525,7 @@ class LTPLE_Client_Dashboard {
 			
 			$ids = get_user_meta($user_id,$key,true);
 			
-			return is_array($ids) ? array_values(array_intersect(array_keys($shortcuts),$ids)) : array();
+			return is_array($ids) ? array_values(array_intersect($ids,array_keys($shortcuts))) : array();
 		}
 		
 		return array_keys(array_filter($shortcuts,function($shortcut){
@@ -548,7 +548,9 @@ class LTPLE_Client_Dashboard {
 			return new WP_Error('invalid_shortcuts','Invalid shortcuts',array('status'=>400));
 		}
 		
-		$ids = array_values(array_intersect(array_keys($this->get_shortcuts()),array_filter($ids,'is_string')));
+		// the order sent is the one of the bar
+		
+		$ids = array_values(array_intersect(array_unique(array_filter($ids,'is_string')),array_keys($this->get_shortcuts())));
 		
 		update_user_meta( get_current_user_id(), $this->parent->_base . 'navbar_shortcuts', $ids );
 		
@@ -609,6 +611,10 @@ class LTPLE_Client_Dashboard {
 		
 		$pinned = $this->get_user_shortcuts($this->parent->user->ID);
 		
+		// the pinned ones first, in the order picked by the user
+		
+		$shortcuts = array_merge(array_flip($pinned),$shortcuts);
+		
 		$current = $this->get_current_shortcut();
 		
 		// all of them are in the bar, the ones not pinned hidden, so the checkboxes show them at once; set_nav_shortcuts() in client-ui.js tucks the overflow under the caret
@@ -648,7 +654,7 @@ class LTPLE_Client_Dashboard {
 					
 					foreach( $shortcuts as $id => $shortcut ){
 						
-						$html .= '<label><input type="checkbox" value="' . esc_attr($id) . '"' . ( in_array($id,$pinned,true) ? ' checked' : '' ) . '><i class="' . esc_attr($shortcut['icon']) . '" aria-hidden="true"></i> ' . esc_html($shortcut['title']) . '</label>';
+						$html .= '<label class="nav-edit-item"><input type="checkbox" value="' . esc_attr($id) . '"' . ( in_array($id,$pinned,true) ? ' checked' : '' ) . '><i class="' . esc_attr($shortcut['icon']) . '" aria-hidden="true"></i> ' . esc_html($shortcut['title']) . '<span class="nav-grip" title="Drag to move" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span></label>';
 					}
 				
 				$html .= '</div>';

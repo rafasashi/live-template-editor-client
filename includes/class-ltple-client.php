@@ -3204,7 +3204,7 @@ class LTPLE_Client {
 		
 		$framework = LTPLE_Editor::get_framework('css');
 		
-		wp_register_script($this->_token . '-client-ui', esc_url( $this->assets_url ) . 'js/client-ui.js', array( 'jquery', 'jquery-touch-punch', 'jquery-ui-dialog' ), $this->_version);
+		wp_register_script($this->_token . '-client-ui', esc_url( $this->assets_url ) . 'js/client-ui.js', array( 'jquery', 'jquery-touch-punch', 'jquery-ui-dialog', 'jquery-ui-sortable' ), $this->_version);
 		wp_enqueue_script( $this->_token . '-client-ui' );		
 		
 		wp_register_script($this->_token . '-bootstrap-js', esc_url( $this->assets_url ) . 'js/'.$framework.'.min.js', array( 'jquery' ), $this->_version);
