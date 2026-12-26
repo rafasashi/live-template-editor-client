@@ -2556,6 +2556,11 @@ class LTPLE_Client {
                             }
                             else{
                                 
+                                if( $post_type == 'folder' && !$this->settings->has_vaults() ){
+                                    
+                                    $this->exit_alert('The vaults are disabled...',404);
+                                }
+                                
                                 $post_id = wp_insert_post(array(
                                     
                                     'post_author' 	=> $post_author,

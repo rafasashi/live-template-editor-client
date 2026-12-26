@@ -29,7 +29,18 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 		
 		// add url parameters
 		
-		add_filter( 'template_redirect', array( $this, 'get_url_parameters'));		
+		add_filter( 'template_redirect', array( $this, 'get_url_parameters'));
+		
+		// no list of vaults when the vaults are disabled
+		
+		add_action( 'template_redirect', function(){
+			
+			if( isset($_REQUEST['list']) && sanitize_title($_REQUEST['list']) == 'folder' && !$this->parent->settings->has_vaults() && $this->parent->urls->current_url_in('dashboard') ){
+				
+				wp_safe_redirect($this->parent->urls->dashboard);
+				exit;
+			}
+		});		
 		
 		// add style
 		
@@ -66,7 +77,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				'permission_callback' => '__return_true',
 			) );
             
-            if( class_exists('LFM') ){
+            if( $this->parent->settings->has_vaults() ){
 
                 register_rest_route( 'ltple-list/v1', '/folder/', array(
                     

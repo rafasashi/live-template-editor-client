@@ -197,6 +197,15 @@ class LTPLE_Client_Settings {
 
 		return class_exists('LFM');
 	}
+
+	/**
+	 * The vaults are the password protected folders of the file manager plugin: on until turned off in the Media settings
+	 */
+
+	public function has_vaults(){
+
+		return $this->has_media_library() && get_option( $this->parent->_base . 'enable_vaults','on') === 'on';
+	}
 	
 	public function get_default_logo_url() {
 		
@@ -864,6 +873,13 @@ class LTPLE_Client_Settings {
 					'label'			=> __( 'Image editor' , 'live-template-editor-client' ),
 					'description'	=> 'Enable image editor in media library',
 					'type'			=> 'switch',
+				),
+				array(
+					'id' 			=> 'enable_vaults',
+					'label'			=> __( 'Vaults' , 'live-template-editor-client' ),
+					'description'	=> 'Enable the vaults (password protected folders) in the dashboard, on until turned off. Requires the file manager plugin',
+					'type'			=> 'switch',
+					'data'			=> get_option( $this->parent->_base . 'enable_vaults','on') === 'on' ? 'on' : '',
 				),
 			))
 		);

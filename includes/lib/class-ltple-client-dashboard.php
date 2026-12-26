@@ -236,7 +236,7 @@ class LTPLE_Client_Dashboard {
 			
 			// same condition as the link in the sidebar
 			
-			if( class_exists('LFM') ){
+			if( $this->parent->settings->has_vaults() ){
 				
 				$boxes['vaults'] = array(
 				
@@ -433,7 +433,7 @@ class LTPLE_Client_Dashboard {
 			);
 		}
 		
-		if( class_exists('LFM') ){
+		if( $this->parent->settings->has_vaults() ){
 			
 			$shortcuts['vaults'] = array(
 			
@@ -442,6 +442,9 @@ class LTPLE_Client_Dashboard {
 				'icon' 		=> 'fa fa-lock',
 				'default' 	=> true,
 			);
+		}
+		
+		if( class_exists('LFM') ){
 			
 			$shortcuts['media'] = array(
 			
@@ -2019,6 +2022,9 @@ class LTPLE_Client_Dashboard {
 				'section' 	=> 'Dashboard',
 				'keywords' 	=> array('images', 'pictures', 'photos', 'videos', 'files', 'upload', 'gallery', 'bookmarks'),
 			);
+		}
+		
+		if( $this->parent->settings->has_vaults() ){
 			
 			$pages[] = array(
 			
@@ -2358,7 +2364,9 @@ class LTPLE_Client_Dashboard {
 
             $manage_section .= '<li><a href="' . $this->parent->urls->media .'user-images/"><span class="fas fa-icons"></span> Media Library</a></li>';
 
-            $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-lock"></span> Vaults <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
+            if( $this->parent->settings->has_vaults() )
+
+                $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-lock"></span> Vaults <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
         }
 
 		if( $this->parent->settings->is_enabled('analytics') ){
