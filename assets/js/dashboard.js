@@ -173,6 +173,10 @@
 				}
 			}
 			
+			// the feed changed elsewhere (e.g. a project saved by another widget): from the first page again
+			
+			$widget.on('ltple:reload',reload);
+			
 			// search bar replacing the title
 			
 			var $header = $box.find('.widget-header'), $input = $header.find('.widget-search input'), timer = null;
