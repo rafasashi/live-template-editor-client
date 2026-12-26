@@ -1560,6 +1560,35 @@ JS;
 		return false;
 	}
     
+	/**
+	 * Link of the media library in the dashboard: the uploaded images come from the file manager plugin,
+	 * without it the library opens on its first section, same order as its sidebar
+	 */
+	
+	public function get_library_url(){
+		
+		$slug = 'image-library';
+		
+		if( class_exists('LFM') ){
+			
+			$slug = 'user-images';
+		}
+		else{
+			
+			foreach( $this->get_external_providers() as $app ){
+				
+				if( $app->slug != 'url' && in_array('images',$app->types) ){
+					
+					$slug = 'external-images';
+					
+					break;
+				}
+			}
+		}
+		
+		return $this->parent->urls->media . $slug . '/';
+	}
+	
 	public function get_external_providers(){
 						
 		$apps = [];				

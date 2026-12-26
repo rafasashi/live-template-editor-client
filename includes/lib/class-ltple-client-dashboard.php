@@ -444,16 +444,15 @@ class LTPLE_Client_Dashboard {
 			);
 		}
 		
-		if( class_exists('LFM') ){
-			
-			$shortcuts['media'] = array(
-			
-				'title' 	=> 'Media',
-				'url' 		=> $urls->media . 'user-images/',
-				'icon' 		=> 'fas fa-icons',
-				'default' 	=> true,
-			);
-		}
+		// the media library doesn't depend on the file manager plugin, only its uploaded images
+		
+		$shortcuts['media'] = array(
+		
+			'title' 	=> 'Media',
+			'url' 		=> $this->parent->media->get_library_url(),
+			'icon' 		=> 'fas fa-icons',
+			'default' 	=> true,
+		);
 		
 		if( $this->parent->settings->is_enabled('analytics') ){
 			
@@ -2012,17 +2011,14 @@ class LTPLE_Client_Dashboard {
 			'keywords' 	=> array('home', 'start', 'widgets', 'summary', 'recent'),
 		);
 		
-		if( class_exists('LFM') ){
-			
-			$pages[] = array(
-			
-				'title' 	=> 'Media Library',
-				'url' 		=> $this->parent->urls->media . 'user-images/',
-				'icon' 		=> 'fas fa-icons',
-				'section' 	=> 'Dashboard',
-				'keywords' 	=> array('images', 'pictures', 'photos', 'videos', 'files', 'upload', 'gallery', 'bookmarks'),
-			);
-		}
+		$pages[] = array(
+		
+			'title' 	=> 'Media Library',
+			'url' 		=> $this->parent->media->get_library_url(),
+			'icon' 		=> 'fas fa-icons',
+			'section' 	=> 'Dashboard',
+			'keywords' 	=> array('images', 'pictures', 'photos', 'videos', 'files', 'upload', 'gallery', 'bookmarks'),
+		);
 		
 		if( $this->parent->settings->has_vaults() ){
 			
@@ -2360,13 +2356,13 @@ class LTPLE_Client_Dashboard {
 		
 		$manage_section .= '<li'.( $currentTab == 'home' ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '"><span class="glyphicon glyphicon-dashboard"></span> Overview</a></li>';
 		
-        if( class_exists('LFM') ){
+        // the media library doesn't depend on the file manager plugin, only its uploaded images and the vaults
 
-            $manage_section .= '<li><a href="' . $this->parent->urls->media .'user-images/"><span class="fas fa-icons"></span> Media Library</a></li>';
+        $manage_section .= '<li><a href="' . esc_url($this->parent->media->get_library_url()) . '"><span class="fas fa-icons"></span> Media Library</a></li>';
 
-            if( $this->parent->settings->has_vaults() )
+        if( $this->parent->settings->has_vaults() ){
 
-                $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-lock"></span> Vaults <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
+            $manage_section .= '<li'.( ( $currentTab == 'folder' ) ? ' class="active"' : '' ).'><a href="' . $this->parent->urls->dashboard . '?list=folder"><span class="fa fa-lock"></span> Vaults <span class="badge pull-right" style="background: #0061ff;font-size:10px;margin-top:3px;"><i class="fa fa-star" style="margin:0;color:#fff;"></i></span></a></li>';
         }
 
 		if( $this->parent->settings->is_enabled('analytics') ){
