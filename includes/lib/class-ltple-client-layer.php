@@ -2877,7 +2877,7 @@ class LTPLE_Client_Layer extends LTPLE_Client_Object {
 					$ranges[$addon->slug]['slug'] 	= $addon->slug;
 					$ranges[$addon->slug]['short'] 	= !empty($meta['shortname'][0]) ? $meta['shortname'][0] : $addon->name;
 					$ranges[$addon->slug]['count'] 	= $query->found_posts;
-					$ranges[$addon->slug]['taxonomy'] = $range->taxonomy;
+					$ranges[$addon->slug]['taxonomy'] = $addon->taxonomy;
 				}
 			}
 		}
