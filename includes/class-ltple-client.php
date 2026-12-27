@@ -1362,6 +1362,10 @@ class LTPLE_Client {
 
 		$content = ucfirst( wp_trim_words($content, 35, '…') );
 
+		// virtual pages (e.g. the tabs of the media library) give their own
+
+		$content = wp_strip_all_tags( (string) apply_filters('ltple_header_description',$content,$post), true );
+
 		if( !empty($content) ){
 
 			echo '<meta name="description" content="' . esc_attr($content) . '" />' . PHP_EOL;

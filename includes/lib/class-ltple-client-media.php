@@ -30,7 +30,15 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 		// add url parameters
 		
 		add_filter( 'template_redirect', array( $this, 'get_url_parameters'));
-		
+
+		// the SEO of the tabs of the media library (their title, description, canonical url, robots, breadcrumbs), after the tab is known
+
+		add_action( 'template_redirect', array( $this, 'init_seo'), 20);
+
+		// the public tabs in the sitemap of WordPress
+
+		add_action( 'wp_sitemaps_init', array( $this, 'add_sitemap'));
+
 		// no list of vaults when the vaults are disabled
 		
 		add_action( 'template_redirect', function(){
@@ -824,11 +832,221 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 		}
 
 		if( !$this->path = get_query_var('path') ){
-			
+
 			$this->path = '';
 		}
 	}
-	
+
+	/**
+	 * The SEO of the tabs of the media library, hard coded pages of one WordPress page (media/<type>/)
+	 *
+	 * type => title (of the document and the h1), description, private (the tabs of a user: never indexed).
+	 * Add-ons give theirs with the ltple_media_seo_pages filter. A tab is indexed when it is open to the
+	 * visitors (ltple_show_media_library), not private, in the default output and not a path of a vault.
+	 */
+
+	public function get_seo_pages(){
+
+		return (array) apply_filters('ltple_media_seo_pages',array(
+
+			'image-library' 	=> array(
+
+				'title' 		=> 'Default Images',
+				'description' 	=> 'Default images ready to use in your designs: pick one and add it to a template in the online editor.',
+			),
+			'user-images' 		=> array( 'title' => 'Uploaded Images', 'private' => true ),
+			'external-images' 	=> array( 'title' => 'External Images', 'private' => true ),
+			'user-payment-urls' => array( 'title' => 'Payment Links', 'private' => true ),
+			'browse' 			=> array( 'title' => 'Vaults', 'private' => true ),
+		));
+	}
+
+	public function get_tab_url( $type ){
+
+		return trailingslashit($this->parent->urls->media . $type);
+	}
+
+	public function is_public_tab( $type, $page = null ){
+
+		if( is_null($page) ){
+
+			$pages = $this->get_seo_pages();
+
+			$page = isset($pages[$type]) ? $pages[$type] : array();
+		}
+
+		return empty($page['private']) && apply_filters('ltple_show_media_library',false,$type);
+	}
+
+	/**
+	 * The SEO of the current tab: title, description, url, index
+	 */
+
+	public function get_seo( $type ){
+
+		$pages = $this->get_seo_pages();
+
+		$page = isset($pages[$type]) ? $pages[$type] : array();
+
+		$output = isset($_GET['output']) ? sanitize_key($_GET['output']) : 'default';
+
+		return array(
+
+			'title' 		=> !empty($page['title']) ? $page['title'] : ucwords(str_replace(array('-','_'),' ',$type)),
+			'description' 	=> !empty($page['description']) ? $page['description'] : '',
+			'url' 			=> $this->get_tab_url($type),
+			'index' 		=> $this->is_public_tab($type,$page) && !$this->parent->inWidget && $output === 'default' && empty($this->path) && get_query_var('media') !== '',
+		);
+	}
+
+	public function is_media_page(){
+
+		return !empty($this->slug) && !is_admin() && ( get_query_var('pagename') === $this->slug || is_page($this->slug) );
+	}
+
+	public function init_seo(){
+
+		if( !$this->is_media_page() ){
+
+			return;
+		}
+
+		$seo = $this->get_seo($this->type);
+
+		$page_id = get_queried_object_id();
+
+		add_filter('ltple_header_title',function($title) use($seo){
+
+			return $seo['title'];
+
+		},20,1);
+
+		add_filter('ltple_header_description',function($description) use($seo){
+
+			return $seo['description'] !== '' ? $seo['description'] : $description;
+
+		},20,1);
+
+		// og:url (the canonical of core is the request path, see the get_canonical_url filter of the site)
+
+		add_filter('ltple_header_canonical_url',function($url) use($seo){
+
+			return $seo['url'];
+
+		},20,1);
+
+		// the h1 of the page (the title of the WordPress page in the loop)
+
+		add_filter('the_title',function($title,$id = 0) use($seo,$page_id){
+
+			return ( $page_id && intval($id) === $page_id && in_the_loop() ) ? esc_html($seo['title']) : $title;
+
+		},20,2);
+
+		if( !$seo['index'] ){
+
+			add_filter('wp_robots',function($robots){
+
+				$robots['noindex'] = true;
+
+				$robots['follow'] = true;
+
+				unset($robots['max-image-preview']);
+
+				return $robots;
+
+			},99,1);
+
+			return;
+		}
+
+		// the breadcrumbs and a CollectionPage in the JSON-LD of the theme
+
+		add_filter('ltple_theme_breadcrumbs',function($crumbs) use($seo){
+
+			$crumbs[] = array( $seo['title'], $seo['url'] );
+
+			return $crumbs;
+
+		},10,1);
+
+		add_filter('ltple_theme_jsonld_graph',function($graph) use($seo){
+
+			$home_url = home_url('/');
+
+			$node = array(
+
+				'@type' 	=> 'CollectionPage',
+				'@id' 		=> $seo['url'] . '#webpage',
+				'url' 		=> $seo['url'],
+				'name' 		=> $seo['title'],
+				'isPartOf' 	=> array( '@type' => 'WebSite', '@id' => $home_url . '#website', 'url' => $home_url, 'name' => get_bloginfo('name') ),
+				'inLanguage'=> str_replace('_','-',get_locale()),
+			);
+
+			if( $seo['description'] !== '' ){
+
+				$node['description'] = $seo['description'];
+			}
+
+			$graph[] = $node;
+
+			return $graph;
+
+		},10,1);
+	}
+
+	/**
+	 * The public tabs of the media library in the sitemap of WordPress (wp-sitemap-medialibrary-1.xml)
+	 */
+
+	public function add_sitemap( $sitemaps ){
+
+		if( !class_exists('WP_Sitemaps_Provider') ){
+
+			return;
+		}
+
+		$urls = array();
+
+		foreach( $this->get_seo_pages() as $type => $page ){
+
+			if( $this->is_public_tab($type,$page) ){
+
+				$urls[] = array( 'loc' => $this->get_tab_url($type) );
+			}
+		}
+
+		if( empty($urls) ){
+
+			return;
+		}
+
+		$sitemaps->registry->add_provider('medialibrary',new class($urls) extends WP_Sitemaps_Provider {
+
+			private $urls;
+
+			public function __construct( $urls ){
+
+				$this->name 		= 'medialibrary';
+
+				$this->object_type 	= 'medialibrary';
+
+				$this->urls 		= $urls;
+			}
+
+			public function get_url_list( $page_num, $object_subtype = '' ){
+
+				return $page_num == 1 ? $this->urls : array();
+			}
+
+			public function get_max_num_pages( $object_subtype = '' ){
+
+				return 1;
+			}
+		});
+	}
+
 	public function get_style(){
 		
 		// vertical tab styling
