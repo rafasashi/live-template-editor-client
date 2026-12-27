@@ -132,6 +132,10 @@ class LTPLE_Client_Plan {
 	
 		add_filter('ltple_plan_table_services', array( $this, 'add_plan_table_services' ),0,2);
 
+		add_filter('ltple_plan_table_extra', array( $this, 'add_plan_table_license' ),20,2);
+
+		add_filter('ltple_plan_info_items', array( $this, 'add_plan_info_license' ),20,2);
+
         add_filter('lfm_upload_allowed_file_types', function($file_types, $user, $folder) {
 
             $default_id = $this->parent->media->get_media_library_id($user);
@@ -541,8 +545,130 @@ class LTPLE_Client_Plan {
 		return $agreement_url;
 	}
 	
+	/**
+	 * Whether the plan gives access to a range (gallery) of a layer type
+	 */
+
+	public function plan_has_range( $plan, $range ){
+
+		if( isset($plan['options'][0]) && in_array( $range['slug'], $plan['options'] ) ){
+
+			return true;
+		}
+		elseif( isset( $plan['taxonomies'][$range['taxonomy']]['terms'][$range['slug']]['has_term'] ) && $plan['taxonomies'][$range['taxonomy']]['terms'][$range['slug']]['has_term'] === true ){
+
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * The galleries of the plan, as the Resources section of the plan page lists them:
+	 * [ slug => { name, count, has_access, storage } ], storage being the saved projects allowed in its layer type
+	 */
+
+	public function get_plan_ranges( $plan ){
+
+		$ranges = array();
+
+		if( !empty($plan['info']['total_storage']) ){
+
+			foreach( $this->parent->layer->get_layer_types() as $type ){
+
+				if( empty($type->ranges) || !isset($plan['info']['total_storage'][$type->name]) ) continue;
+
+				foreach( $type->ranges as $range ){
+
+					if( $range['count'] > 0 && ( empty($type->addon) || $type->addon->term_id != $range['term_id'] ) ){
+
+						$ranges[$range['slug']] = array(
+
+							'name' 			=> $range['name'],
+							'count' 		=> intval(apply_filters('ltple_plan_range_count',$range['count'],$range)),
+							'has_access' 	=> $this->plan_has_range($plan,$range),
+							'storage' 		=> intval($plan['info']['total_storage'][$type->name]),
+						);
+					}
+				}
+			}
+		}
+
+		return $ranges;
+	}
+
+	/**
+	 * What the plan allows with the exports: personal use, selling the products made from them, or selling the designs too
+	 */
+
+	public function get_export_licenses(){
+
+		return array(
+
+			'personal' 	=> array(
+
+				'label' 	=> __( 'Personal use', 'live-template-editor-client' ),
+				'short' 	=> __( 'Personal use', 'live-template-editor-client' ),
+				'text' 		=> __( 'Use your exports for yourself, your family and gifts. Selling them, or what you make from them, is not included.', 'live-template-editor-client' ),
+			),
+			'products' 	=> array(
+
+				'label' 	=> __( 'Commercial license: sell products', 'live-template-editor-client' ),
+				'short' 	=> __( 'Sell products', 'live-template-editor-client' ),
+				'text' 		=> __( 'Sell the physical items you make from your exports: cut, engraved, printed, painted or sewn products, and work for your clients. The digital files themselves are not for sale.', 'live-template-editor-client' ),
+			),
+			'designs' 	=> array(
+
+				'label' 	=> __( 'Commercial license: sell products and designs', 'live-template-editor-client' ),
+				'short' 	=> __( 'Sell products & designs', 'live-template-editor-client' ),
+				'text' 		=> __( 'Sell the physical items you make from your exports, and sell your exported designs as digital files (PNG, SVG, DXF). Reselling the elements of the library on their own, or as a pack, is not included.', 'live-template-editor-client' ),
+			),
+		);
+	}
+
+	public function get_plan_export_license( $plan ){
+
+		$licenses = $this->get_export_licenses();
+
+		$license = !empty($plan['id']) ? get_post_meta($plan['id'],'export_license',true) : '';
+
+		return isset($licenses[$license]) ? $license : '';
+	}
+
+	public function add_plan_table_license( $table, $plan ){
+
+		if( $license = $this->get_plan_export_license($plan) ){
+
+			$licenses = $this->get_export_licenses();
+
+			$table .= '<div class="plan_section">' . esc_html__( 'License', 'live-template-editor-client' ) . '</div>';
+
+			$table .= '<table id="plan_export_license" class="table table-striped">';
+
+				$table .= '<tr><th>' . esc_html__( 'Use of your exports', 'live-template-editor-client' ) . '</th></tr>';
+
+				$table .= '<tr><td><b>' . esc_html($licenses[$license]['label']) . '</b><br>' . esc_html($licenses[$license]['text']) . ( ( $terms = get_page_by_path('terms') ) ? ' <a href="' . esc_url(get_permalink($terms) . '#export-license') . '">' . esc_html__( 'See the terms', 'live-template-editor-client' ) . '</a>' : '' ) . '</td></tr>';
+
+			$table .= '</table>';
+		}
+
+		return $table;
+	}
+
+	public function add_plan_info_license( $items, $plan ){
+
+		if( ( $license = $this->get_plan_export_license($plan) ) && $license != 'personal' ){
+
+			$licenses = $this->get_export_licenses();
+
+			$items[] = '<span>' . esc_html($licenses[$license]['label']) . '</span>';
+		}
+
+		return $items;
+	}
+
 	public function get_plan_table( $plan, $usage = null ){
-		
+
 		// get layer types
 		
 		$layer_types = $this->parent->layer->get_layer_types();
@@ -652,20 +778,8 @@ class LTPLE_Client_Plan {
 							),$this->parent->urls->editor);
 
 							$modal_id='modal_'.md5($preview_url);
-							
 
-							if( isset($plan['options'][0]) && in_array( $range['slug'], $plan['options'] ) ){
-								
-								$has_access = true;
-							}
-							elseif( isset( $plan['taxonomies'][$range['taxonomy']]['terms'][$range['slug']]['has_term'] ) && $plan['taxonomies'][$range['taxonomy']]['terms'][$range['slug']]['has_term'] === true ){
-								
-								$has_access = true;
-							}											
-							else{
-								
-								$has_access = false;
-							}
+							$has_access = $this->plan_has_range($plan,$range);
 							
 							$row .='<tr>';
 							
@@ -1181,51 +1295,104 @@ class LTPLE_Client_Plan {
 		return $shortcode;
 	}
 	
+    /**
+     * [subscription-plans-table]: the rows are in the html, so that the visitors without javascript,
+     * the crawlers and the ai agents read the plans (the api /ltple-plans/v1/list/ returns the same rows)
+     */
+
     public function render_plans_table($atts){
 
-        $shortcode ='<div class="tab-content" style="margin-top:20px;">';
+        $items = $this->get_plans_list(null);
 
-			$shortcode .='<div role="tabpanel" class="tab-pane active" id="plans">';
+        $fields = $this->get_plans_table_fields($items);
 
-				// get table fields
+        if( empty($items) ) return '';
 
-				$shortcode .='<div class="row" style="margin:-20px 0px -15px 0px;">';
+        wp_register_style( $this->parent->_token . '-plans-table', false, array() );
+        wp_enqueue_style( $this->parent->_token . '-plans-table' );
 
-                    $fields = $this->get_plans_table_fields($this->get_plans_list(null));
+        wp_add_inline_style( $this->parent->_token . '-plans-table', '
 
-					// get table of results
+            .ltple-plans-table-wrap{
+                overflow-x:auto;
+                margin:20px 0;
+            }
+            .ltple-plans-table{
+                width:100%;
+                border-collapse:collapse;
+                background:transparent;
+            }
+            .ltple-plans-table th,
+            .ltple-plans-table td{
+                padding:12px 10px;
+                vertical-align:middle;
+                border-bottom:1px solid #e5e5e5;
+                text-align:left;
+            }
+            .ltple-plans-table thead th{
+                font-weight:700;
+                white-space:nowrap;
+            }
+            .ltple-plans-table tbody th a{
+                font-weight:700;
+            }
+            .ltple-plans-table small{
+                opacity:.75;
+            }
+            @media (max-width: 767px){
+                .ltple-plans-table .ltple-plans-preview{
+                    display:none;
+                }
+            }
+        ');
 
-					$api_url = $this->parent->urls->api . 'ltple-plans/v1/list/';
+        $shortcode = '<div class="ltple-plans-table-wrap">';
 
-					if( !empty($_REQUEST) ){
+            $shortcode .= '<table class="table table-striped ltple-plans-table">';
 
-						$api_url .= '?' . http_build_query($_REQUEST, '', '&amp;');
-					}
+                $shortcode .= '<thead><tr>';
 
-					$shortcode .= $this->parent->api->get_table(
+                foreach( $fields as $field ){
 
-						$api_url,
-						$fields,
-						$trash		= false,
-						$export		= false,
-						$search		= false,
-						$toggle		= false,
-						$columns	= false,
-						$header		= true,
-						$pagination	= false,
-						$form		= false,
-						$toolbar 	= 'toolbar',
-						$card		= false,
-						$itemHeight	= 235,
-						$fixedHeight= false,
-						$echo		= false,
-					);
+                    $class = $field['field'] == 'preview' ? ' class="ltple-plans-preview"' : '';
 
-				$shortcode .='</div>';
+                    $shortcode .= '<th scope="col"' . $class . '>' . ( $field['field'] == 'preview' ? '<span class="sr-only">' . esc_html__( 'Preview', 'live-template-editor-client' ) . '</span>' : esc_html($field['content']) ) . '</th>';
+                }
 
-			$shortcode .='</div>';
+                $shortcode .= '</tr></thead>';
 
-		$shortcode .='</div>';
+                $shortcode .= '<tbody>';
+
+                foreach( $items as $item ){
+
+                    $shortcode .= '<tr>';
+
+                    foreach( $fields as $field ){
+
+                        $value = isset($item[$field['field']]) ? $item[$field['field']] : '';
+
+                        if( $field['field'] == 'preview' ){
+
+                            $shortcode .= '<td class="ltple-plans-preview">' . $value . '</td>';
+                        }
+                        elseif( $field['field'] == 'name' ){
+
+                            $shortcode .= '<th scope="row">' . $value . '</th>';
+                        }
+                        else{
+
+                            $shortcode .= '<td>' . ( $value !== '' ? $value : '&ndash;' ) . '</td>';
+                        }
+                    }
+
+                    $shortcode .= '</tr>';
+                }
+
+                $shortcode .= '</tbody>';
+
+            $shortcode .= '</table>';
+
+        $shortcode .= '</div>';
 
         return $shortcode;
     }
@@ -1262,6 +1429,32 @@ class LTPLE_Client_Plan {
                 'content' 		=> 'Price',
                 'filter-control'=> 'input',
                 'position'      => 20,
+            ),
+            array(
+
+                'field' 		=> 'library',
+                'sortable' 		=> 'true',
+                'sorter'        => 'numericSorter',
+                'content' 		=> __( 'Library', 'live-template-editor-client' ),
+                'filter-control'=> 'input',
+                'position'      => 30,
+            ),
+            array(
+
+                'field' 		=> 'saved-projects',
+                'sortable' 		=> 'true',
+                'sorter'        => 'numericSorter',
+                'content' 		=> __( 'Saved Projects', 'live-template-editor-client' ),
+                'filter-control'=> 'input',
+                'position'      => 40,
+            ),
+            array(
+
+                'field' 		=> 'export-license',
+                'sortable' 		=> 'true',
+                'content' 		=> __( 'Use of Exports', 'live-template-editor-client' ),
+                'filter-control'=> 'input',
+                'position'      => 75,
             ),
         );
 
@@ -1373,20 +1566,87 @@ class LTPLE_Client_Plan {
                 return array( floatval($a['info']['total_price_amount']), floatval($a['info']['total_fee_amount']) ) <=> array( floatval($b['info']['total_price_amount']), floatval($b['info']['total_fee_amount']) );
             });
 
-            foreach( $plans as $plan ){
+            // the galleries of every plan, the ones of the cheapest plan being the base the others add to
+
+            $plan_ranges = array();
+
+            foreach( $plans as $plan_id => $plan ){
+
+                $plan_ranges[$plan_id] = $this->get_plan_ranges($plan);
+            }
+
+            $base_ranges = reset($plan_ranges);
+
+            $licenses = $this->get_export_licenses();
+
+            foreach( $plans as $plan_id => $plan ){
 
                 $url = $plan['info_url'];
 
-                $name = '<a href="'.$url.'" target="_blank">' . $plan['title'] . '</a>';
+                $name = '<a href="'.$url.'">' . $plan['title'] . '</a>';
 
                 $thumb_url = $this->parent->plan->get_thumb_url($plan['id']);
 
                 $item = array(
 
-                    'preview'   => '<a href="'.$url.'" target="_blank"><div style="background:url(' . $thumb_url . ');background-size:contain;background-repeat:no-repeat;background-position:top center;width:100px;height:65px;display:inline-block;"></div></a>',
+                    'preview'   => '<a href="'.$url.'" aria-hidden="true" tabindex="-1"><div style="background:url(' . $thumb_url . ');background-size:contain;background-repeat:no-repeat;background-position:top center;width:100px;height:65px;display:inline-block;"></div></a>',
                     'name'      => $name,
                     'price'     => $plan['price_tag'],
                 );
+
+                // library: the designs of the galleries the plan opens, and the ones the cheapest plan does not
+
+                $count      = 0;
+                $extras     = array();
+                $storage    = array();
+
+                foreach( $plan_ranges[$plan_id] as $slug => $range ){
+
+                    if( $range['has_access'] ){
+
+                        $count += $range['count'];
+
+                        if( empty($base_ranges[$slug]['has_access']) ){
+
+                            $extras[] = $range['name'];
+                        }
+
+                        if( $range['storage'] > 0 ){
+
+                            $storage[] = $range['storage'];
+                        }
+                    }
+                }
+
+                $item['library'] = '';
+
+                if( $count > 0 ){
+
+                    $item['library'] = sprintf( __( '%s designs', 'live-template-editor-client' ), $this->parent->gallery->get_badge_count($count) );
+
+                    if( !empty($extras) ){
+
+                        $item['library'] .= '<br><small>' . sprintf( __( 'incl. %s', 'live-template-editor-client' ), implode(', ',array_unique($extras)) ) . '</small>';
+                    }
+                }
+
+                // saved projects: the storage of each gallery
+
+                $item['saved-projects'] = '';
+
+                if( !empty($storage) ){
+
+                    $min = min($storage);
+                    $max = max($storage);
+
+                    $item['saved-projects'] = sprintf( __( '%s per gallery', 'live-template-editor-client' ), $min == $max ? $max : $min . '–' . $max );
+                }
+
+                // use of exports
+
+                $license = $this->get_plan_export_license($plan);
+
+                $item['export-license'] = !empty($license) ? $licenses[$license]['short'] : '';
 
                 if( $this->parent->settings->is_enabled('bandwidth') ){
 
@@ -1495,7 +1755,25 @@ class LTPLE_Client_Plan {
 				'options'		=> $this->get_layer_taxonomies_options(),
 				'description'	=> ''
 		);
-	
+
+		$license_options = array( '' => __( 'Not stated', 'live-template-editor-client' ) );
+
+		foreach( $this->get_export_licenses() as $license => $info ){
+
+			$license_options[$license] = $info['label'];
+		}
+
+		$fields[] = array(
+
+			'metabox' =>
+				array('name'	=> 'plan_options'),
+				'type'			=> 'select',
+				'id'			=> 'export_license',
+				'label'			=> __( 'Use of exports', 'live-template-editor-client' ),
+				'options'		=> $license_options,
+				'description'	=> __( 'Shown in the plans table and on the plan page', 'live-template-editor-client' ),
+		);
+
 		return $fields;
 	}
 	

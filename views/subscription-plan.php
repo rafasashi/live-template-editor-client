@@ -149,6 +149,10 @@ if( !empty($plan['price_tag']) ){
 	$info_items[] = '<span class="plan-info-price">' . esc_html($plan['price_tag']) . '</span>';
 }
 
+// what the plan includes besides the price (team seats, license of the exports...): the add-ons add theirs with the ltple_plan_info_items filter
+
+$info_items = apply_filters( 'ltple_plan_info_items', $info_items, $plan );
+
 if( !empty($plans_url) ){
 
 	$info_items[] = '<a href="' . esc_url($plans_url) . '">' . esc_html__( 'Compare plans', 'live-template-editor-client' ) . '</a>';
