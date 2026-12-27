@@ -1397,9 +1397,13 @@ class LTPLE_Client_Plan {
 
                     $file_types = array();
 
-                    if( !empty($plan['info']['file_types']) ){
+                    // the file types of the column, { key : { name, has_access } }: an add-on can replace them
 
-                        foreach( $plan['info']['file_types'] as $file_type ){
+                    $plan_file_types = apply_filters('ltple_plan_file_types',!empty($plan['info']['file_types']) ? $plan['info']['file_types'] : array(),$plan);
+
+                    if( !empty($plan_file_types) && is_array($plan_file_types) ){
+
+                        foreach( $plan_file_types as $file_type ){
 
                             if( $file_type['has_access'] === true ){
 
