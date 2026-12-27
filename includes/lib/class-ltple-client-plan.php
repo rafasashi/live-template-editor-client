@@ -1566,20 +1566,9 @@ class LTPLE_Client_Plan {
                 return array( floatval($a['info']['total_price_amount']), floatval($a['info']['total_fee_amount']) ) <=> array( floatval($b['info']['total_price_amount']), floatval($b['info']['total_fee_amount']) );
             });
 
-            // the galleries of every plan, the ones of the cheapest plan being the base the others add to
-
-            $plan_ranges = array();
-
-            foreach( $plans as $plan_id => $plan ){
-
-                $plan_ranges[$plan_id] = $this->get_plan_ranges($plan);
-            }
-
-            $base_ranges = reset($plan_ranges);
-
             $licenses = $this->get_export_licenses();
 
-            foreach( $plans as $plan_id => $plan ){
+            foreach( $plans as $plan ){
 
                 $url = $plan['info_url'];
 
@@ -1594,22 +1583,16 @@ class LTPLE_Client_Plan {
                     'price'     => $plan['price_tag'],
                 );
 
-                // library: the designs of the galleries the plan opens, and the ones the cheapest plan does not
+                // library: the designs of the galleries the plan opens
 
                 $count      = 0;
-                $extras     = array();
                 $storage    = array();
 
-                foreach( $plan_ranges[$plan_id] as $slug => $range ){
+                foreach( $this->get_plan_ranges($plan) as $range ){
 
                     if( $range['has_access'] ){
 
                         $count += $range['count'];
-
-                        if( empty($base_ranges[$slug]['has_access']) ){
-
-                            $extras[] = $range['name'];
-                        }
 
                         if( $range['storage'] > 0 ){
 
@@ -1623,11 +1606,6 @@ class LTPLE_Client_Plan {
                 if( $count > 0 ){
 
                     $item['library'] = sprintf( __( '%s designs', 'live-template-editor-client' ), $this->parent->gallery->get_badge_count($count) );
-
-                    if( !empty($extras) ){
-
-                        $item['library'] .= '<br><small>' . sprintf( __( 'incl. %s', 'live-template-editor-client' ), implode(', ',array_unique($extras)) ) . '</small>';
-                    }
                 }
 
                 // saved projects: the storage of each gallery
