@@ -964,6 +964,10 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 			return;
 		}
 
+		// a public tab: not an app screen (LTPLE_Client::is_noindex_request() keeps the other ones of the media library out)
+
+		add_filter('ltple_is_noindex_request','__return_false',20);
+
 		// the breadcrumbs and a CollectionPage in the JSON-LD of the theme
 
 		add_filter('ltple_theme_breadcrumbs',function($crumbs) use($seo){
