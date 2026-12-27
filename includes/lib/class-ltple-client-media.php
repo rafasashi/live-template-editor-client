@@ -863,7 +863,11 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
 	public function get_tab_url( $type ){
 
-		return trailingslashit($this->parent->urls->media . $type);
+		// the url of the media page is not set in every request (e.g. the sitemaps): from its slug then
+
+		$base = !empty($this->parent->urls->media) ? $this->parent->urls->media : home_url('/' . trim((string) get_option($this->parent->_base . 'mediaSlug','media'),'/') . '/');
+
+		return trailingslashit(trailingslashit($base) . $type);
 	}
 
 	public function is_public_tab( $type, $page = null ){
