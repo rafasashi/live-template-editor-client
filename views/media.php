@@ -64,6 +64,12 @@ echo'<div id="media_library" class="wrapper">';
 			
 			echo'<li class="gallery_type_title gallery_head">Media Library</li>';
 
+			// the tools (e.g. the composer), then the sections of the add-ons (vectors, repositories), then the images and the links
+
+			do_action('ltple_media_gallery_sidebar_tools',$this->type,$section,$query_args);
+
+			do_action('ltple_media_gallery_sidebar',$this->type,$section,$query_args);
+
 			if( empty($section) || $section == 'images' ){
 				
 				$image_items = '';
@@ -116,8 +122,6 @@ echo'<div id="media_library" class="wrapper">';
                     }
                 }
 			}
-			
-			do_action('ltple_media_gallery_sidebar',$this->type,$section,$query_args);
 			
 		echo'</ul>';
 		
