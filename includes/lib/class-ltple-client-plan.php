@@ -415,6 +415,8 @@ class LTPLE_Client_Plan {
 
 		$is_yearly = ( $period == 'year' && !empty($plan['info']['yearly_price_amount']) );
 		
+		$period_action = !empty($plan['period_actions'][$period]) ? $plan['period_actions'][$period] : ( isset($plan['action']) ? $plan['action'] : 'subscribe' );
+		
 		if( !empty($plan['id']) ){
 			
 			$plan_data['id'] = $plan['id'];
@@ -451,12 +453,19 @@ class LTPLE_Client_Plan {
 
 			$plan_data['period'] 	= 'year';
 
-			if( !empty($plan['switch']) ){
-
+			if( $period_action == 'switch' ){
+				
 				// a monthly subscriber moves the running subscription to yearly
-
+				
 				$plan_data['switch'] = 'year';
 			}
+		}
+		
+		if( $period_action == 'renewal' ){
+			
+			// monthly or a lower plan from the renewal of the running subscription
+			
+			$plan_data['change'] = 'renewal';
 		}
 
 		if( !empty($plan['info']['total_fee_period']) ){
@@ -469,7 +478,7 @@ class LTPLE_Client_Plan {
 			$plan_data['storage'] = array('templates' => $plan['info']['total_storage'] );
 		}
 
-		if( !empty($plan['upgrade']) && empty($plan_data['switch']) ){
+		if( !empty($plan['upgrade']) && !in_array( $period_action, array('switch','renewal') ) && $period == ( !empty($plan['upgrade_period']) ? $plan['upgrade_period'] : 'month' ) ){
 
 			// the upgrade amounts are in the user's own billing period, the only one offered to an upgrading yearly subscriber
 
@@ -557,11 +566,16 @@ class LTPLE_Client_Plan {
 			}
 		}
 		
+		// only sent when set, the other plans keep the same data
+		
 		if( !empty($data['switch']) ){
-
-			// only sent when set, the other plans keep the same data
-
+			
 			$plan_data['switch'] = 'year';
+		}
+		
+		if( !empty($data['change']) ){
+			
+			$plan_data['change'] = 'renewal';
 		}
 
 		$plan_data = esc_attr( json_encode( $plan_data ) );
@@ -1327,13 +1341,16 @@ class LTPLE_Client_Plan {
 		$total_fee_amount 		= $plan['info']['total_fee_amount'];
 		$total_price_currency 	= $plan['info']['total_price_currency'];
 
-		$is_switch = ( $period == 'year' && !empty($plan['switch']) );
+		$period_action = !empty($plan['period_actions'][$period]) ? $plan['period_actions'][$period] : $action;
+		
+		$is_switch 	= ( $period_action == 'switch' );
+		$is_renewal = ( $period_action == 'renewal' );
 
 		$modal_id = 'modal_'.md5($agreement_url);
 
 		$button = '';
 
-		if( $action == 'renew' && !$is_switch ){
+		if( $period_action == 'renew' ){
 
 			$button .='<button type="button" class="btn btn-success btn-lg" data-toggle="modal" data-bs-toggle="modal" data-target="#'.$modal_id.'" data-bs-target="#'.$modal_id.'">'.PHP_EOL;
 
@@ -1346,8 +1363,12 @@ class LTPLE_Client_Plan {
 			$button .='<button type="button" class="btn btn-primary btn-lg" data-toggle="modal" data-bs-toggle="modal" data-target="#'.$modal_id.'" data-bs-target="#'.$modal_id.'">'.PHP_EOL;
 
 				if( $is_switch ){
-
+					
 					$button .= esc_html__( 'Switch to yearly', 'live-template-editor-client' ).PHP_EOL;
+				}
+				elseif( $is_renewal ){
+					
+					$button .= ( !empty($plan['user_has_plan']) && $period == 'month' ? esc_html__( 'Switch to monthly at renewal', 'live-template-editor-client' ) : esc_html__( 'Change at renewal', 'live-template-editor-client' ) ).PHP_EOL;
 				}
 				elseif(!empty($atts['button'])){
 
@@ -3143,8 +3164,10 @@ class LTPLE_Client_Plan {
 				if( $plan['info']['total_price_amount'] > 0 ){
 
 					if( $user_period == 'year' ){
-
-						$plan['periods'] = array('year');
+						
+						// yearly first, monthly from the renewal
+						
+						$plan['periods'] = array('year','month');
 					}
 					elseif( $this->is_yearly_enabled() ){
 
@@ -3154,9 +3177,11 @@ class LTPLE_Client_Plan {
 
 				$plan['info']['yearly_price_amount'] = in_array('year',$plan['periods']) ? $this->get_yearly_price( $plan['info']['total_price_amount'] ) : 0;
 
-				// a monthly subscriber choosing yearly switches the running subscription
-
-				$plan['switch'] = in_array('year',$plan['periods']) && $user_period == 'month' && $this->parent->user->loggedin && $this->user_has_paid_subscription( $this->parent->user->ID );
+				$is_paying = $this->parent->user->loggedin && $this->user_has_paid_subscription( $this->parent->user->ID );
+				
+				// the upgrade amounts are in the period of the user's subscription
+				
+				$plan['upgrade_period'] = $user_period;
 
 				if( $this->parent->user->loggedin ){
 
@@ -3216,6 +3241,31 @@ class LTPLE_Client_Plan {
 						
 						$plan['action'] = 'order';
 					}
+				}
+				
+				// action by period for a paying subscriber: yearly now (switch), monthly or a lower plan at the renewal
+				
+				$plan['period_actions'] = array();
+				
+				foreach( $plan['periods'] as $period ){
+					
+					$period_action = $plan['action'];
+					
+					if( $is_paying && $plan['info']['total_price_amount'] > 0 ){
+						
+						if( $period != $user_period ){
+							
+							$period_action = $period == 'year' ? 'switch' : 'renewal';
+						}
+						elseif( !in_array( $plan['action'], array('upgrade','renew','unlocked') ) ){
+							
+							// a lower plan in the same period
+							
+							$period_action = 'renewal';
+						}
+					}
+					
+					$plan['period_actions'][$period] = $period_action;
 				}
 				
 				//price tags, by period: price_tag is the one of the first period (monthly unless the user pays yearly)
