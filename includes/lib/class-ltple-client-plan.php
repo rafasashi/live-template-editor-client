@@ -1665,6 +1665,10 @@ class LTPLE_Client_Plan {
 
         $shortcode .= '</div>';
 
+        // below the table: what every plan includes, from the add-ons (ltple_plans_table_after)
+
+        $shortcode .= apply_filters('ltple_plans_table_after','',$items);
+
         return $shortcode;
     }
 
