@@ -146,7 +146,7 @@ $info_items = array();
 
 if( !empty($plan['price_tag']) ){
 
-	$info_items[] = '<span class="plan-info-price">' . esc_html($plan['price_tag']) . '</span>';
+	$info_items[] = '<span class="plan-info-price">' . esc_html( !empty($plan['price_tags']) ? implode( ' ' . __( 'or', 'live-template-editor-client' ) . ' ', $plan['price_tags'] ) : $plan['price_tag'] ) . '</span>';
 }
 
 // what the plan includes besides the price (team seats, license of the exports...): the add-ons add theirs with the ltple_plan_info_items filter

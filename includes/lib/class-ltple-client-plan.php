@@ -406,12 +406,14 @@ class LTPLE_Client_Plan {
 		}		
 	}
 	
-	public function parse_agreement_url( $plan ){
-		
+	public function parse_agreement_url( $plan, $period = 'month' ){
+
 		$plan_data = array(
 
 			'name' => $plan['title']
 		);
+
+		$is_yearly = ( $period == 'year' && !empty($plan['info']['yearly_price_amount']) );
 		
 		if( !empty($plan['id']) ){
 			
@@ -439,8 +441,22 @@ class LTPLE_Client_Plan {
 		}
 		
 		if( !empty($plan['info']['total_price_period']) ){
-			
+
 			$plan_data['period'] = $plan['info']['total_price_period'];
+		}
+
+		if( $is_yearly ){
+
+			$plan_data['price'] 	= $plan['info']['yearly_price_amount'];
+
+			$plan_data['period'] 	= 'year';
+
+			if( !empty($plan['switch']) ){
+
+				// a monthly subscriber moves the running subscription to yearly
+
+				$plan_data['switch'] = 'year';
+			}
 		}
 
 		if( !empty($plan['info']['total_fee_period']) ){
@@ -453,11 +469,13 @@ class LTPLE_Client_Plan {
 			$plan_data['storage'] = array('templates' => $plan['info']['total_storage'] );
 		}
 
-		if( !empty($plan['upgrade']) ){
-			
+		if( !empty($plan['upgrade']) && empty($plan_data['switch']) ){
+
+			// the upgrade amounts are in the user's own billing period, the only one offered to an upgrading yearly subscriber
+
 			$plan_data['upgrade'] = $plan['upgrade'];
 		}
-		
+
 		if( !empty($plan['endpoint_url']) ){
 			
 			$plan_data['endpoint'] = $plan['endpoint_url'];
@@ -478,6 +496,18 @@ class LTPLE_Client_Plan {
 		return $agreement_url;
 	}
 	
+	/**
+	 * Signature of the plan sent to the checkout, with the key shared with the server:
+	 * the visitor can't change the price or the period of a signed plan
+	 */
+
+	public function get_plan_signature( $plan_key, $encoded_data ){
+
+		if( empty($this->parent->client->key) ) return '';
+
+		return hash_hmac( 'sha256', $plan_key . '|' . $encoded_data, md5( $this->parent->client->key ) );
+	}
+
 	public function get_agreement_url( $data ){
 		
 		//get plan_data
@@ -527,19 +557,29 @@ class LTPLE_Client_Plan {
 			}
 		}
 		
-		$plan_data = esc_attr( json_encode( $plan_data ) );
-		
-		$plan_key = md5( 'plan' . $plan_data . $this->parent->_time . $this->parent->user->user_email );	
+		if( !empty($data['switch']) ){
 
-		//get agreement url				
-		
+			// only sent when set, the other plans keep the same data
+
+			$plan_data['switch'] = 'year';
+		}
+
+		$plan_data = esc_attr( json_encode( $plan_data ) );
+
+		$plan_key = md5( 'plan' . $plan_data . $this->parent->_time . $this->parent->user->user_email );
+
+		$encoded_data = $this->parent->base64_urlencode($plan_data);
+
+		//get agreement url
+
 		$agreement_url = add_query_arg(array(
-		
+
 			'pk' => $plan_key,
-			'pd' => $this->parent->base64_urlencode($plan_data),
+			'pd' => $encoded_data,
+			'ps' => $this->get_plan_signature($plan_key,$encoded_data),
 			'du' => parse_url($this->parent->urls->primary,PHP_URL_HOST),
 			'_'	 => $this->parent->_time,
-		
+
 		),$this->parent->server->url . '/agreement/');
 
 		return $agreement_url;
@@ -1122,6 +1162,13 @@ class LTPLE_Client_Plan {
 
 				$agreement_url = $plan['agreement_url'];
 				
+				if( !empty($_GET['period']) && is_string($_GET['period']) && !empty($plan['agreement_urls'][$_GET['period']]) ){
+					
+					// the checkout modal of the chosen period
+					
+					$agreement_url = $plan['agreement_urls'][$_GET['period']];
+				}
+				
 				//get subscription plan
 
 				$shortcode = '';
@@ -1160,9 +1207,57 @@ class LTPLE_Client_Plan {
 							$shortcode .='<hr style="display:block;"></hr>';
 						}
 						
-						$shortcode .= '<div id="plan_price">';				
+						$periods = !empty($plan['periods']) ? $plan['periods'] : array('month');
+						
+						if( count($periods) > 1 ){
 							
-							$shortcode .= $plan['price_tag'];
+							// monthly / yearly choice: radios before the price and the buttons so that css shows the chosen period, also without javascript
+							
+							$shortcode .= $this->get_billing_switch_style();
+							
+							foreach( $periods as $i => $period ){
+								
+								$shortcode .= '<input type="radio" class="ltple-billing-input ltple-billing-input-' . $period . '" name="ltple_billing_' . $plan_id . '" id="ltple_billing_' . $plan_id . '_' . $period . '" value="' . $period . '"' . ( $i === 0 ? ' checked="checked"' : '' ) . '/>';
+							}
+						}
+						
+						$shortcode .= '<div id="plan_price">';
+							
+							if( count($periods) > 1 ){
+								
+								$shortcode .= '<div class="ltple-billing-switch" role="group" aria-label="' . esc_attr__( 'Billing period', 'live-template-editor-client' ) . '">';
+								
+									$shortcode .= '<label for="ltple_billing_' . $plan_id . '_month">' . esc_html__( 'Monthly', 'live-template-editor-client' ) . '</label>';
+								
+									$shortcode .= '<label for="ltple_billing_' . $plan_id . '_year">' . esc_html__( 'Yearly', 'live-template-editor-client' );
+									
+										if( $saving = $this->get_yearly_saving_label() ){
+											
+											$shortcode .= ' <small>' . esc_html($saving) . '</small>';
+										}
+										
+									$shortcode .= '</label>';
+								
+								$shortcode .= '</div>';
+							}
+							
+							foreach( $periods as $period ){
+								
+								$shortcode .= '<div class="ltple-billing-period' . ( count($periods) > 1 ? ' ltple-billing-' . $period : '' ) . '">';
+
+									$shortcode .= $plan['price_tags'][$period];
+									
+									if( $period == 'year' && !empty($plan['info']['yearly_price_amount']) ){
+										
+										$shortcode .= '<div class="ltple-billing-note">';
+										
+											$shortcode .= sprintf( esc_html__( '%s / month billed yearly', 'live-template-editor-client' ), $plan['info']['total_price_currency'] . number_format( $plan['info']['yearly_price_amount'] / 12, 2 ) );
+											
+										$shortcode .= '</div>';
+									}
+									
+								$shortcode .= '</div>';
+							}
 							
 						$shortcode .= '</div>';
 						
@@ -1182,103 +1277,26 @@ class LTPLE_Client_Plan {
 							}
 							elseif( empty($this->parent->user->ID) || $this->parent->user->plan['holder'] == $this->parent->user->ID ){
 								
-								if(!empty($this->buttons[$plan_id])){
+								if( !empty($this->buttons[$plan_id]) && count($periods) == 1 && $periods[0] == 'month' ){
 									
 									$shortcode .= reset($this->buttons[$plan_id]).PHP_EOL;
 								}
 								else{
-								
-									$modal_id='modal_'.md5($agreement_url);
 									
-									if( $action == 'renew' ){
+									// the modals stay out of the hidden period blocks
+									
+									$modals = '';
+									
+									foreach( $periods as $period ){
 										
-										$shortcode .='<button type="button" class="btn btn-success btn-lg" data-toggle="modal" data-bs-toggle="modal" data-target="#'.$modal_id.'" data-bs-target="#'.$modal_id.'">'.PHP_EOL;
+										$checkout = $this->get_plan_checkout_button( $plan, $period, $atts );
 										
-											$shortcode .= ucfirst($action).PHP_EOL;
-
-										$shortcode .='</button>'.PHP_EOL;									
+										$shortcode .= count($periods) > 1 ? '<div class="ltple-billing-period ltple-billing-' . $period . '">' . $checkout['button'] . '</div>' : $checkout['button'];
+										
+										$modals .= $checkout['modal'];
 									}
-									else{
-										
-										$shortcode .='<button type="button" class="btn btn-primary btn-lg" data-toggle="modal" data-bs-toggle="modal" data-target="#'.$modal_id.'" data-bs-target="#'.$modal_id.'">'.PHP_EOL;
-											
-											if(!empty($atts['button'])){
-												
-												$shortcode .= ucfirst($atts['button']).PHP_EOL;
-											}
-											elseif($total_price_amount == 0 && $total_fee_amount == 0 ){
-												
-												$shortcode .='Start'.PHP_EOL;
-											}
-											elseif($total_price_amount == 0 && $total_fee_amount > 0 ){
-												
-												$shortcode .='Order'.PHP_EOL;
-											}
-											elseif( $action == 'upgrade' ){
-												
-												$shortcode .='Upgrade'.PHP_EOL;
-											}
-											else{
-												
-												$shortcode .='Subscribe'.PHP_EOL;
-											}
-
-										$shortcode .='</button>'.PHP_EOL;									
-									}
-
-									$shortcode .='<div class="modal fade" id="'.$modal_id.'" tabindex="-1" role="dialog">'.PHP_EOL;
-										
-										$shortcode .='<div class="modal-dialog modal-lg" role="document">'.PHP_EOL;
-											
-											$shortcode .='<div class="modal-content">'.PHP_EOL;
-											
-												$shortcode .='<div class="modal-header">'.PHP_EOL;
-													
-													$shortcode .= '<h4 class="modal-title">';
-													
-														$shortcode .= $plan['title'];
-														
-														if( $total_price_amount > 0 && $action != 'upgrade' ){
-														
-															$shortcode .= ' (' . $total_price_amount . $total_price_currency.' / '.$total_price_period.')'.PHP_EOL;
-														}
-													
-													$shortcode .= '</h4>'.PHP_EOL;
-													
-													$shortcode .='<button type="button" class="close m-0 p-0 border-0 bg-transparent" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>'.PHP_EOL;
-													
-												$shortcode .='</div>'.PHP_EOL;
-
-												if( $this->parent->user->loggedin ){
-													
-													$shortcode .= '<iframe sandbox="allow-scripts allow-top-navigation allow-forms allow-same-origin" data-src="' . get_permalink( $plan_id ) . '?output=widget'.'" style="width: 100%;position:relative;top:0px;margin-bottom:-20px;bottom: 0;border:0;height:'.$this->iframe_height . 'px;overflow: hidden;"></iframe>';
-												}
-												else{
-													
-													$shortcode .='<div class="modal-body">'.PHP_EOL;
-													
-														$shortcode .= '<div style="font-size:20px;padding:20px;margin:0px;" class="alert alert-warning">';
-															
-															$shortcode .= 'You need to log in first...';
-															
-															$shortcode .= '<div class="pull-right">';
-
-																$shortcode .= '<a style="margin:0 2px;" class="btn-lg btn-success" href="' . wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) . '">Login</a>';
-																
-																$shortcode .= '<a style="margin:0 2px;" class="btn-lg btn-info" href="'. wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) .'&action=register">Register</a>';
-															
-															$shortcode .= '</div>';
-															
-														$shortcode .= '</div>';
-													
-													$shortcode .='</div>'.PHP_EOL;
-												}
-
-											$shortcode .='</div>'.PHP_EOL;
-											
-										$shortcode .='</div>'.PHP_EOL;
-										
-									$shortcode .='</div>'.PHP_EOL;
+									
+									$shortcode .= $modals;
 								}
 							}
 							else{
@@ -1295,6 +1313,163 @@ class LTPLE_Client_Plan {
 		return $shortcode;
 	}
 	
+	/**
+	 * The checkout button of a plan for one billing period, and its modal (kept apart, out of the hidden period blocks)
+	 */
+
+	public function get_plan_checkout_button( $plan, $period, $atts ){
+
+		$plan_id 		= $plan['id'];
+		$action 		= isset($plan['action']) ? $plan['action'] : 'subscribe';
+		$agreement_url 	= !empty($plan['agreement_urls'][$period]) ? $plan['agreement_urls'][$period] : $plan['agreement_url'];
+
+		$total_price_amount 	= $plan['info']['total_price_amount'];
+		$total_fee_amount 		= $plan['info']['total_fee_amount'];
+		$total_price_currency 	= $plan['info']['total_price_currency'];
+
+		$is_switch = ( $period == 'year' && !empty($plan['switch']) );
+
+		$modal_id = 'modal_'.md5($agreement_url);
+
+		$button = '';
+
+		if( $action == 'renew' && !$is_switch ){
+
+			$button .='<button type="button" class="btn btn-success btn-lg" data-toggle="modal" data-bs-toggle="modal" data-target="#'.$modal_id.'" data-bs-target="#'.$modal_id.'">'.PHP_EOL;
+
+				$button .= ucfirst($action).PHP_EOL;
+
+			$button .='</button>'.PHP_EOL;
+		}
+		else{
+
+			$button .='<button type="button" class="btn btn-primary btn-lg" data-toggle="modal" data-bs-toggle="modal" data-target="#'.$modal_id.'" data-bs-target="#'.$modal_id.'">'.PHP_EOL;
+
+				if( $is_switch ){
+
+					$button .= esc_html__( 'Switch to yearly', 'live-template-editor-client' ).PHP_EOL;
+				}
+				elseif(!empty($atts['button'])){
+
+					$button .= ucfirst($atts['button']).PHP_EOL;
+				}
+				elseif($total_price_amount == 0 && $total_fee_amount == 0 ){
+
+					$button .='Start'.PHP_EOL;
+				}
+				elseif($total_price_amount == 0 && $total_fee_amount > 0 ){
+
+					$button .='Order'.PHP_EOL;
+				}
+				elseif( $action == 'upgrade' ){
+
+					$button .='Upgrade'.PHP_EOL;
+				}
+				else{
+
+					$button .='Subscribe'.PHP_EOL;
+				}
+
+			$button .='</button>'.PHP_EOL;
+		}
+
+		$modal ='<div class="modal fade" id="'.$modal_id.'" tabindex="-1" role="dialog">'.PHP_EOL;
+
+			$modal .='<div class="modal-dialog modal-lg" role="document">'.PHP_EOL;
+
+				$modal .='<div class="modal-content">'.PHP_EOL;
+
+					$modal .='<div class="modal-header">'.PHP_EOL;
+
+						$modal .= '<h4 class="modal-title">';
+
+							$modal .= $plan['title'];
+
+							if( $total_price_amount > 0 && $action != 'upgrade' ){
+
+								if( $period == 'year' ){
+
+									$modal .= ' (' . $plan['info']['yearly_price_amount'] . $total_price_currency.' / year)'.PHP_EOL;
+								}
+								else{
+
+									$modal .= ' (' . $total_price_amount . $total_price_currency.' / '.$plan['info']['total_price_period'].')'.PHP_EOL;
+								}
+							}
+
+						$modal .= '</h4>'.PHP_EOL;
+
+						$modal .='<button type="button" class="close m-0 p-0 border-0 bg-transparent" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>'.PHP_EOL;
+
+					$modal .='</div>'.PHP_EOL;
+
+					if( $this->parent->user->loggedin ){
+
+						$modal .= '<iframe sandbox="allow-scripts allow-top-navigation allow-forms allow-same-origin" data-src="' . get_permalink( $plan_id ) . '?output=widget' . ( $period != $plan['periods'][0] ? '&period=' . $period : '' ) . '" style="width: 100%;position:relative;top:0px;margin-bottom:-20px;bottom: 0;border:0;height:'.$this->iframe_height . 'px;overflow: hidden;"></iframe>';
+					}
+					else{
+
+						$modal .='<div class="modal-body">'.PHP_EOL;
+
+							$modal .= '<div style="font-size:20px;padding:20px;margin:0px;" class="alert alert-warning">';
+
+								$modal .= 'You need to log in first...';
+
+								$modal .= '<div class="pull-right">';
+
+									$modal .= '<a style="margin:0 2px;" class="btn-lg btn-success" href="' . wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) . '">Login</a>';
+
+									$modal .= '<a style="margin:0 2px;" class="btn-lg btn-info" href="'. wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) .'&action=register">Register</a>';
+
+								$modal .= '</div>';
+
+							$modal .= '</div>';
+
+						$modal .='</div>'.PHP_EOL;
+					}
+
+				$modal .='</div>'.PHP_EOL;
+
+			$modal .='</div>'.PHP_EOL;
+
+		$modal .='</div>'.PHP_EOL;
+
+		return array(
+
+			'button' 	=> $button,
+			'modal' 	=> $modal,
+		);
+	}
+
+	/**
+	 * Css of the monthly / yearly choice: the checked radio shows its price and its button
+	 */
+
+	public function get_billing_switch_style(){
+
+		static $done = false;
+
+		if( $done ) return '';
+
+		$done = true;
+
+		return '<style>
+			.ltple-billing-input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;}
+			.ltple-billing-switch{display:inline-flex;margin-bottom:12px;border:1px solid #d0d5dd;border-radius:30px;padding:3px;font-size:14px;}
+			.ltple-billing-switch label{margin:0;padding:6px 16px;border-radius:30px;cursor:pointer;font-weight:600;}
+			.ltple-billing-switch small{font-weight:400;opacity:.8;}
+			.ltple-billing-input-month:checked ~ #plan_price label[for$="_month"],
+			.ltple-billing-input-year:checked ~ #plan_price label[for$="_year"]{background:#222;color:#fff;}
+			.ltple-billing-input:focus-visible ~ #plan_price .ltple-billing-switch{outline:2px solid #3858e9;outline-offset:2px;}
+			.ltple-billing-year{display:none;}
+			.ltple-billing-input-year:checked ~ #plan_price .ltple-billing-month,
+			.ltple-billing-input-year:checked ~ #plan_button .ltple-billing-month{display:none;}
+			.ltple-billing-input-year:checked ~ #plan_price .ltple-billing-year,
+			.ltple-billing-input-year:checked ~ #plan_button .ltple-billing-year{display:block;}
+			.ltple-billing-note{font-size:14px;opacity:.75;}
+		</style>';
+	}
+
     /**
      * [subscription-plans-table]: the rows are in the html, so that the visitors without javascript,
      * the crawlers and the ai agents read the plans (the api /ltple-plans/v1/list/ returns the same rows)
@@ -1653,8 +1828,15 @@ class LTPLE_Client_Plan {
 
                     'preview'   => '<a href="'.$url.'" aria-hidden="true" tabindex="-1"><div style="background:url(' . $thumb_url . ');background-size:contain;background-repeat:no-repeat;background-position:top center;width:100px;height:65px;display:inline-block;"></div></a>',
                     'name'      => $name,
-                    'price'     => $plan['price_tag'],
+                    'price'     => implode( ' ' . __( 'or', 'live-template-editor-client' ) . ' ', $plan['price_tags'] ),
                 );
+
+                if( !empty($plan['price_tags']['year']) ){
+
+                    // also apart for the api readers
+
+                    $item['price_year'] = $plan['price_tags']['year'];
+                }
 
                 // library: the designs of the galleries the plan opens
 
@@ -1790,7 +1972,7 @@ class LTPLE_Client_Plan {
 						'type'			=> 'html',
 						'id'			=> 'plan_total',
 						'label'			=> '',
-						'data'			=> '<div style="font-size:23px;text-align:right;padding:0 10px;margin-bottom:-30px;">' . $plan['price_tag'] . '</div>',
+						'data'			=> '<div style="font-size:23px;text-align:right;padding:0 10px;margin-bottom:-30px;">' . implode( ' or ', $plan['price_tags'] ) . '</div>',
 						'description'	=> ''
 				);
 			}
@@ -1995,7 +2177,14 @@ class LTPLE_Client_Plan {
 									echo '<br>+';
 								}
 				
-								echo round($user_plan['info']['total_price_amount'], 2).$user_plan['info']['total_price_currency'].' / '.$user_plan['info']['total_price_period'];
+								if( $this->get_user_billing_period($user->ID) == 'year' ){
+
+									echo $this->get_yearly_price($user_plan['info']['total_price_amount']).$user_plan['info']['total_price_currency'].' / year';
+								}
+								else{
+
+									echo round($user_plan['info']['total_price_amount'], 2).$user_plan['info']['total_price_currency'].' / '.$user_plan['info']['total_price_period'];
+								}
 
 							echo '</td>';	
 							
@@ -2627,10 +2816,20 @@ class LTPLE_Client_Plan {
 					}
 				}
 				
+				// billing period of the paid subscription (an upgrade keeps the period of the subscription)
+
+				if( !empty($plan['price']) && floatval($plan['price']) > 0 && !empty($plan['period']) ){ // only the checkouts send a period, not the plans set by hand in the admin
+
+					if( $user_plan_id = $this->get_user_plan_id( $user_id, true ) ){
+
+						update_post_meta( $user_plan_id, 'billing_period', $plan['period'] == 'year' ? 'year' : 'month' );
+					}
+				}
+
 				// add plan items
-				
+
 				if( !empty($plan['items']) ){
-				
+
 					foreach( $plan['items'] as $item_id ){
 						
 						wp_set_object_terms( $item_id, $plan['subscriber'], 'user-contact', true );
@@ -2930,26 +3129,64 @@ class LTPLE_Client_Plan {
 				}
 			
 				$plan['upgrade'] = array();
-				
+
 				$plan['action'] = 'subscribe';
-				
+
 				$plan['user_has_plan'] = false;
 
+				// billing periods: a yearly subscriber stays yearly, the others choose when yearly billing is on
+
+				$user_period = $this->parent->user->loggedin ? $this->get_user_billing_period( $this->parent->user->ID ) : 'month';
+
+				$plan['periods'] = array('month');
+
+				if( $plan['info']['total_price_amount'] > 0 ){
+
+					if( $user_period == 'year' ){
+
+						$plan['periods'] = array('year');
+					}
+					elseif( $this->is_yearly_enabled() ){
+
+						$plan['periods'] = array('month','year');
+					}
+				}
+
+				$plan['info']['yearly_price_amount'] = in_array('year',$plan['periods']) ? $this->get_yearly_price( $plan['info']['total_price_amount'] ) : 0;
+
+				// a monthly subscriber choosing yearly switches the running subscription
+
+				$plan['switch'] = in_array('year',$plan['periods']) && $user_period == 'month' && $this->parent->user->loggedin && $this->user_has_paid_subscription( $this->parent->user->ID );
+
 				if( $this->parent->user->loggedin ){
-					
+
 					// user has plan
-					
+
 					$plan['user_has_plan'] = $this->user_has_plan( $plan_id );
-					
+
 					// plan upgrade
 
 					$total_upgrade = 0;
-					
+
 					if( $plan_upgrade = $this->user_plan_upgrade( $plan_id ) ){
-						
-						foreach($plan_upgrade['now'] as $option => $value){
-							
-							$total_upgrade += $value;
+
+						if( $user_period == 'year' && !empty($plan_upgrade['total']) ){
+
+							// yearly subscription: the difference of the yearly prices, the server charges it for the days left
+
+							$new_yearly = $this->get_yearly_price( $plan_upgrade['total'] );
+
+							$diff = $new_yearly - $this->get_yearly_price( $this->parent->user->plan['info']['total_price_amount'] );
+
+							$plan_upgrade = $diff > 0 ? array( 'now' => array( 'year' => $diff ), 'total' => $new_yearly ) : array();
+						}
+
+						if( !empty($plan_upgrade['now']) ){
+
+							foreach($plan_upgrade['now'] as $option => $value){
+
+								$total_upgrade += $value;
+							}
 						}
 					}
 					
@@ -2981,19 +3218,33 @@ class LTPLE_Client_Plan {
 					}
 				}
 				
-				//price tag
-				
-				$plan['price_tag'] = $this->get_price_tag($plan);
-				
+				//price tags, by period: price_tag is the one of the first period (monthly unless the user pays yearly)
+
+				$plan['price_tags'] = array();
+
+				foreach( $plan['periods'] as $period ){
+
+					$plan['price_tags'][$period] = $period == 'year' ? $this->get_yearly_price_tag($plan) : $this->get_price_tag($plan);
+				}
+
+				$plan['price_tag'] = $plan['price_tags'][$plan['periods'][0]];
+
 				// plan urls
-				
+
 				$plan['endpoint_url'] 	= $this->parent->urls->account .'?tab=billing-info';
-				
+
 				$plan['back_url'] 	 	= $this->parent->urls->current;
-				
+
 				$plan['info_url'] 	 	= get_post_permalink($plan_id);
-				
-				$plan['agreement_url'] 	= $this->parse_agreement_url($plan);
+
+				$plan['agreement_urls'] = array();
+
+				foreach( $plan['periods'] as $period ){
+
+					$plan['agreement_urls'][$period] = $this->parse_agreement_url($plan,$period);
+				}
+
+				$plan['agreement_url'] 	= $plan['agreement_urls'][$plan['periods'][0]];
 			}
 		
 			$this->subscription_plans[$plan_id] = $plan;
@@ -3049,6 +3300,119 @@ class LTPLE_Client_Plan {
 		}
 
 		return $price_tag;
+	}
+
+	/**
+	 * Yearly billing: one switch and one discount for the whole site (Settings > Plans),
+	 * the monthly price stays the base price of every plan
+	 */
+
+	public function is_yearly_enabled(){
+
+		return $this->parent->settings->is_enabled('yearly');
+	}
+
+	public function get_yearly_discount(){
+
+		$discount = get_option( $this->parent->_base . 'yearly_discount', '' );
+
+		$discount = ( $discount === '' || $discount === false ) ? 16.67 : floatval($discount);
+
+		return max( 0, min( 100, $discount ) );
+	}
+
+	/**
+	 * 12 months of the monthly price minus the yearly discount, rounded to the whole currency unit
+	 */
+
+	public function get_yearly_price( $monthly_price ){
+
+		$monthly_price = floatval($monthly_price);
+
+		if( $monthly_price <= 0 ) return 0;
+
+		return round( $monthly_price * 12 * ( 1 - $this->get_yearly_discount() / 100 ) );
+	}
+
+	/**
+	 * "2 months free" when the discount is a whole number of months, "save 15%" otherwise
+	 */
+
+	public function get_yearly_saving_label(){
+
+		$discount = $this->get_yearly_discount();
+
+		if( $discount <= 0 ) return '';
+
+		$months = 12 * $discount / 100;
+
+		if( abs( $months - round($months) ) < 0.01 && round($months) >= 1 ){
+
+			$months = intval(round($months));
+
+			return sprintf( _n( '%s month free', '%s months free', $months, 'live-template-editor-client' ), $months );
+		}
+
+		return sprintf( __( 'save %s%%', 'live-template-editor-client' ), round($discount) );
+	}
+
+	public function get_yearly_price_tag( $plan ){
+
+		$price_tag = '';
+
+		if( !empty($plan['info']['yearly_price_amount']) ){
+
+			$price_tag .= $plan['info']['total_price_currency'] . $plan['info']['yearly_price_amount'] . ' / year';
+
+			if( $plan['info']['total_fee_amount'] > 0 ){
+
+				$price_tag .= ' + ' . $plan['info']['total_price_currency'] . $plan['info']['total_fee_amount'] . ' ' . $plan['info']['total_fee_period'];
+			}
+		}
+
+		return $price_tag;
+	}
+
+	/**
+	 * The billing period of the user's current paid subscription: 'year' or 'month' (also when there is none)
+	 */
+
+	public function get_user_billing_period( $user_id ){
+
+		static $periods = array();
+
+		if( empty($user_id) ) return 'month';
+
+		if( !isset($periods[$user_id]) ){
+
+			$periods[$user_id] = 'month';
+
+			if( $holder_id = $this->get_license_holder_id($user_id) ){
+
+				if( $user_plan_id = $this->get_user_plan_id($holder_id) ){
+
+					if( get_post_meta( $user_plan_id, 'billing_period', true ) === 'year' && $this->get_license_period_end($holder_id,false) > time() ){
+
+						$periods[$user_id] = 'year';
+					}
+				}
+			}
+		}
+
+		return $periods[$user_id];
+	}
+
+	/**
+	 * Whether the user pays a subscription that is still running
+	 */
+
+	public function user_has_paid_subscription( $user_id ){
+
+		if( empty($user_id) ) return false;
+
+		$user_plan = $this->get_user_plan_info($user_id);
+
+		return !empty($user_plan['info']['total_price_amount']) && $this->get_license_period_end($user_id,false) > time();
 	}
 	
 	public function get_layer_plan( $item_id, $select = 'min' ){

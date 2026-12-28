@@ -959,6 +959,22 @@ class LTPLE_Client_Settings {
 					'type'			=> 'url',
 					'placeholder'	=> 'https://',
 				),
+				array(
+					'id' 			=> 'enable_yearly',
+					'label'			=> __( 'Yearly billing' , 'live-template-editor-client' ),
+					'description'	=> 'Offer a yearly price next to the monthly price of every paid plan',
+					'type'			=> 'switch',
+				),
+				array(
+					'id' 			=> 'yearly_discount',
+					'label'			=> __( 'Yearly discount (%)' , 'live-template-editor-client' ),
+					'description'	=> 'Discount on 12 months of the monthly price, rounded to the whole currency unit (16.67 = 2 months free)',
+					'type'			=> 'number',
+					'min'			=> 0,
+					'max'			=> 100,
+					'step'			=> 0.01,
+					'placeholder'	=> '16.67',
+				),
 			))
 		);
 		

@@ -247,9 +247,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 						$max = ' max="' . esc_attr( $field['max'] ) . '"';
 					}
 					
+					$step = '';
+					if ( isset( $field['step'] ) ) {
+						$step = ' step="' . esc_attr( $field['step'] ) . '"';
+					}
+
 					$html .= '<span class="form-group" style="margin:7px 0;">';
-					
-						$html .= '<input'.$style.' class="form-control" id="' . esc_attr($id) . '" type="number" name="' . esc_attr( $option_name ) . '" placeholder="' . $placeholder . '" value="' . esc_attr( $data ) . '" data-origine="' . esc_attr( $data ) . '"' . $min . '' . $max . '/>' . "\n";
+
+						$html .= '<input'.$style.' class="form-control" id="' . esc_attr($id) . '" type="number" name="' . esc_attr( $option_name ) . '" placeholder="' . $placeholder . '" value="' . esc_attr( $data ) . '" data-origine="' . esc_attr( $data ) . '"' . $min . '' . $max . $step . '/>' . "\n";
 				
 					$html .= '</span>';
 					
