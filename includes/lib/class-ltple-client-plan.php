@@ -1339,9 +1339,82 @@ class LTPLE_Client_Plan {
             .ltple-plans-table small{
                 opacity:.75;
             }
+            /* mobile: each plan a card, as the card view of the list tables (get_table): the preview and the name
+               on top, then a line per column, its name on the left (data-label) */
+
             @media (max-width: 767px){
-                .ltple-plans-table .ltple-plans-preview{
+                .ltple-plans-table,
+                .ltple-plans-table tbody,
+                .ltple-plans-table tr,
+                .ltple-plans-table tbody th,
+                .ltple-plans-table tbody td{
+                    display:block;
+                    width:100%;
+                }
+                .ltple-plans-table thead{
                     display:none;
+                }
+                .ltple-plans-table tbody tr{
+                    display:flex;
+                    flex-wrap:wrap;
+                    align-items:center;
+                    margin:0 0 10px 0;
+                    background-color:#fff !important;
+                    border:1px solid #e5e5e5;
+                    border-radius:4px;
+                    overflow:hidden;
+                }
+                .ltple-plans-table tbody th,
+                .ltple-plans-table tbody td{
+                    display:flex;
+                    gap:4px 10px;
+                    padding:8px 12px;
+                    border-top:none !important;
+                    border-bottom:1px solid #f0f0f0;
+                    background:transparent !important;
+                    overflow-wrap:anywhere;
+                    word-break:break-word;
+                }
+                .ltple-plans-table tbody tr > :last-child{
+                    border-bottom:none;
+                }
+                .ltple-plans-table tbody td[data-label]::before{
+                    content:attr(data-label);
+                    flex:0 0 35%;
+                    max-width:35%;
+                    font-size:12px;
+                    color:#888;
+                }
+                .ltple-plans-table tbody td > *{
+                    flex:1 1 0;
+                    min-width:0;
+                }
+                .ltple-plans-table tbody td.ltple-plans-preview{
+                    flex:0 0 auto;
+                    width:auto;
+                    padding:8px 0 8px 12px;
+                    border-bottom:none;
+                }
+                .ltple-plans-table tbody td.ltple-plans-preview div[style*="background"]{
+                    width:80px !important;
+                    height:80px !important;
+                    background-size:cover !important;
+                    background-position:center center !important;
+                    border-radius:4px;
+                    display:block !important;
+                }
+                .ltple-plans-table tbody th{
+                    flex:1 1 0;
+                    width:auto;
+                    min-width:0;
+                    border-bottom:none;
+                    font-size:16px;
+                }
+                .ltple-plans-table tbody th + td{
+                    border-top:1px solid #f0f0f0 !important;
+                }
+                .ltple-plans-table tbody td ul{
+                    white-space:normal !important;
                 }
             }
         ');
@@ -1381,7 +1454,7 @@ class LTPLE_Client_Plan {
                         }
                         else{
 
-                            $shortcode .= '<td>' . ( $value !== '' ? $value : '&ndash;' ) . '</td>';
+                            $shortcode .= '<td data-label="' . esc_attr($field['content']) . '">' . ( $value !== '' ? $value : '&ndash;' ) . '</td>';
                         }
                     }
 
