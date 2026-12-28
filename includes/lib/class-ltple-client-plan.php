@@ -1511,7 +1511,7 @@ class LTPLE_Client_Plan {
 
             .ltple-plans-table-wrap{
                 overflow-x:auto;
-                margin:20px 0;
+                margin:0 0 20px 0;
             }
             .ltple-plans-table{
                 width:100%;
