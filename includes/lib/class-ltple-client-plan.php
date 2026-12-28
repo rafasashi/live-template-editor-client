@@ -1504,10 +1504,10 @@ class LTPLE_Client_Plan {
 
         if( empty($items) ) return '';
 
-        wp_register_style( $this->parent->_token . '-plans-table', false, array() );
-        wp_enqueue_style( $this->parent->_token . '-plans-table' );
+        // the styles in the html of the shortcode: a style enqueued from the content comes after the head, and the
+        // css combiner of the sites leaves it out (the table had no style, nor its mobile cards)
 
-        wp_add_inline_style( $this->parent->_token . '-plans-table', '
+        $css = '
 
             .ltple-plans-table-wrap{
                 overflow-x:auto;
@@ -1613,9 +1613,11 @@ class LTPLE_Client_Plan {
                     white-space:normal !important;
                 }
             }
-        ');
+        ';
 
-        $shortcode = '<div class="ltple-plans-table-wrap">';
+        $shortcode = '<style id="ltple-plans-table-css">' . trim(preg_replace('/\s+/',' ',$css)) . '</style>';
+
+        $shortcode .= '<div class="ltple-plans-table-wrap">';
 
             $shortcode .= '<table class="table table-striped ltple-plans-table">';
 
