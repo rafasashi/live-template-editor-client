@@ -64,19 +64,38 @@ echo'<div id="media_library" class="wrapper">';
 			
 			echo'<li class="gallery_type_title gallery_head">Media Library</li>';
 
-			// the tools (e.g. the composer), then the sections of the add-ons (vectors, repositories), then the images and the links
+			// the tools (e.g. the composer), then the sections of the add-ons (vectors, repositories), then the files of the user, the images and the links
 
 			do_action('ltple_media_gallery_sidebar_tools',$this->type,$section,$query_args);
 
 			do_action('ltple_media_gallery_sidebar',$this->type,$section,$query_args);
 
+			// the files of the user, one section for all: the add-ons give theirs (e.g. the exports), type => title, icon, url (optional), before the uploads
+
+			$file_items = (array) apply_filters('ltple_media_gallery_sidebar_files',array(),$this->type,$section,$query_args);
+
+			if( class_exists('LFM') && $this->show_uploaded_images() && ( empty($section) || $section == 'images' ) ){
+
+				$file_items['user-images'] = array( 'title' => 'Uploads', 'icon' => 'fas fa-upload' );
+			}
+
+			// the Files section only when it has a link
+
+			if( !empty($file_items) ){
+
+				echo'<li class="gallery_type_title">Files</li>';
+
+				foreach( $file_items as $type => $item ){
+
+					$url = !empty($item['url']) ? esc_url($item['url']) : $ltple->urls->media . $type . '/' . $query_args;
+
+					echo'<li'.( $this->type == $type ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$url.'"><i class="'.esc_attr($item['icon']).'"></i> '.esc_html($item['title']).'</a></li>';
+				}
+			}
+
 			if( empty($section) || $section == 'images' ){
 				
 				$image_items = '';
-
-				if( class_exists('LFM') && $this->show_uploaded_images() && ( empty($section) || $section == 'images' || $section == 'user-images' ) )
-
-					$image_items .= '<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="fas fa-upload"></i> Uploaded Images</a></li>';
 
 				foreach( $apps as $app ){
 

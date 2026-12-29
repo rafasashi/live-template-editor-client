@@ -883,7 +883,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 				'title' 		=> 'Default Images',
 				'description' 	=> 'Default images ready to use in your designs: pick one and add it to a template in the online editor.',
 			),
-			'user-images' 		=> array( 'title' => 'Uploaded Images', 'private' => true ),
+			'user-images' 		=> array( 'title' => 'Uploads', 'private' => true ),
 			'external-images' 	=> array( 'title' => 'External Images', 'private' => true ),
 			'user-payment-urls' => array( 'title' => 'Payment Links', 'private' => true ),
 			'browse' 			=> array( 'title' => 'Vaults', 'private' => true ),
