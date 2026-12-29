@@ -206,6 +206,15 @@ class LTPLE_Client_Settings {
 
 		return $this->has_media_library() && get_option( $this->parent->_base . 'enable_vaults','on') === 'on';
 	}
+
+	/**
+	 * The uploaded images in the media library: on until turned off in the Media settings
+	 */
+
+	public function has_uploaded_images(){
+
+		return get_option( $this->parent->_base . 'enable_uploaded_images','on') === 'on';
+	}
 	
 	public function get_default_logo_url() {
 		
@@ -873,6 +882,13 @@ class LTPLE_Client_Settings {
 					'label'			=> __( 'Image editor' , 'live-template-editor-client' ),
 					'description'	=> 'Enable image editor in media library',
 					'type'			=> 'switch',
+				),
+				array(
+					'id' 			=> 'enable_uploaded_images',
+					'label'			=> __( 'Uploaded Images' , 'live-template-editor-client' ),
+					'description'	=> 'Show the uploaded images in the media library, on until turned off. The image pickers (messages, image fields) keep them. Requires the file manager plugin',
+					'type'			=> 'switch',
+					'data'			=> get_option( $this->parent->_base . 'enable_uploaded_images','on') === 'on' ? 'on' : '',
 				),
 				array(
 					'id' 			=> 'enable_vaults',

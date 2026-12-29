@@ -74,7 +74,7 @@ echo'<div id="media_library" class="wrapper">';
 				
 				$image_items = '';
 
-				if( class_exists('LFM') && ( empty($section) || $section == 'images' || $section == 'user-images' ) )
+				if( class_exists('LFM') && $this->show_uploaded_images() && ( empty($section) || $section == 'images' || $section == 'user-images' ) )
 
 					$image_items .= '<li'.( $this->type == 'user-images' ? ' class="active"' : '' ).'><a target="'.$target.'" href="'.$ltple->urls->media . 'user-images/'.$query_args.'"><i class="fas fa-upload"></i> Uploaded Images</a></li>';
 

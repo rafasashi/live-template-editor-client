@@ -835,6 +835,33 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
 
 			$this->path = '';
 		}
+
+		// uploaded images turned off: the library opens on its first section
+
+		if( $this->type == 'user-images' && !$this->show_uploaded_images() && $this->is_media_page() ){
+
+			$query = !empty($_SERVER['QUERY_STRING']) ? '?' . wp_unslash($_SERVER['QUERY_STRING']) : '';
+
+			wp_safe_redirect($this->get_library_url() . $query);
+			exit;
+		}
+	}
+
+	/**
+	 * Uploaded images turned off in the Media settings are still listed by the image pickers
+	 * (messages, image fields, editor), which open the library with output=widget&section=images
+	 */
+
+	public function show_uploaded_images(){
+
+		if( $this->parent->settings->has_uploaded_images() ){
+
+			return true;
+		}
+
+		$section = !empty($_GET['section']) && is_string($_GET['section']) ? sanitize_title($_GET['section']) : '';
+
+		return $this->parent->inWidget && in_array($section,array('images','user-images'),true);
 	}
 
 	/**
@@ -1788,14 +1815,14 @@ JS;
     
 	/**
 	 * Link of the media library in the dashboard: the uploaded images come from the file manager plugin,
-	 * without it the library opens on its first section, same order as its sidebar
+	 * without it or when they are turned off the library opens on its first section, same order as its sidebar
 	 */
 	
 	public function get_library_url(){
 		
 		$slug = 'image-library';
 		
-		if( class_exists('LFM') ){
+		if( class_exists('LFM') && $this->parent->settings->has_uploaded_images() ){
 			
 			$slug = 'user-images';
 		}
@@ -1810,6 +1837,10 @@ JS;
 					break;
 				}
 			}
+			
+			// the sections of the add-ons come before the images
+			
+			$slug = apply_filters('ltple_media_library_type',$slug);
 		}
 		
 		return $this->parent->urls->media . $slug . '/';
