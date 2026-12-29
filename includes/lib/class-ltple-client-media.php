@@ -1629,9 +1629,11 @@ JS;
             }
             elseif( $this->parent->user->loggedin && $folder_id = intval(apply_filters('ltple_media_tab_folder',0,$this->type)) ){
                 
-                // a tab of an add-on opening a folder of the user in the file manager
+                // a tab of an add-on opening a folder of the user in the file manager, on the subfolder of the url (?subfolder)
                 
-                $iframe_src = $this->get_browser_url($this->parent->user->ID,$folder_id);
+                $folder_path = (string) apply_filters('ltple_media_tab_folder_path',$this->get_query_folder_path(),$folder_id,$this->type);
+                
+                $iframe_src = $this->get_browser_url($this->parent->user->ID,$folder_id,$folder_path);
             }
 
             if( !empty($iframe_src) ){
@@ -1655,7 +1657,35 @@ JS;
 		return ob_get_clean();
 	}
     
-    public function get_browser_url($user, $folder_id = 0) {
+    /**
+     * The subfolder in the url of a tab, as in the file manager: the first argument without a value
+     * (media/vector-exports/?12-title), '' without
+     */
+     
+    public function get_query_folder_path(){
+        
+        $query = !empty($_SERVER['QUERY_STRING']) ? (string) wp_unslash($_SERVER['QUERY_STRING']) : '';
+        
+        $path = explode('&',$query)[0];
+        
+        if( $path === '' || strpos($path,'=') !== false ){
+            
+            return '';
+        }
+        
+        $path = trim(wp_check_invalid_utf8(rawurldecode($path)),'/');
+        
+        // inside the folder only
+        
+        if( preg_match('/[\x00-\x1f\\\\]/',$path) || array_intersect(explode('/',$path),array('','.','..')) ){
+            
+            return '';
+        }
+        
+        return $path;
+    }
+    
+    public function get_browser_url($user, $folder_id = 0, $folder_path = '') {
         
         if( is_numeric($user) ){
         
@@ -1673,12 +1703,21 @@ JS;
                 
                 if( $url = get_permalink($folder_id) ){
                     
-                    return add_query_arg(array(
+                    $args = array(
 
                         'no_cache'  => 'true',
                         '_'         => time(),
 
-                    ),$url);
+                    );
+                    
+                    if( $folder_path !== '' && strpos($url,'?') === false ){
+                        
+                        // the file manager reads the subfolder in the first argument, without a value
+                        
+                        return $url . '?' . implode('/',array_map('rawurlencode',explode('/',$folder_path))) . '&' . http_build_query($args);
+                    }
+                    
+                    return add_query_arg($args,$url);
                 }
             }
         }
