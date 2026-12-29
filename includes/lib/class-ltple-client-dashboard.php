@@ -444,15 +444,18 @@ class LTPLE_Client_Dashboard {
 			);
 		}
 		
-		// the media library doesn't depend on the file manager plugin, only its uploaded images
+		// uploaded images turned off in the Media settings: the add-ons pin their own sections of the library
 		
-		$shortcuts['media'] = array(
-		
-			'title' 	=> 'Media',
-			'url' 		=> $this->parent->media->get_library_url(),
-			'icon' 		=> 'fas fa-icons',
-			'default' 	=> true,
-		);
+		if( $this->parent->settings->has_uploaded_images() ){
+			
+			$shortcuts['media'] = array(
+			
+				'title' 	=> 'Media',
+				'url' 		=> $this->parent->media->get_library_url(),
+				'icon' 		=> 'fas fa-icons',
+				'default' 	=> true,
+			);
+		}
 		
 		if( $this->parent->settings->is_enabled('analytics') ){
 			
