@@ -303,7 +303,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                     
                     $user_id = (int) $folder->post_author;
                     
-                    if( $this->parent->plan->get_user_license_remaining_days($user_id) <= 0 ){
+                    if( apply_filters('ltple_folder_requires_license',true,$folder_id) && $this->parent->plan->get_user_license_remaining_days($user_id) <= 0 ){
 
                         return $this->parent->assets_url . 'images/service-expired.svg';
                     }
@@ -362,7 +362,9 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
      
     public function get_user_folder_args($default_id){
         
-        return array(
+        // the folders with a page of their own are left out by their add-on
+        
+        return apply_filters('ltple_user_folder_args',array(
 
             'post_type'         => 'folder',
             'post_status'       => array('publish'),
@@ -389,7 +391,7 @@ class LTPLE_Client_Media extends LTPLE_Client_Object {
                     'compare' => '!='
                 ),
             ),
-        );
+        ),$default_id);
     }
     
     /**
@@ -1625,6 +1627,12 @@ JS;
                     $iframe_src = $this->get_browser_url($this->parent->user->ID,$folder->ID);
                 }
             }
+            elseif( $this->parent->user->loggedin && $folder_id = intval(apply_filters('ltple_media_tab_folder',0,$this->type)) ){
+                
+                // a tab of an add-on opening a folder of the user in the file manager
+                
+                $iframe_src = $this->get_browser_url($this->parent->user->ID,$folder_id);
+            }
 
             if( !empty($iframe_src) ){
 
@@ -1799,7 +1807,14 @@ JS;
 						
 						if( is_array($info) ){
 							
-							return $info;							
+							// no default domain on the distribution: the server sends the id of the user alone (3.)
+							
+							if( !empty($info['bucket']) && ( empty($info['domain']) || substr($info['domain'],-1) === '.' ) ){
+								
+								$info['domain'] = (string) get_option('lfm_cf_cdn_domain','');
+							}
+							
+							return $info;
 						}
 					}
 				}
