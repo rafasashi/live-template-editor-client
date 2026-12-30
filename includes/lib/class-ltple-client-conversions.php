@@ -9,7 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * Google tags this user opens (see rew_analytics_events in REW_Scripts). The row is deleted before the
  * event is printed and only the request that deleted it prints it: a reload sends nothing.
  *
- * The Google Ads events need their constant, as AW-id/label. Without it only the GA4 event is sent:
+ * The Google Ads events need their constant: the label of the conversion in the account of GOOGLE_ADS_CODE,
+ * or AW-id/label for another account. Without it only the GA4 event is sent:
  *
  *   GOOGLE_ADS_SIGNUP_CODE 	new account
  *   GOOGLE_ADS_PLAN_CODE 		paid plan
@@ -47,6 +48,13 @@ class LTPLE_Client_Conversions {
 	private function get_ads_code( $constant ){
 
 		$code = defined($constant) ? trim((string) constant($constant)) : '';
+
+		if( $code !== '' && strpos($code,'/') === false && defined('GOOGLE_ADS_CODE') ){
+
+			// label only: in the account of the site
+
+			$code = explode('/',trim((string) GOOGLE_ADS_CODE))[0] . '/' . $code;
+		}
 
 		return preg_match('#^AW-\d+/[\w-]+$#',$code) ? $code : '';
 	}
