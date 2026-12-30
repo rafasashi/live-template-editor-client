@@ -190,6 +190,8 @@ class LTPLE_Client {
 
 		$this->bookmark = new LTPLE_Client_Bookmark( $this );
 		
+		$this->conversions = new LTPLE_Client_Conversions( $this );
+
 		$this->users 	= new LTPLE_Client_Users( $this );
 		$this->programs = new LTPLE_Client_Programs( $this );
 		$this->channels = new LTPLE_Client_Channels( $this );

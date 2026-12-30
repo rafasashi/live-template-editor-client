@@ -159,6 +159,8 @@ class LTPLE_Client_Login {
 										
 										wp_new_user_notification( $user->ID, NULL, 'user' );
 										
+										$this->parent->conversions->queue_signup($user->ID);
+										
 										// output success message
 										
 										$success = 'A confirmation email has been sent to <b>'.$user_email.'</b>';
@@ -175,6 +177,8 @@ class LTPLE_Client_Login {
 								// send new user notification
 										
 								wp_new_user_notification( $user['id'], NULL, 'user' );					
+								
+								$this->parent->conversions->queue_signup($user['id']);
 								
 								// output success message
 								

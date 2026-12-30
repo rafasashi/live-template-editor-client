@@ -2741,6 +2741,13 @@ class LTPLE_Client_Plan {
 								
 								$this->parent->users->remote_update_period($user->ID);
 								
+								// conversion, sent once the payment is confirmed (a switch is charged without going through the gateway)
+								
+								if( empty($this->data['switch']) ){
+									
+									$this->parent->conversions->queue_plan($this->parent->user->ID,$this->key,$this->parent->_time);
+								}
+								
 								// store message
 								
 								$message .= '<div class="alert alert-success">';
