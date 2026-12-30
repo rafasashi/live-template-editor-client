@@ -199,7 +199,7 @@ class LTPLE_Client_Conversions {
 	 * The order as recorded by the server, which hears from the payment gateway
 	 */
 
-	private function remote_get_order( $plan_key ){
+	public function remote_get_order( $plan_key, $timeout = 5 ){
 
 		$response = wp_remote_get( add_query_arg( array(
 
@@ -208,7 +208,7 @@ class LTPLE_Client_Conversions {
 
 		), $this->parent->server->url . '/' . rest_get_url_prefix() . '/ltple-subscription/v1/order' ), array(
 
-			'timeout' => 5,
+			'timeout' => $timeout,
 			'headers' => array( 'X-Forwarded-Server' => $_SERVER['HTTP_HOST'] ),
 		));
 

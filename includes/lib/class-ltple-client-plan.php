@@ -2698,6 +2698,69 @@ class LTPLE_Client_Plan {
 		return false;
 	}
 
+	/**
+	 * Nothing to pay, now or later
+	 */
+
+	public function is_free_plan( $plan ){
+		
+		return floatval($plan['price'] ?? 0) <= 0 && floatval($plan['fee'] ?? 0) <= 0 && empty($plan['upgrade']) && empty($plan['switch']) && empty($plan['change']);
+	}
+	
+	/**
+	 * Whether a free plan is still free on this site. Only the subscription plans have an id to check,
+	 * the signature of the order is the proof for the others
+	 */
+
+	public function is_free_plan_offered( $plan ){
+		
+		if( empty($plan['id']) || !is_numeric($plan['id']) ) return true;
+		
+		$post = get_post( intval($plan['id']) );
+		
+		if( empty($post->ID) || $post->post_type != 'subscription-plan' || $post->post_status != 'publish' ) return false;
+		
+		$options = get_post_meta( $post->ID, 'plan_options', true );
+		
+		$price = $fee = 0;
+		
+		if( !empty($options) && is_array($options) ){
+			
+			// same sums as get_plan_info(), which also needs the plan of the user
+			
+			foreach( $this->get_layer_taxonomies_options() as $terms ){
+				
+				foreach( $terms as $term ){
+					
+					if( in_array($term->slug,$options) ){
+						
+						$fee 	= $this->sum_total_price_amount( $fee, $term->options, 'once' );
+						$price 	= $this->sum_total_price_amount( $price, $term->options, 'month' );
+					}
+				}
+			}
+		}
+		
+		return $price <= 0 && $fee <= 0;
+	}
+	
+	/**
+	 * Delivers an order of the server once: the return from the checkout and the cron of the server both ask for it
+	 */
+
+	public function deliver_order( $order_id, $plan, $user ){
+		
+		$key = $this->parent->_base . 'delivered_orders';
+		
+		if( in_array( strval($order_id), get_user_meta($user->ID,$key) ) ) return true;
+		
+		if( !$this->deliver_plan($plan,$user) ) return false;
+		
+		add_user_meta( $user->ID, $key, strval($order_id) );
+		
+		return true;
+	}
+
 	public function update_user(){
 		
 		// get plan subscription
@@ -2716,10 +2779,39 @@ class LTPLE_Client_Plan {
 			
 			if( $this->key == md5('plan' . $plan_data . $this->parent->_time . $this->parent->user->user_email ) && $this->subscribed == md5('subscribed'.$_GET['pd'] . $this->parent->_time . $this->parent->user->user_email ) ){
 				
-				$plan_data = html_entity_decode($plan_data);
+				// anyone can make this url: the server says if the order is paid and what it contains
 				
-				$this->data = json_decode($plan_data,true);
+				$order = $this->parent->conversions->remote_get_order($this->key,10);
+				
+				$status = !empty($order['status']) && !empty($order['id']) && !empty($order['plan']) ? $order['status'] : 'pending';
+				
+				if( $status == 'free' && ( empty($order['signed']) || !$this->is_free_plan($order['plan']) || !$this->is_free_plan_offered($order['plan']) ) ){
 					
+					$status = 'refused';
+				}
+				
+				$this->data = in_array($status,array('paid','free'),true) ? $order['plan'] : array();
+				
+				if( $status == 'refused' ){
+					
+					$message .= '<div class="alert alert-warning">This plan is not available anymore, please reload the plan page...</div>';
+				}
+				elseif( empty($this->data) ){
+					
+					// not confirmed yet: the server delivers the plan by itself once it is paid
+					
+					$requested = json_decode(html_entity_decode($plan_data),true);
+					
+					if( !empty($requested['price']) && floatval($requested['price']) > 0 && empty($requested['switch']) ){
+						
+						// only sent once the server says the order is paid
+						
+						$this->parent->conversions->queue_plan($this->parent->user->ID,$this->key,$this->parent->_time);
+					}
+					
+					$message .= '<div class="alert alert-info">Your payment is being confirmed. Once it is, your plan is activated automatically within a few minutes, you don\'t need to pay again.</div>';
+				}
+				
 				if(!empty($this->data['name'])){
 					
 					// TODO deliver to sponsored
@@ -2733,7 +2825,9 @@ class LTPLE_Client_Plan {
 						
 						do_action('ltple_update_user_plan',$user);
 					
-						if( $this->deliver_plan($this->data,$user) ){
+						// an order already delivered is not delivered again: the url of an old one would give its plan back
+						
+						if( !empty($order['delivered']) || $this->deliver_order($order['id'],$this->data,$user) ){
 							
 							if( $this->data['price'] > 0 ){
 								
@@ -2752,7 +2846,7 @@ class LTPLE_Client_Plan {
 								
 								$message .= '<div class="alert alert-success">';
 									
-									$message .= 'Congratulations, you have successfully subscribed to <b>'.$this->data['name'].'</b>!';
+									$message .= 'Congratulations, you have successfully subscribed to <b>'.esc_html($this->data['name']).'</b>!';
 
 								$message .= '</div>';
 							}
@@ -2760,7 +2854,7 @@ class LTPLE_Client_Plan {
 								
 								$message .= '<div class="alert alert-success">';
 									
-									$message .= 'Congratulations, you have successfully upgraded to <b>'.$this->data['name'].'</b>!';
+									$message .= 'Congratulations, you have successfully upgraded to <b>'.esc_html($this->data['name']).'</b>!';
 
 								$message .= '</div>';						
 							}
@@ -2770,7 +2864,7 @@ class LTPLE_Client_Plan {
 						
 						$message .= '<div class="alert alert-success">';
 							
-							$message .= 'Thanks for your contribution to <b>'.$this->data['name'].'</b>!';
+							$message .= 'Thanks for your contribution to <b>'.esc_html($this->data['name']).'</b>!';
 
 						$message .= '</div>';								
 						
@@ -2907,7 +3001,9 @@ class LTPLE_Client_Plan {
 		
 		$delivered_plans = array();
 		
-		if( !empty($_POST['data']) ){
+		// without a key anyone can encrypt the plans
+		
+		if( !empty($_POST['data']) && !empty($this->parent->client->key) ){
 		
 			$plans = json_decode($this->parent->ltple_decrypt_str($_POST['data']),true);
 		
@@ -2919,13 +3015,13 @@ class LTPLE_Client_Plan {
 					
 					$plan = json_decode($plan,true);
 
-					if( !empty($plan['subscriber']) ){
+					if( !empty($plan['subscriber']) && ( !$this->is_free_plan($plan) || $this->is_free_plan_offered($plan) ) ){
 					
 						$plan['subscriber'] = str_replace(' ','+',$plan['subscriber']);
 
 						if( $user = get_user_by( 'email', $plan['subscriber'] ) ){
 					
-							if( $this->deliver_plan( $plan, $user ) ){
+							if( $this->deliver_order( $id, $plan, $user ) ){
 								
 								$delivered_plans[$id] = true;
 							}
