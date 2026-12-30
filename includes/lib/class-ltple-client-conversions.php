@@ -9,6 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * Google tags this user opens (see rew_analytics_events in REW_Scripts). The row is deleted before the
  * event is printed and only the request that deleted it prints it: a reload sends nothing.
  *
+ * A new account is sent by the confirmation page of the registration form, in the browser which clicked
+ * the ad: the link of the email can be opened in another one. The queue is used when that page has no tags.
+ *
  * The Google Ads events need their constant: the label of the conversion in the account of GOOGLE_ADS_CODE,
  * or AW-id/label for another account. Without it only the GA4 event is sent:
  *
@@ -115,19 +118,7 @@ class LTPLE_Client_Conversions {
 
 		// new account
 
-		if( get_user_meta($user_id,self::SIGNUP,true) && delete_user_meta($user_id,self::SIGNUP) ){
-
-			$events[] = $this->get_ga4_event('sign_up',array( 'method' => 'email' ));
-
-			if( $code = $this->get_ads_code('GOOGLE_ADS_SIGNUP_CODE') ){
-
-				$events[] = array( 'conversion', array(
-
-					'send_to' 			=> $code,
-					'transaction_id' 	=> 'signup-' . $user_id,
-				));
-			}
-		}
+		$events = array_merge($events,$this->get_signup_events($user_id));
 
 		// paid plans
 
@@ -184,6 +175,75 @@ class LTPLE_Client_Conversions {
 		}
 
 		return $events;
+	}
+
+	private function get_signup_events( $user_id ){
+
+		$events = array();
+
+		if( get_user_meta($user_id,self::SIGNUP,true) && delete_user_meta($user_id,self::SIGNUP) ){
+
+			$events[] = $this->get_ga4_event('sign_up',array( 'method' => 'email' ));
+
+			if( $code = $this->get_ads_code('GOOGLE_ADS_SIGNUP_CODE') ){
+
+				$events[] = array( 'conversion', array(
+
+					'send_to' 			=> $code,
+					'transaction_id' 	=> 'signup-' . $user_id,
+				));
+			}
+		}
+
+		return $events;
+	}
+
+	/**
+	 * Google tags of the confirmation page of the registration form, which has none: the login page
+	 * doesn't run wp_head. Same conditions as REW_Scripts, otherwise the event stays in the queue
+	 */
+
+	public function print_signup( $user_id ){
+
+		if( !$this->is_enabled() || !defined('GOOGLE_ANALYTICS_CODE') || empty(GOOGLE_ANALYTICS_CODE) ) return;
+
+		if( defined('REW_DEV_ENV') && REW_DEV_ENV !== false && empty($_GET['ga']) ) return;
+
+		$events = $this->get_signup_events($user_id);
+
+		if( empty($events) ) return;
+
+		$granted = array_fill_keys(array('analytics_storage','ad_storage','ad_user_data','ad_personalization'),'granted');
+
+		$calls = array( array( 'consent', 'update', $granted ) );
+
+		$ids = array( GOOGLE_ANALYTICS_CODE );
+
+		if( $code = $this->get_ads_code('GOOGLE_ADS_SIGNUP_CODE') ){
+
+			$ids[] = explode('/',$code)[0];
+		}
+
+		foreach( $ids as $id ){
+
+			$calls[] = array( 'config', $id );
+		}
+
+		foreach( $events as $event ){
+
+			$calls[] = array( 'event', $event[0], $event[1] );
+		}
+
+		echo '<script async src="' . esc_url('https://www.googletagmanager.com/gtag/js?id=' . GOOGLE_ANALYTICS_CODE) . '"></script>' . PHP_EOL;
+
+		echo '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());';
+
+		foreach( $calls as $call ){
+
+			echo 'gtag(' . implode(',',array_map(function($arg){ return wp_json_encode($arg,JSON_HEX_TAG); },$call)) . ');';
+		}
+
+		echo '</script>' . PHP_EOL;
 	}
 
 	/**

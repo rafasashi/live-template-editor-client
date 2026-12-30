@@ -40,6 +40,8 @@ class LTPLE_Client_Login {
 		
 		add_filter('registration_errors', array($this, 'handle_custom_registration'), 9999, 3 );
 		
+		add_filter('login_message', array($this, 'add_registration_message') );
+		
 		add_filter('ltple_current_user', function($user){
 			
 			if( !is_admin() && empty($user->ID) ){
@@ -125,6 +127,8 @@ class LTPLE_Client_Login {
 
 			$success = NULL;
 			
+			$new_user_id = 0;
+			
 			// check registration
 			
 			if( !empty($errors->errors['empty_username']) ) unset($errors->errors['empty_username']);
@@ -161,6 +165,8 @@ class LTPLE_Client_Login {
 										
 										$this->parent->conversions->queue_signup($user->ID);
 										
+										$new_user_id = $user->ID;
+										
 										// output success message
 										
 										$success = 'A confirmation email has been sent to <b>'.$user_email.'</b>';
@@ -180,6 +186,8 @@ class LTPLE_Client_Login {
 								
 								$this->parent->conversions->queue_signup($user['id']);
 								
+								$new_user_id = $user['id'];
+								
 								// output success message
 								
 								$success = 'A confirmation email has been sent to <b>'.$user_email.'</b>';
@@ -196,6 +204,8 @@ class LTPLE_Client_Login {
 			if( !empty($success) ){
 				
 				$message['success'] = $success;
+				
+				$message['user_id'] = $new_user_id;
 			}
 			else{
 				
@@ -216,6 +226,44 @@ class LTPLE_Client_Login {
 		
 		wp_redirect($login_url);
 		exit;
+	}
+	
+	/**
+	 * Result of the registration on the login page of WordPress, saved by handle_custom_registration.
+	 * views/login.php shows it in the widget.
+	 */
+	
+	public function add_registration_message( $html ){
+		
+		if( empty($this->reg_tok) || empty($_GET['action']) || $_GET['action'] !== 'register' ) return $html;
+		
+		$message = get_transient('reg_email_' . $this->reg_tok);
+		
+		if( empty($message) ) return $html;
+		
+		delete_transient('reg_email_' . $this->reg_tok);
+		
+		if( !empty($message['success']) ){
+			
+			if( !empty($message['user_id']) ){
+				
+				add_action('login_footer',function() use ($message){
+					
+					$this->parent->conversions->print_signup($message['user_id']);
+				});
+			}
+			
+			return '<style>#registerform{display:none;}</style><div class="notice notice-success message"><p>' . wp_kses_post($message['success']) . '</p></div>';
+		}
+		
+		if( !empty($message['errors']) ){
+			
+			$errors = array_map(function($error){ return wp_kses_post(reset($error)); },$message['errors']);
+			
+			return $html . '<div id="login_error" class="notice notice-error"><p>' . implode('<br>',$errors) . '</p></div>';
+		}
+		
+		return $html;
 	}
 	
 	public function filter_login_url( $login_url, $redirect, $force_reauth ) {
