@@ -198,6 +198,7 @@ class LTPLE_Client {
 		$this->network 	= new LTPLE_Client_Network( $this );			
 		$this->account 	= new LTPLE_Client_Account( $this );
 		$this->profile 	= new LTPLE_Client_Profile( $this );
+		$this->storefront = new LTPLE_Client_Storefront( $this );
 		
 		$this->extension = new LTPLE_Client_Extension( $this );
 					

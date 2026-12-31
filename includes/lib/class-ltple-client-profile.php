@@ -2321,6 +2321,13 @@ class LTPLE_Client_Profile {
 						}
 					}
 
+					// home page built from the catalog
+
+					if( empty($content) && !$this->is_preview() ){
+
+						$content = apply_filters('ltple_profile_home_fallback','',$this->user->ID);
+					}
+
 					// tell the owner why the card is shown instead of a home page
 
 					if( empty($content) && $this->is_self() && !$this->is_preview() ){

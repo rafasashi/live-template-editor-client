@@ -18,6 +18,12 @@ if( $ltple->profile->in_tab() ){
 	echo'</div>';
 	
 	if( !$ltple->inWidget ){
+
+		ob_start();
+
+		do_action('ltple_profile_footer',$ltple->profile);
+
+		echo apply_filters('ltple_parse_css_variables',ob_get_clean());
 	
 		echo'<footer id="ltple-footer" role="contentinfo" style="margin:0 !important;padding:0 !important;position:relative !important;width: 100% !important;display:table !important;">';
 		
