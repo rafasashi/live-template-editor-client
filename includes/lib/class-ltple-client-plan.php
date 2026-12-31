@@ -1438,9 +1438,9 @@ class LTPLE_Client_Plan {
 
 								$modal .= '<div class="pull-right">';
 
-									$modal .= '<a style="margin:0 2px;" class="btn-lg btn-success" href="' . wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) . '">Login</a>';
+									$modal .= '<a style="margin:0 2px;" class="btn-lg btn-success" href="' . wp_login_url( $this->parent->urls->current ) . '">Login</a>';
 
-									$modal .= '<a style="margin:0 2px;" class="btn-lg btn-info" href="'. wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ) .'&action=register">Register</a>';
+									$modal .= '<a style="margin:0 2px;" class="btn-lg btn-info" href="'. wp_login_url( $this->parent->urls->current ) .'&action=register">Register</a>';
 
 								$modal .= '</div>';
 

@@ -489,7 +489,7 @@ class LTPLE_Client_Apps extends LTPLE_Client_Object {
 		
 		if( is_null($ref_url) ){
 		
-			$ref_url = $_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'];
+			$ref_url = ( $_SERVER['SERVER_NAME'] ?? parse_url(home_url(), PHP_URL_HOST) ) . $_SERVER['REQUEST_URI'];
 		
 			if( $action == 'login' ){
 				

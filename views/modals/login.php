@@ -18,7 +18,7 @@
 
 					echo '<div style="display:block;margin:30px;">';
 					
-						echo '<a style="display:block;width:100%;" class="btn-lg btn-success" href="'.wp_login_url( 'http://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'] ).'" target="_parent" title="Login">Login</a>';
+						echo '<a style="display:block;width:100%;" class="btn-lg btn-success" href="'.wp_login_url( $ltple->urls->current ).'" target="_parent" title="Login">Login</a>';
 					
 					echo '</div>';
 					
