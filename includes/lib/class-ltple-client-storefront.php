@@ -83,12 +83,23 @@ class LTPLE_Client_Storefront {
 			'bio' 		=> trim(wp_strip_all_tags(get_user_meta($user_id,'description',true))),
 			'url' 		=> untrailingslashit($this->parent->profile->get_user_url($user_id)),
 			'avatar' 	=> $this->parent->image->get_avatar_url($user_id),
-			'address' 	=> $this->get_address($info),
+			'address' 	=> $this->get_operator_address() ?: $this->get_address($info),
+			'operator' 	=> $this->get_operator_address(),
 		);
 	}
 
 	/**
-	 * Address typed by the seller in the store settings, never the address of the platform
+	 * Company selling on behalf of every shop, option ltple_storefront_operator with the
+	 * same keys as store_info. When set, its address replaces the ones typed by the sellers.
+	 */
+
+	public function get_operator_address(){
+
+		return $this->get_address(get_option('ltple_storefront_operator'));
+	}
+
+	/**
+	 * Address typed by the seller in the store settings
 	 */
 
 	public function get_address($info){
@@ -288,7 +299,7 @@ class LTPLE_Client_Storefront {
 
 			if( $address = $shop['address'] ){
 
-				$lines = array_filter(array($address['name'],$address['address_1'],$address['address_2'],trim($address['zip'] . ' ' . $address['city']),$address['country']));
+				$lines = array_filter(array(( $shop['operator'] ? sprintf(__('Sold by %s','live-template-editor-client'),$address['name']) : $address['name'] ),$address['address_1'],$address['address_2'],trim($address['zip'] . ' ' . $address['city']),$address['country']));
 
 				$html .= '<address>' . implode('<br>',array_map('esc_html',$lines)) . '</address>';
 			}
@@ -353,6 +364,16 @@ class LTPLE_Client_Storefront {
 				'postalCode' 		=> $address['zip'],
 				'addressCountry' 	=> $address['country'],
 			));
+
+			if( !empty($shop['operator']['name']) ){
+
+				$schema['mainEntity']['parentOrganization'] = array(
+
+					'@type' 	=> 'Organization',
+					'name' 		=> $shop['operator']['name'],
+					'address' 	=> $schema['mainEntity']['address'],
+				);
+			}
 		}
 
 		return $schema;
