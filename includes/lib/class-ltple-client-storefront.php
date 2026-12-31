@@ -108,7 +108,7 @@ class LTPLE_Client_Storefront {
 
 		$address = array();
 
-		foreach( array('name','address_1','address_2','zip','city','country') as $key ){
+		foreach( array('name','address_1','address_2','zip','city','state','country') as $key ){
 
 			$value = isset($info[$key]) ? trim(wp_strip_all_tags($info[$key])) : '';
 
@@ -299,7 +299,7 @@ class LTPLE_Client_Storefront {
 
 			if( $address = $shop['address'] ){
 
-				$lines = array_filter(array(( $shop['operator'] ? sprintf(__('Sold by %s','live-template-editor-client'),$address['name']) : $address['name'] ),$address['address_1'],$address['address_2'],trim($address['zip'] . ' ' . $address['city']),$address['country']));
+				$lines = array_filter(array(( $shop['operator'] ? sprintf(__('Sold by %s','live-template-editor-client'),$address['name']) : $address['name'] ),$address['address_1'],$address['address_2'],( $address['state'] ? $address['city'] . ', ' . trim($address['state'] . ' ' . $address['zip']) : trim($address['zip'] . ' ' . $address['city']) ),$address['country']));
 
 				$html .= '<address>' . implode('<br>',array_map('esc_html',$lines)) . '</address>';
 			}
@@ -361,6 +361,7 @@ class LTPLE_Client_Storefront {
 				'@type' 			=> 'PostalAddress',
 				'streetAddress' 	=> trim($address['address_1'] . ' ' . $address['address_2']),
 				'addressLocality' 	=> $address['city'],
+				'addressRegion' 	=> $address['state'],
 				'postalCode' 		=> $address['zip'],
 				'addressCountry' 	=> $address['country'],
 			));
