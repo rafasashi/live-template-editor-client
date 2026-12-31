@@ -394,6 +394,7 @@ class LTPLE_Client_Storefront {
 		.lsf-card{display:flex;flex-direction:column}
 		.lsf-media{display:block;aspect-ratio:4/5;overflow:hidden;background:var(--soft);border-radius:6px;margin-bottom:12px}
 		.lsf-media.lsf-wide{aspect-ratio:3/2}
+		.lsf-wide img{object-position:50% 15%}
 		.lsf-media img{transition:transform .5s ease}
 		.lsf-card:hover img{transform:scale(1.04)}
 		.lsf-card-title{font-weight:500;line-height:1.4}
